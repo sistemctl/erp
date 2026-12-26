@@ -78,6 +78,7 @@ function renderPosSessionBar({ usuario, isAdmin, sedes, currentSedeId, cajaAbier
   return `
     <div class="pos-session-bar d-print-none" role="region" aria-label="Estado de la caja">
       <div class="pos-session-bar__primary">
+        <h1 class="pos-session-bar__title">Punto de venta</h1>
         <span class="pos-session-chip ${cajaOk ? 'pos-session-chip--live' : 'pos-session-chip--warn'}">
           <i class="ti ${cajaOk ? 'ti-lock-open' : 'ti-lock'}" aria-hidden="true"></i>
           ${(cajaAbierta?.estado !== 'sin_registro' && cajaAbierta?.cierrePendiente) ? 'Cierre pendiente' : cajaOk ? 'Caja abierta' : 'Caja cerrada'}

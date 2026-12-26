@@ -63,8 +63,7 @@ export async function initCaja(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Caja',
-        title: 'Control y cuadre diario',
+        title: 'Caja',
         subtitle: 'Ingresos, retiros físicos y cierres por sede'
       })}
 

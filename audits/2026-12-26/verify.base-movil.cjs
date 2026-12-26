@@ -41,12 +41,12 @@ const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.
     await s.context.close();
   };
   const roles = async () => {
-    const esperados = { superadmin: 5, admin: 5, gerente_sede: 5, cajero: 5, contador: 5, tecnico: 3 };
+    const esperados = { superadmin: 5, admin: 5, gerente_sede: 5, cajero: 5, contador: 4, tecnico: 3 };
     for (const [rol, total] of Object.entries(esperados)) await check(`rol ${rol}`, async () => {
       const s = await open(rol, 360); await s.page.goto(lab.base); await s.page.waitForSelector('.m-nav__item');
       assert.equal(await s.page.locator('.m-nav__item').count(), total);
       if (rol !== 'tecnico') {
-        await s.page.click('#mobile-more-btn'); await s.page.waitForSelector('#mobile-modules-modal.show');
+        await s.page.click('.m-menu'); await s.page.waitForSelector('#mobile-modules-modal.show');
         const lateral = await s.page.locator('#sidebar-menu a.nav-link').count();
         assert.equal(await s.page.locator('#mobile-modules-modal li:visible').count(), lateral, 'módulos visibles en Más');
         await s.page.fill('#mobile-module-search', 'garantia');

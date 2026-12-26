@@ -1,6 +1,6 @@
-# Interfaz móvil
+# Interfaz
 
-Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móvil vive en `assets/css/mobile.css` y no altera el escritorio. Nada se convierte solo: cada módulo declara sus piezas.
+Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móvil vive en `assets/css/mobile.css`, el panel izquierdo del computador y los filtros en `menu.css`, e Inicio en `panel.css`. Nada se convierte solo: cada módulo declara sus piezas.
 
 ## Tarjetas
 
@@ -28,9 +28,9 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 - Filtros: `.erp-filter-card` o `data-m-filter` como contenedor, un botón `data-m-filters` y `data-m-keep` en lo que siempre se ve (la búsqueda). Ver `utils/filter-panel.ts`.
 - `focusOnDesktop()` evita abrir el teclado sin que la persona lo pida.
 
-## Panel (Inicio)
+## Inicio
 
-- `modules/dashboard-movil.ts` dibuja el panel en teléfono y tableta; `dashboard.ts` pide los datos y conserva el diseño de escritorio. Los filtros del escritorio siguen siendo la fuente del período y la sede.
+- `modules/dashboard-panel.ts` dibuja un solo panel para todos los anchos; `dashboard.ts` pide los datos, guarda período y sede, y abre los detalles.
 - «Hoy» y «7 días» se comparan con el tramo anterior a partir de `/dashboard/graficas/ventas`; no hay cálculos nuevos en el servidor.
 - Colores de la gráfica: ventas `#2563eb` (oscuro `#3b82f6`) y gastos `#ea580c`, validados para daltonismo y contraste.
 
@@ -44,9 +44,12 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 
 ## Navegación
 
-- `☰` y "Más" abren el mismo menú lateral izquierdo (`#mobile-modules-modal`): uso diario primero y luego las áreas, como en el computador. Se cierra al elegir, tocar fuera o deslizar a la izquierda.
-
-`BARRA_MOVIL` en `app.ts` define hasta cuatro accesos por rol. "Más" muestra todos los módulos permitidos; no aparece si caben todos en la barra.
+- Un solo menú, `gruposDelMenu()` en `app.ts`: uso diario primero y luego las áreas, sin repetir módulos. En el computador es el panel izquierdo; en celular y tableta se abre con `☰` y se cierra al elegir, tocar fuera o deslizar.
+- El computador no tiene barra superior: acciones rápidas, búsqueda, usuario y tema están en el panel. Los grupos abiertos y el modo de solo iconos se recuerdan en el navegador (`erp.menu.grupos`, `erp.menu.compacto`).
+- `BARRA_MOVIL` define los accesos de la barra inferior por rol. Quien no tiene Inicio conserva "Más".
+- Cada pantalla lleva un solo título, el mismo del menú (`erpHeader({ title })`). En celular y tableta lo muestra la cabecera.
+- Un botón `.btn-primary` por encabezado; los demás se ven discretos.
+- Filtros desde 768 px: `.row.align-items-end` dentro de `.erp-filter-card` se acomoda en una fila con el buscador primero.
 
 ## Piezas comunes
 
@@ -60,6 +63,7 @@ Con un PostgreSQL de pruebas y el backend compilado, `node audits/2026-12-26/lab
 
 - `verify.base-movil.cjs chromium|webkit`: todos los módulos, anchos y roles. Falla si una tabla o celda queda sin declarar.
 - `flujos.cjs <carpeta> chromium|webkit`: recorridos en teléfono, sin guardar nada.
+- `verify.menu.cjs chromium|webkit`: panel izquierdo, barra inferior, títulos y roles.
 - `verify.panel.cjs chromium|webkit`: panel con datos simulados.
 - `ventanas.cjs <carpeta> light|dark`: capturas de las ventanas principales en escritorio.
 - `verify.contraste.cjs dark|light [ancho]`: textos ilegibles por color en cada pantalla.

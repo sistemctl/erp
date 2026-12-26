@@ -93,7 +93,6 @@ export async function initRma(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Postventa',
         title: 'Garantía / RMA',
         subtitle: 'Reclamos por IMEI o número de serie'
       })}

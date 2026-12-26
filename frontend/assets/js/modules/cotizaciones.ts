@@ -39,8 +39,7 @@ export async function initCotizaciones(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Cotizaciones',
-        title: 'Presupuestos comerciales',
+        title: 'Cotizaciones',
         subtitle: 'Elaboración y seguimiento de ofertas para clientes'
       })}
 

@@ -56,7 +56,7 @@ export async function initInventario(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module inv-module">
       ${erpHeader({
-        title: 'Catálogo y existencias',
+        title: 'Inventario',
         subtitle: 'Escanea o busca · stock por sede',
         actionsHtml: isAdminOrGerente ? `
           <div class="btn-list inv-header-actions">
@@ -141,7 +141,7 @@ export async function initInventario(container: HTMLElement) {
                 </div>
                 <div class="inv-filter-meta">
                   <span class="inv-result-count" id="inv-result-count" aria-live="polite"></span>
-                  <button type="button" class="btn btn-sm btn-ghost-secondary inv-clear-filters" id="btn-limpiar-filtros-inv" title="Limpiar filtros">
+                  <button type="button" class="btn btn-sm btn-ghost-secondary inv-clear-filters" id="btn-limpiar-filtros-inv" title="Limpiar filtros" aria-label="Limpiar filtros">
                     <i class="ti ti-x me-1"></i>Limpiar
                   </button>
                 </div>
@@ -1372,6 +1372,7 @@ export async function initInventario(container: HTMLElement) {
 
   // Inicializar listeners de seriales del modal
   setTimeout(() => {
+    if (!document.getElementById('modal-reg-imei')) return; // se salió de Inventario antes de terminar de cargar
     const modalTextarea = requireElement('modal-reg-imei', HTMLTextAreaElement);
     const modalCounter = requireElement('modal-seriales-counter', HTMLSpanElement);
     const btnAddSerials = requireElement('modal-btn-add-seriales', HTMLButtonElement);

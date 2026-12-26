@@ -49,8 +49,7 @@ export async function initVentas(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Ventas',
-        title: 'Historial y comisiones',
+        title: 'Ventas',
         subtitle: 'Transacciones, devoluciones, liquidación de comisiones y reporte de descuentos'
       })}
 

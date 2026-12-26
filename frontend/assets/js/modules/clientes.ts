@@ -33,8 +33,7 @@ export async function initClientes(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Clientes',
-        title: 'CRM y directorio',
+        title: 'Clientes',
         subtitle: 'Historial de compras, reparaciones y control de deudas',
         actionsHtml: `
           <button id="btn-crear-cliente" class="btn btn-primary">

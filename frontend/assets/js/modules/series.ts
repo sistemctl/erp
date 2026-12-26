@@ -28,8 +28,7 @@ export async function initSeries(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Series',
-        title: 'IMEI y trazabilidad',
+        title: 'Series / IMEI',
         subtitle: 'Historial de dispositivos por número único',
         actionsHtml: isAdminOrGerente ? `
           <button id="btn-nueva-serie" class="btn btn-primary">

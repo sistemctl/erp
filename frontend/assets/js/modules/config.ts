@@ -47,8 +47,7 @@ export async function initConfig(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Configuración',
-        title: 'Sistema y accesos',
+        title: 'Configuración',
         subtitle: 'Empresa, sedes, usuarios, auditoría, respaldos y mensajería'
       })}
 

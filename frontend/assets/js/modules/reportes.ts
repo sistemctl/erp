@@ -73,8 +73,7 @@ export async function initReportes(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Reportes',
-        title: 'Finanzas y operación',
+        title: 'Reportes',
         subtitle: 'Cartera, flujo de caja, ventas e inventario valorizado'
       })}
 

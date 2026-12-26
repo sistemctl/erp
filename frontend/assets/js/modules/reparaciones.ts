@@ -69,8 +69,7 @@ export async function initReparaciones(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module rep-module">
       ${erpHeader({
-        eyebrow: 'Taller',
-        title: 'Reparaciones y órdenes',
+        title: 'Reparaciones',
         subtitle: 'Servicio técnico por sede y estado de cada orden',
         actionsHtml: `
           <div class="rep-header-tools">

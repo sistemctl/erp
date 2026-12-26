@@ -58,8 +58,7 @@ export async function initNomina(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Nómina',
-        title: 'Personal y liquidaciones',
+        title: 'Nómina',
         subtitle: 'Contratos, pagos y liquidaciones bajo normativa colombiana'
       })}
 

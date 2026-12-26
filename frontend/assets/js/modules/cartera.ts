@@ -34,8 +34,7 @@ export async function initCartera(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Cartera',
-        title: 'Cuentas por cobrar',
+        title: 'Cartera',
         subtitle: 'Créditos, plazos de pago y recaudo por sede'
       })}
 

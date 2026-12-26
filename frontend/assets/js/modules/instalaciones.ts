@@ -72,7 +72,6 @@ export async function initInstalaciones(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Campo',
         title: 'Instalaciones',
         subtitle: 'Materiales del inventario + mano de obra en sitio',
         actionsHtml: canWrite ? `

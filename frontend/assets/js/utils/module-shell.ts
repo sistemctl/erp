@@ -5,8 +5,8 @@ import { escapeHtml } from './html.js';
  * (ver comentarios en custom.css sección ERP Module)
  */
 
-interface HeaderOptions { eyebrow?: string; title: string; subtitle?: string; actionsHtml?: string; titleId?: string; subId?: string; }
-export function erpHeader({ eyebrow, title, subtitle = '', actionsHtml = '', titleId = '', subId = '' }: HeaderOptions): string {
+interface HeaderOptions { title: string; subtitle?: string; actionsHtml?: string; titleId?: string; subId?: string; }
+export function erpHeader({ title, subtitle = '', actionsHtml = '', titleId = '', subId = '' }: HeaderOptions): string {
   const titleAttr = titleId ? ` id="${titleId}"` : '';
   const subAttr = subId ? ` id="${subId}"` : '';
   const actions = actionsHtml
@@ -16,7 +16,6 @@ export function erpHeader({ eyebrow, title, subtitle = '', actionsHtml = '', tit
   return `
     <header class="erp-header d-print-none">
       <div class="erp-header__main">
-        ${eyebrow ? `<div class="erp-header__eyebrow">${eyebrow}</div>` : ''}
         <h1 class="erp-header__title"${titleAttr}>${escapeHtml(title)}</h1>
         ${subtitle ? `<p class="erp-header__sub"${subAttr}>${escapeHtml(subtitle)}</p>` : ''}
       </div>

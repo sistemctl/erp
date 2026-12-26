@@ -27,8 +27,7 @@ export async function initProveedores(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Proveedores',
-        title: 'Directorio comercial',
+        title: 'Proveedores',
         subtitle: 'Contactos y datos bancarios para compras y cuentas por pagar',
         actionsHtml: isAdminOrContador ? `
           <button id="btn-nuevo-proveedor" class="btn btn-primary">

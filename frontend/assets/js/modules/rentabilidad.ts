@@ -149,8 +149,7 @@ export async function initRentabilidad(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module rentab">
       ${erpHeader({
-        eyebrow: 'Rentabilidad',
-        title: 'Márgenes de reparaciones',
+        title: 'Rentabilidad',
         subtitle: 'Solo órdenes entregadas: lo cobrado frente al costo real de repuestos',
         titleId: 'rentabilidad-title',
         subId: 'rentabilidad-subtitle'

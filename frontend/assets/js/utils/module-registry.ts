@@ -26,7 +26,7 @@ export function validateModule(namespace: unknown, entry: string, cleanup?: stri
 }
 
 export const moduleRegistry = {
-  '#/dashboard': defineModule<typeof import('../modules/dashboard.js')>('../modules/dashboard.js', 'initDashboard', 'destroyDashboard'),
+  '#/dashboard': defineModule<typeof import('../modules/dashboard.js')>('../modules/dashboard.js', 'initDashboard'),
   '#/pos': defineModule<typeof import('../modules/pos.js')>('../modules/pos.js', 'initPos', 'destroyPos'),
   '#/inventario': defineModule<typeof import('../modules/inventario.js')>('../modules/inventario.js', 'initInventario', 'destroyInventario'),
   '#/series': defineModule<typeof import('../modules/series.js')>('../modules/series.js', 'initSeries'),

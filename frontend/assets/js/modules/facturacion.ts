@@ -34,8 +34,7 @@ export async function initFacturacion(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Facturación',
-        title: 'Facturas de venta y servicio',
+        title: 'Facturación',
         subtitle: 'Consulta, impresión y anulación de comprobantes'
       })}
 

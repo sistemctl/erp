@@ -131,8 +131,7 @@ export async function initCompras(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module compras-module">
       ${erpHeader({
-        eyebrow: 'Abastecimiento',
-        title: 'Compras e inventario entrante',
+        title: 'Compras',
         subtitle: 'Órdenes de compra, recepción de mercancía y cuentas por pagar'
       })}
 

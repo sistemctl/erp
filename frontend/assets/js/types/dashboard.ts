@@ -15,5 +15,4 @@ export interface ActividadDashboard {
 }
 export interface DetalleFila { monto?: number | null; montoEsCantidad?: boolean; montoSufijo?: string; primaria?: string; secundaria?: string; }
 export interface DetalleDashboard { titulo: string; valorLabel: string; valor: number | null; filas: DetalleFila[]; vacio: string; linkLabel: string; scrollTarget?: string; link: string; }
-export interface RankingDashboard { nombre: string; total: number; }
 

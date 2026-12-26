@@ -70,10 +70,10 @@ const SIDEBAR_SECTIONS = [
 
 const modulosPorRol: Record<Role, NavigationLink[]> = {
   superadmin: [
-    { name: 'Dashboard', hash: '#/dashboard', icon: 'ti-dashboard' },
+    { name: 'Inicio', hash: '#/dashboard', icon: 'ti-dashboard' },
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
-    { name: 'Historial Ventas', hash: '#/ventas', icon: 'ti-receipt' },
-    { name: 'Clientes CRM', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
+    { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -91,10 +91,10 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Configuración', hash: '#/config', icon: 'ti-settings' }
   ],
   admin: [
-    { name: 'Dashboard', hash: '#/dashboard', icon: 'ti-dashboard' },
+    { name: 'Inicio', hash: '#/dashboard', icon: 'ti-dashboard' },
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
-    { name: 'Historial Ventas', hash: '#/ventas', icon: 'ti-receipt' },
-    { name: 'Clientes CRM', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
+    { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -111,10 +111,10 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Cartera', hash: '#/cartera', icon: 'ti-wallet' }
   ],
   gerente_sede: [
-    { name: 'Dashboard', hash: '#/dashboard', icon: 'ti-dashboard' },
+    { name: 'Inicio', hash: '#/dashboard', icon: 'ti-dashboard' },
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
-    { name: 'Historial Ventas', hash: '#/ventas', icon: 'ti-receipt' },
-    { name: 'Clientes CRM', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
+    { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -131,14 +131,14 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
   ],
   cajero: [
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
-    { name: 'Historial Ventas', hash: '#/ventas', icon: 'ti-receipt' },
-    { name: 'Clientes CRM', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
+    { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
     { name: 'Facturación', hash: '#/facturacion', icon: 'ti-file-text' },
     { name: 'Caja', hash: '#/caja', icon: 'ti-building-store' },
     { name: 'Cartera', hash: '#/cartera', icon: 'ti-wallet' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
-    { name: 'Inventario (Ver)', hash: '#/inventario', icon: 'ti-package' }
+    { name: 'Inventario', hash: '#/inventario', icon: 'ti-package' }
   ],
   tecnico: [
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
@@ -146,8 +146,8 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' }
   ],
   contador: [
-    { name: 'Dashboard', hash: '#/dashboard', icon: 'ti-dashboard' },
-    { name: 'Historial Ventas', hash: '#/ventas', icon: 'ti-receipt' },
+    { name: 'Inicio', hash: '#/dashboard', icon: 'ti-dashboard' },
+    { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
     { name: 'Facturación', hash: '#/facturacion', icon: 'ti-file-text' },
     { name: 'Nómina', hash: '#/nomina', icon: 'ti-users' },
     { name: 'Compras', hash: '#/compras', icon: 'ti-truck' },
@@ -158,7 +158,7 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
   ]
 };
 
-/** Módulos de uso diario por rol: van arriba; el resto queda en "Más módulos". */
+/** Módulos de uso diario por rol: van arriba en el menú, siempre a la vista. */
 const USO_DIARIO: Partial<Record<Role, string[]>> = {
   superadmin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario'],
   admin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario'],
@@ -166,65 +166,48 @@ const USO_DIARIO: Partial<Record<Role, string[]>> = {
   cajero: ['#/pos', '#/caja', '#/clientes', '#/reparaciones', '#/ventas'],
   contador: ['#/dashboard', '#/caja', '#/reportes', '#/rentabilidad']
 };
-const MAS_MODULOS_KEY = 'erp.sidebar.masAbierto';
+const MENU_GRUPOS_KEY = 'erp.menu.grupos';
+const MENU_COMPACTO_KEY = 'erp.menu.compacto';
 
-function buildSidebarMenuHtml(modulos: readonly NavigationLink[], rol?: Role): string {
-  const byHash = new Map(modulos.map((m) => [m.hash.split('?')[0], m]));
-  const used = new Set();
-  const parts = [];
-  const diarios = (rol && USO_DIARIO[rol] || []).map((h) => byHash.get(h)).filter((m): m is NavigationLink => m !== undefined);
-  // Con pocos módulos (p. ej. técnico) no vale la pena separar.
-  const separar = diarios.length > 0 && modulos.length - diarios.length >= 3;
-
-  const renderItem = (m: NavigationLink) => `
-    <li class="nav-item">
-      <a class="nav-link" href="${m.hash}" data-hash="${m.hash}">
-        <span class="nav-link-icon d-md-none d-lg-inline-block">
-          <i class="ti ${m.icon} fs-2"></i>
-        </span>
-        <span class="nav-link-title">${m.name}</span>
-      </a>
-    </li>
-  `;
-
-  if (separar) {
-    parts.push(`<li class="nav-item nav-section" aria-hidden="true"><span class="nav-section-label">Uso diario</span></li>`);
-    for (const m of diarios) {
-      used.add(m.hash.split('?')[0]);
-      parts.push(renderItem(m));
-    }
-    let abierto = false;
-    try { abierto = localStorage.getItem(MAS_MODULOS_KEY) === '1'; } catch { abierto = false; }
-    parts.push(`<li class="nav-item nav-mas-modulos"><details id="sidebar-mas-modulos"${abierto ? ' open' : ''}><summary class="nav-link nav-mas-modulos__toggle"><span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-layout-grid fs-2"></i></span><span class="nav-link-title">Más módulos</span></summary><ul class="navbar-nav nav-mas-modulos__lista">`);
-  }
-
-  for (const section of SIDEBAR_SECTIONS) {
-    const items = section.hashes
-      .map((h) => byHash.get(h))
-      .filter((item): item is NavigationLink => item !== undefined && !used.has(item.hash.split('?')[0]));
-    if (!items.length) continue;
-    parts.push(`<li class="nav-item nav-section" aria-hidden="true"><span class="nav-section-label">${section.label}</span></li>`);
-    for (const m of items) {
-      used.add(m.hash.split('?')[0]);
-      parts.push(renderItem(m));
-    }
-  }
-
-  for (const m of modulos) {
-    const base = m.hash.split('?')[0];
-    if (used.has(base)) continue;
-    parts.push(renderItem(m));
-  }
-
-  if (separar) parts.push('</ul></details></li>');
-  return parts.join('');
+function leerPreferencia(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
+function guardarPreferencia(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { /* sin almacenamiento */ } }
+function gruposGuardados(): Record<string, boolean> {
+  try { const valor: unknown = JSON.parse(leerPreferencia(MENU_GRUPOS_KEY) || '{}'); return valor && typeof valor === 'object' ? valor as Record<string, boolean> : {}; } catch { return {}; }
 }
 
-/** Accesos fijos de la barra inferior (máximo cuatro). El resto se abre con "Más". */
+/** Orden único del menú, en computador y en celular: uso diario primero y después cada área, sin repetir módulos. */
+function gruposDelMenu(modulos: readonly NavigationLink[], rol: Role): { id: string; label: string; items: NavigationLink[] }[] {
+  const usados = new Set<string>();
+  return [{ id: 'diario', label: 'Uso diario', hashes: USO_DIARIO[rol] || [] }, ...SIDEBAR_SECTIONS].map(({ id, label, hashes }) => {
+    const items = hashes.filter(hash => !usados.has(hash)).map(hash => modulos.find(module => module.hash === hash)).filter((module): module is NavigationLink => module !== undefined);
+    items.forEach(module => usados.add(module.hash));
+    return { id, label, items };
+  }).filter(grupo => grupo.items.length > 0);
+}
+
+function buildSidebarMenuHtml(modulos: readonly NavigationLink[], rol: Role): string {
+  const guardados = gruposGuardados();
+  const grupos = gruposDelMenu(modulos, rol);
+  // Sin elección guardada se abren, en orden, los grupos que caben sin desplazarse.
+  let libre = window.innerHeight - 226 - grupos.length * 34;
+  return grupos.map(({ id, label, items }, i) => {
+    const alto = items.length * 36;
+    const abierto = i === 0 || (guardados[id] ?? alto <= libre);
+    if (abierto) libre -= alto;
+    return `<section class="side__group${abierto ? ' is-open' : ''}" data-grupo="${id}">
+      ${i === 0 ? `<h2 class="side__label">${label}</h2>` : `<button type="button" class="side__label side__toggle" aria-expanded="${abierto}" aria-controls="menu-${id}"><span>${label}</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>`}
+      <ul class="navbar-nav" id="menu-${id}">${items.map(m => `
+        <li class="nav-item"><a class="nav-link" href="${m.hash}" data-hash="${m.hash}"><span class="nav-link-icon"><i class="ti ${m.icon}" aria-hidden="true"></i></span><span class="nav-link-title">${m.name}</span></a></li>`).join('')}
+      </ul>
+    </section>`;
+  }).join('');
+}
+
+/** Accesos fijos de la barra inferior. ☰ abre el menú completo; quien no tiene Inicio conserva "Más". */
 const BARRA_MOVIL: Record<Role, NavigationLink['hash'][]> = {
-  superadmin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
-  admin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
-  gerente_sede: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
+  superadmin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones', '#/dashboard'],
+  admin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones', '#/dashboard'],
+  gerente_sede: ['#/pos', '#/caja', '#/inventario', '#/reparaciones', '#/dashboard'],
   cajero: ['#/pos', '#/caja', '#/reparaciones', '#/clientes'],
   tecnico: ['#/reparaciones', '#/instalaciones', '#/rma'],
   contador: ['#/dashboard', '#/caja', '#/ventas', '#/reportes']
@@ -238,7 +221,8 @@ function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role, ma
   const accesos = BARRA_MOVIL[rol]
     .map(hash => modulos.find(module => module.hash === hash))
     .filter((module): module is NavigationLink => module !== undefined);
-  const hayMas = modulos.length > accesos.length;
+  const hayMenu = modulos.length > accesos.length;
+  const hayMas = hayMenu && !accesos.some(module => module.hash === '#/dashboard');
   const barra = `<nav class="m-nav d-print-none" aria-label="Navegación principal móvil">
     ${accesos.map(module => `<a href="${module.hash}" data-hash="${module.hash}" class="m-nav__item">
       <i class="ti ${module.icon}" aria-hidden="true"></i><span>${ETIQUETA_MOVIL[module.hash] || module.name}</span>
@@ -247,16 +231,10 @@ function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role, ma
       <i class="ti ti-layout-grid" aria-hidden="true"></i><span>Más</span>
     </button>` : ''}
   </nav>`;
-  if (!hayMas) return barra;
+  if (!hayMenu) return barra;
 
-  // Mismo orden que el menú del computador: uso diario primero y después cada área, sin repetir módulos.
-  const usados = new Set<string>();
-  const grupos = [{ label: 'Uso diario', hashes: USO_DIARIO[rol] || [] }, ...SIDEBAR_SECTIONS].map(section => {
-    const items = section.hashes.filter(hash => !usados.has(hash)).map(hash => modulos.find(module => module.hash === hash)).filter((module): module is NavigationLink => module !== undefined);
-    items.forEach(module => usados.add(module.hash));
-    return items.length ? `<section class="m-modules__group"><h3>${section.label}</h3><ul>${items.map(module => `
-      <li><a class="nav-link" href="${module.hash}" data-hash="${module.hash}"><i class="ti ${module.icon}" aria-hidden="true"></i><span>${module.hash === '#/dashboard' ? 'Inicio' : module.name}</span></a></li>`).join('')}</ul></section>` : '';
-  }).join('');
+  const grupos = gruposDelMenu(modulos, rol).map(({ label, items }) => `<section class="m-modules__group"><h3>${label}</h3><ul>${items.map(module => `
+      <li><a class="nav-link" href="${module.hash}" data-hash="${module.hash}"><i class="ti ${module.icon}" aria-hidden="true"></i><span>${module.name}</span></a></li>`).join('')}</ul></section>`).join('');
   return `${barra}
   <div class="modal fade m-sheet m-drawer d-print-none" id="mobile-modules-modal" tabindex="-1" aria-labelledby="mobile-modules-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
@@ -305,7 +283,7 @@ function getModuleLabel(rawHash: string, rol: Role): string {
   const labels: Record<string, string> = {
     '#/config': 'Configuración',
     '#/series': 'Series / IMEI',
-    '#/dashboard': 'Dashboard',
+    '#/dashboard': 'Inicio',
   };
   return labels[hash] || 'Inicio';
 }
@@ -326,14 +304,12 @@ function updateTopbarContext(rawHash: string): void {
   const usuario = getUsuario();
   if (!usuario) return;
   const titleEl = document.getElementById('topbar-module-title');
-  const kickerEl = document.getElementById('topbar-module-kicker');
   if (!titleEl) return;
-  const hash = (rawHash || '#/dashboard').split('?')[0] || '#/dashboard';
-  const label = hash === '#/dashboard' && window.matchMedia('(max-width: 991.98px)').matches ? 'Inicio' : getModuleLabel(rawHash, usuario.rol);
-  titleEl.textContent = label;
-  if (kickerEl) {
-    kickerEl.textContent = hash === '#/dashboard' ? 'Panel principal' : 'Módulo activo';
-  }
+  titleEl.textContent = getModuleLabel(rawHash, usuario.rol);
+}
+
+function bloquearAccionesRapidas(bloquear: boolean): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-quick-trigger]').forEach(boton => { boton.disabled = bloquear; });
 }
 
 // Router principal
@@ -352,8 +328,7 @@ async function router() {
   routerPending = true;
   if (routerRunning) return;
   routerRunning = true;
-  const quickActionsButton = document.getElementById('btn-quick-actions');
-  if (quickActionsButton instanceof HTMLButtonElement) quickActionsButton.disabled = true;
+  bloquearAccionesRapidas(true);
   try {
     // Los módulos usan elementos del documento: no pueden montarse simultáneamente.
     // Los cambios intermedios se agrupan y la siguiente carga lee la última ruta.
@@ -363,8 +338,7 @@ async function router() {
     }
   } finally {
     routerRunning = false;
-    const quickActionsButton = document.getElementById('btn-quick-actions');
-    if (quickActionsButton instanceof HTMLButtonElement) quickActionsButton.disabled = false;
+    bloquearAccionesRapidas(false);
   }
 }
 
@@ -726,9 +700,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
   const rolMeta = ROL_META[usuario.rol] || { label: usuario.rol.replace(/_/g, ' '), tone: 'slate' };
   const userInitials = getInitials(usuario.nombre);
   const currentHash = window.location.hash || '#/dashboard';
-  const currentHashBase = currentHash.split('?')[0] || '#/dashboard';
   const initialModule = getModuleLabel(currentHash, usuario.rol);
-  const initialKicker = currentHashBase === '#/dashboard' ? 'Panel principal' : 'Módulo activo';
   const palabras = (config.empresa || 'TechStore Colombia').split(' ');
   const primeraPalabra = palabras[0] || 'TechStore';
   const restoNombre = palabras.slice(1).join(' ') || '';
@@ -742,90 +714,82 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     </div>
   `;
 
-  container.className = "page";
-  const menuItemsHtml = buildSidebarMenuHtml(modulos, usuario.rol);
+  // La clase vive en el contenedor del armazón: el inicio de sesión y las páginas públicas no la heredan.
+  container.className = leerPreferencia(MENU_COMPACTO_KEY) === '1' ? 'page menu-compacto' : 'page';
+  const acciones = quickActionsForRole(usuario.rol);
+  const accionesHtml = (clase: string, alineacion = '') => acciones.length ? `
+    <div class="dropdown erp-quick-actions ${clase}">
+      <button type="button" class="btn erp-quick-actions-trigger" data-quick-trigger data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones rápidas" title="Acciones rápidas" ${routerRunning ? 'disabled' : ''}>
+        <i class="ti ti-bolt" aria-hidden="true"></i><span class="erp-quick-actions-label">Acciones rápidas</span>
+      </button>
+      <div class="dropdown-menu ${alineacion} erp-quick-actions-menu">
+        <div class="dropdown-header">¿Qué quieres hacer?</div>
+        ${acciones.map(action => `<button type="button" class="dropdown-item erp-quick-action" data-quick-action="${action.id}"><i class="ti ${action.icon}" aria-hidden="true"></i><span><strong>${action.label}</strong><small>${action.description}</small></span></button>`).join('')}
+      </div>
+    </div>` : '';
+  const temaHtml = (clase: string, conTexto: boolean) => `<div class="${clase}" role="group" aria-label="Tema de la interfaz">
+      <button type="button" class="erp-theme-btn" data-theme="light" title="Modo claro" aria-label="Activar modo claro"><i class="ti ti-sun" aria-hidden="true"></i>${conTexto ? '<span>Claro</span>' : ''}</button>
+      <button type="button" class="erp-theme-btn" data-theme="dark" title="Modo oscuro" aria-label="Activar modo oscuro"><i class="ti ti-moon" aria-hidden="true"></i>${conTexto ? '<span>Oscuro</span>' : ''}</button>
+    </div>`;
+  const menuUsuarioHtml = (alineacion: string, tema: string) => `<div class="dropdown-menu ${alineacion} erp-user-dropdown">
+      <div class="erp-user-dropdown-header">
+        <span class="erp-user-avatar erp-user-avatar--lg" aria-hidden="true">${userInitials}</span>
+        <div>
+          <div class="erp-user-dropdown-name">${escapeHtml(usuario.nombre)}</div>
+          <div class="erp-user-dropdown-email">${escapeHtml(usuario.email || '')}</div>
+        </div>
+      </div>
+      <div class="dropdown-divider"></div>
+      ${tema}
+      <a href="#" data-logout class="dropdown-item text-danger"><i class="ti ti-logout me-2" aria-hidden="true"></i>Cerrar sesión</a>
+    </div>`;
 
   container.innerHTML = `
-    <!-- Sidebar -->
-    <aside id="sidebar-container" class="navbar navbar-vertical navbar-expand-lg d-print-none">
-      <div class="container-fluid">
-        <h1 class="navbar-brand navbar-brand-autodark">
-          <a href="#/dashboard" class="text-reset text-decoration-none">
-            ${logoHtml}
-          </a>
-        </h1>
-        <div class="collapse navbar-collapse" id="sidebar-menu">
-          <ul class="navbar-nav pt-lg-3">
-            ${menuItemsHtml}
-          </ul>
+    <!-- Computador: un solo panel, a la izquierda -->
+    <aside id="sidebar-container" class="navbar navbar-vertical navbar-expand-lg d-print-none" aria-label="Menú principal">
+      <div class="side">
+        <div class="side__head">
+          <div class="navbar-brand navbar-brand-autodark">
+            <a href="#/dashboard" class="text-reset text-decoration-none">
+              ${logoHtml}
+            </a>
+          </div>
+          <button type="button" class="side__icon-btn" id="menu-compactar"><i class="ti" aria-hidden="true"></i></button>
+        </div>
+        ${accionesHtml('side__quick')}
+        <div class="side__search"><i class="ti ti-search" aria-hidden="true"></i><input id="menu-buscar" type="search" class="form-control" placeholder="Buscar módulo" aria-label="Buscar módulo" autocomplete="off"></div>
+        <nav class="side__list" id="sidebar-menu" aria-label="Módulos">
+          ${buildSidebarMenuHtml(modulos, usuario.rol)}
+          <p id="menu-vacio" class="side__empty" role="status" hidden>No hay módulos con ese nombre.</p>
+        </nav>
+        <div class="side__foot">
+          <div class="dropup side__user">
+            <button type="button" class="side__user-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
+              <span class="erp-user-avatar" aria-hidden="true">${userInitials}</span>
+              <span class="side__user-meta"><strong>${escapeHtml(usuario.nombre)}</strong><small>${escapeHtml(rolMeta.label)} · ${escapeHtml(usuario.sedeNombre || 'Sin sede')}</small></span>
+            </button>
+            ${menuUsuarioHtml('', '')}
+          </div>
+          ${temaHtml('side__theme', false)}
         </div>
       </div>
     </aside>
 
-    <!-- Topbar & Main Wrapper -->
     <div class="page-wrapper">
+      <!-- Celular y tableta: cabecera delgada con ☰ y el título -->
       <header class="navbar erp-topbar d-flex d-print-none">
         <div class="container-xl erp-topbar-inner">
           ${modulos.length > BARRA_MOVIL[usuario.rol].length ? '<button type="button" class="m-menu" id="mobile-menu-btn" data-bs-toggle="modal" data-bs-target="#mobile-modules-modal" aria-haspopup="dialog" aria-label="Abrir menú"><i class="ti ti-menu-2" aria-hidden="true"></i></button>' : ''}
           <div class="erp-topbar-context" aria-live="polite">
-            <span class="erp-topbar-accent" aria-hidden="true"></span>
-            <div class="erp-topbar-context-text">
-              <p class="erp-topbar-kicker" id="topbar-module-kicker">${initialKicker}</p>
-              <h2 class="erp-topbar-title" id="topbar-module-title">${initialModule}</h2>
-            </div>
+            <h2 class="erp-topbar-title" id="topbar-module-title">${initialModule}</h2>
           </div>
-
           <div class="erp-topbar-actions">
-            ${quickActionsForRole(usuario.rol).length ? `
-              <div class="dropdown erp-quick-actions">
-                <button type="button" id="btn-quick-actions" class="btn btn-primary erp-quick-actions-trigger" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones rápidas" title="Acciones rápidas" ${routerRunning ? 'disabled' : ''}>
-                  <i class="ti ti-bolt" aria-hidden="true"></i><span class="erp-quick-actions-label">Acciones rápidas</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end erp-quick-actions-menu" aria-labelledby="btn-quick-actions">
-                  <div class="dropdown-header">¿Qué quieres hacer?</div>
-                  ${quickActionsForRole(usuario.rol).map(action => `<button type="button" class="dropdown-item erp-quick-action" data-quick-action="${action.id}"><i class="ti ${action.icon}" aria-hidden="true"></i><span><strong>${action.label}</strong><small>${action.description}</small></span></button>`).join('')}
-                </div>
-              </div>` : ''}
-            <div class="erp-theme-switch" role="group" aria-label="Tema de la interfaz">
-              <button type="button" class="erp-theme-btn" data-theme="light" title="Modo claro" aria-label="Activar modo claro">
-                <i class="ti ti-sun" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="erp-theme-btn" data-theme="dark" title="Modo oscuro" aria-label="Activar modo oscuro">
-                <i class="ti ti-moon" aria-hidden="true"></i>
-              </button>
-            </div>
-
-            <span class="erp-topbar-divider" aria-hidden="true"></span>
-
+            ${accionesHtml('', 'dropdown-menu-end')}
             <div class="nav-item dropdown">
               <button type="button" class="erp-user-chip" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
                 <span class="erp-user-avatar" aria-hidden="true">${userInitials}</span>
-                <span class="erp-user-meta">
-                  <span class="erp-user-name">${usuario.nombre}</span>
-                  <span class="erp-user-role-row">
-                    <span class="erp-role-badge erp-role-badge--${rolMeta.tone}">${rolMeta.label}</span>
-                    <span class="erp-user-sede">${usuario.sedeNombre || 'Sin sede'}</span>
-                  </span>
-                </span>
-                <i class="ti ti-chevron-down erp-user-chevron" aria-hidden="true"></i>
               </button>
-              <div class="dropdown-menu dropdown-menu-end erp-user-dropdown">
-                <div class="erp-user-dropdown-header">
-                  <span class="erp-user-avatar erp-user-avatar--lg" aria-hidden="true">${userInitials}</span>
-                  <div>
-                    <div class="erp-user-dropdown-name">${usuario.nombre}</div>
-                    <div class="erp-user-dropdown-email">${usuario.email || ''}</div>
-                  </div>
-                </div>
-                <div class="dropdown-divider"></div>
-                <div class="m-theme" role="group" aria-label="Tema de la interfaz">
-                  <button type="button" class="erp-theme-btn" data-theme="light"><i class="ti ti-sun" aria-hidden="true"></i><span>Claro</span></button>
-                  <button type="button" class="erp-theme-btn" data-theme="dark"><i class="ti ti-moon" aria-hidden="true"></i><span>Oscuro</span></button>
-                </div>
-                <a href="#" id="logout-btn" class="dropdown-item text-danger">
-                  <i class="ti ti-logout me-2" aria-hidden="true"></i>Cerrar sesión
-                </a>
-              </div>
+              ${menuUsuarioHtml('dropdown-menu-end', temaHtml('m-theme', true))}
             </div>
           </div>
         </div>
@@ -838,16 +802,11 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
   `;
 
   // Listener para logout
-  requireElement('logout-btn', HTMLElement).addEventListener('click', (e) => {
+  document.querySelectorAll<HTMLElement>('[data-logout]').forEach(boton => boton.addEventListener('click', e => {
     e.preventDefault();
     logout();
-  });
-  // Solo se recuerda cuando el usuario lo abre o cierra (no cuando se abre solo al navegar).
-  document.querySelector('#sidebar-mas-modulos > summary')?.addEventListener('click', () => {
-    const mas = document.getElementById('sidebar-mas-modulos') as HTMLDetailsElement | null;
-    const abrira = mas ? !mas.open : false;
-    try { localStorage.setItem(MAS_MODULOS_KEY, abrira ? '1' : '0'); } catch { /* sin almacenamiento */ }
-  });
+  }));
+  setupSidebar(container);
   setupMobileModules();
 
   // Dark/Light Theme Switcher nativo de Tabler
@@ -857,7 +816,8 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
       if (!currentUser) return;
       const action = quickActionsForRole(currentUser.rol).find(item => item.id === button.dataset.quickAction);
       if (!action) return;
-      bootstrap.Dropdown.getOrCreateInstance(requireElement('btn-quick-actions', HTMLButtonElement)).hide();
+      const disparador = button.closest('.dropdown')?.querySelector('[data-quick-trigger]');
+      if (disparador) bootstrap.Dropdown.getOrCreateInstance(disparador).hide();
       if (window.location.hash.split('?')[0] === action.route && !routerRunning) {
         window.dispatchEvent(new CustomEvent('erp:quick-action', { detail: { action: action.id } }));
       } else {
@@ -868,17 +828,13 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
   setupThemeToggler();
 }
 
-/** Menú lateral (☰ y "Más"): búsqueda por nombre y cierre al elegir o deslizar a la izquierda. Los roles con pocos módulos no la tienen. */
-function setupMobileModules(): void {
-  const sheet = document.getElementById('mobile-modules-modal');
-  if (!sheet) return;
-  const search = requireElement('mobile-module-search', HTMLInputElement);
-  const empty = requireElement('mobile-module-empty', HTMLElement);
+/** Muestra solo los módulos cuyo nombre contiene lo escrito; devuelve cómo volver a aplicarlo. */
+function filtrarModulos(search: HTMLInputElement, empty: HTMLElement, grupos: readonly HTMLElement[]): () => void {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const filter = () => {
     const term = normalize(search.value);
     let visible = 0;
-    for (const group of sheet.querySelectorAll<HTMLElement>('.m-modules__group')) {
+    for (const group of grupos) {
       let matches = 0;
       for (const item of group.querySelectorAll<HTMLElement>('li')) {
         item.hidden = !normalize(item.textContent || '').includes(term);
@@ -890,6 +846,53 @@ function setupMobileModules(): void {
     empty.hidden = visible !== 0;
   };
   search.addEventListener('input', filter);
+  return filter;
+}
+
+/** Panel izquierdo del computador: grupos plegables, menú de solo iconos y búsqueda. */
+function setupSidebar(container: HTMLElement): void {
+  const menu = requireElement('sidebar-menu', HTMLElement);
+  menu.querySelectorAll<HTMLButtonElement>('.side__toggle').forEach(boton => boton.addEventListener('click', () => {
+    const grupo = boton.closest<HTMLElement>('.side__group');
+    if (!grupo) return;
+    const abierto = grupo.classList.toggle('is-open');
+    boton.setAttribute('aria-expanded', String(abierto));
+    guardarPreferencia(MENU_GRUPOS_KEY, JSON.stringify({ ...gruposGuardados(), [grupo.dataset.grupo || '']: abierto }));
+  }));
+
+  const compactar = requireElement('menu-compactar', HTMLButtonElement);
+  const reflejar = () => {
+    const compacto = container.classList.contains('menu-compacto');
+    const texto = compacto ? 'Mostrar el menú completo' : 'Reducir el menú a iconos';
+    compactar.title = texto;
+    compactar.setAttribute('aria-label', texto);
+    compactar.querySelector('i')?.setAttribute('class', `ti ${compacto ? 'ti-chevrons-right' : 'ti-chevrons-left'}`);
+    // Con solo iconos, el nombre aparece al pasar el cursor.
+    menu.querySelectorAll<HTMLElement>('.nav-link').forEach(link => { if (compacto) link.title = link.textContent?.trim() || ''; else link.removeAttribute('title'); });
+  };
+  const search = requireElement('menu-buscar', HTMLInputElement);
+  const filter = filtrarModulos(search, requireElement('menu-vacio', HTMLElement), [...menu.querySelectorAll<HTMLElement>('.side__group')]);
+  const limpiar = () => { search.value = ''; menu.classList.remove('is-filtering'); filter(); };
+  search.addEventListener('input', () => menu.classList.toggle('is-filtering', search.value.trim() !== ''));
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') limpiar();
+    if (event.key === 'Enter' && search.value.trim()) menu.querySelector<HTMLElement>('.side__group:not([hidden]) li:not([hidden]) a')?.click();
+  });
+  menu.addEventListener('click', event => { if (event.target instanceof Element && event.target.closest('a.nav-link')) limpiar(); });
+  compactar.addEventListener('click', () => {
+    guardarPreferencia(MENU_COMPACTO_KEY, container.classList.toggle('menu-compacto') ? '1' : '0');
+    limpiar();
+    reflejar();
+  });
+  reflejar();
+}
+
+/** Menú lateral del celular: búsqueda por nombre y cierre al elegir o deslizar a la izquierda. Los roles con pocos módulos no lo tienen. */
+function setupMobileModules(): void {
+  const sheet = document.getElementById('mobile-modules-modal');
+  if (!sheet) return;
+  const search = requireElement('mobile-module-search', HTMLInputElement);
+  const filter = filtrarModulos(search, requireElement('mobile-module-empty', HTMLElement), [...sheet.querySelectorAll<HTMLElement>('.m-modules__group')]);
   let inicio: { x: number; y: number } | null = null;
   sheet.addEventListener('touchstart', event => { const t = event.touches[0]; inicio = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
   sheet.addEventListener('touchend', event => {
@@ -912,11 +915,14 @@ function updateActiveMenu(hash: string): void {
     const linkBase = linkHash.split('?')[0];
     const activo = linkHash === hash || linkBase === hash;
     l.parentElement?.classList.toggle('active', activo);
-    if (l.closest('.m-drawer')) l.toggleAttribute('aria-current', activo);
+    if (activo) l.setAttribute('aria-current', 'page');
+    else l.removeAttribute('aria-current');
   });
-  // Si el módulo activo está en "Más módulos", desplegarlo para que se vea dónde estás.
-  const mas = document.getElementById('sidebar-mas-modulos');
-  if (mas instanceof HTMLDetailsElement && mas.querySelector('.nav-item.active')) mas.open = true;
+  // El grupo del módulo activo se abre para que se vea dónde estás; no cambia lo que se recuerda.
+  const grupo = document.querySelector('#sidebar-menu .nav-item.active')?.closest('.side__group');
+  grupo?.classList.add('is-open');
+  grupo?.querySelector('.side__toggle')?.setAttribute('aria-expanded', 'true');
+  document.querySelector('#sidebar-menu .nav-item.active')?.scrollIntoView({ block: 'nearest' });
   let directActive = false;
   document.querySelectorAll('.m-nav a[data-hash]').forEach(link => {
     const active = link.getAttribute('data-hash') === hash.split('?')[0];

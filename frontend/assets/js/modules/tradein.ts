@@ -29,8 +29,7 @@ export async function initTradeIn(container: HTMLElement) {
   container.innerHTML = `
     <div class="container-xl erp-module">
       ${erpHeader({
-        eyebrow: 'Trade-In',
-        title: 'Equipos como parte de pago',
+        title: 'Trade-In',
         subtitle: 'Recepción, valoración y reingreso al inventario'
       })}
 

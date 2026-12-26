@@ -3,8 +3,8 @@ import type { KpisDashboard, GraficaFila, GastoDashboard, ActividadDashboard } f
 import { escapeHtml, safeHref } from '../utils/html.js';
 import { requireElement } from '../utils/dom.js';
 
-/** Panel en teléfono y tableta. Usa los mismos datos que el escritorio; no calcula cifras nuevas. */
-export const enMovil = window.matchMedia('(max-width: 991.98px)');
+/** Panel de inicio, igual en celular y computador: solo cambia el acomodo (ver panel.css). */
+const enEscritorio = window.matchMedia('(min-width: 992px)');
 
 const PERIODOS: Record<string, { boton: string; resultado: string; grafica: string }> = {
   hoy: { boton: 'Hoy', resultado: 'Resultado de hoy', grafica: 'Últimos 7 días' },
@@ -30,13 +30,14 @@ const porcentaje = (parte: number, total: number) => (total > 0 ? Math.round((pa
 interface OpcionesPanel { sedes: SedeDTO[]; sede: string; periodo: string; isAdmin: boolean; sedeNombre: string }
 export interface DatosPanel { kpis: KpisDashboard; gastos: GastoDashboard; actividad: ActividadDashboard; grafica: GraficaFila[]; bucket: string; anterior: { etiqueta: string; valor: number } | null; periodo: string }
 interface AccionesPanel { cambiar(periodo: string, sede: string): void; reintentar(): void }
-export interface PanelMovil { cargando(): void; datos(datos: DatosPanel): void; error(mensaje: string): void; irA(seccion: 'grafica' | 'analisis'): void }
+export interface Panel { cargando(): void; datos(datos: DatosPanel): void; error(mensaje: string): void; irA(seccion: 'grafica' | 'analisis'): void }
 
-export function panelMovilHtml({ sedes, sede, periodo, isAdmin, sedeNombre }: OpcionesPanel): string {
+export function panelHtml({ sedes, sede, periodo, isAdmin, sedeNombre }: OpcionesPanel): string {
   const fecha = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
     <div class="m-dash d-print-none" id="m-dash" aria-busy="true">
       <div class="m-dash__top">
+        <h1 class="erp-header__title m-dash__title">Inicio</h1>
         <p class="m-dash__date">${escapeHtml(fecha)}</p>
         ${isAdmin && sedes.length > 1 ? `
           <label class="m-dash__sede"><i class="ti ti-building-store" aria-hidden="true"></i>
@@ -96,14 +97,14 @@ export function panelMovilHtml({ sedes, sede, periodo, isAdmin, sedeNombre }: Op
           </div>
         </section>
         <div class="m-dash__folds">
-          <details class="m-dash__fold"><summary><i class="ti ti-chart-dots" aria-hidden="true"></i>Más cifras<i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="m-dash__tiles" id="m-dash-tiles"></div></details>
+          <details class="m-dash__fold"${enEscritorio.matches ? ' open' : ''}><summary><i class="ti ti-chart-dots" aria-hidden="true"></i>Más cifras<i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="m-dash__tiles" id="m-dash-tiles"></div></details>
           <details class="m-dash__fold" id="m-dash-analisis"><summary><i class="ti ti-report-money" aria-hidden="true"></i>Análisis de gasto<i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="m-dash__spend" id="m-dash-spend"></div></details>
         </div>
       </div>
     </div>`;
 }
 
-export function montarPanelMovil(periodoInicial: string, acciones: AccionesPanel): PanelMovil {
+export function montarPanel(periodoInicial: string, acciones: AccionesPanel): Panel {
   const raiz = requireElement('m-dash', HTMLDivElement);
   const pieza = (id: string) => requireElement(id, HTMLElement, raiz);
   const plot = pieza('m-chart-plot');
@@ -238,12 +239,16 @@ export function montarPanelMovil(periodoInicial: string, acciones: AccionesPanel
     for (const p of k.pagosComprasDetalle || []) proveedores.set(p.proveedor || 'Proveedor', (proveedores.get(p.proveedor || 'Proveedor') || 0) + (Number(p.monto) || 0));
     const categorias = (gastos?.porCategoria || []).filter(c => Number(c.total) > 0).map(c => ({ nombre: c.nombre, total: Number(c.total) }));
     const ventas = Number(k.ventasTotal) || 0;
+    const fecha = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : diaMes(d); };
+    const detalle = (titulo: string, items: { titulo: string; datos: (string | null | undefined)[]; monto: number }[]) => items.length ? `<details class="m-dash__detail"><summary>${titulo} (${items.length})</summary><ul>${items.map(i => `<li><span class="m-dash__text"><strong>${escapeHtml(i.titulo)}</strong><small>${escapeHtml(i.datos.filter(Boolean).join(' · '))}</small></span><strong>${pesos(i.monto)}</strong></li>`).join('')}</ul></details>` : '';
     pieza('m-dash-spend').innerHTML = total > 0 ? `
       <p>${ventas > 0 ? `Los gastos equivalen al <strong>${porcentaje(total, ventas)}%</strong> de las ventas.` : 'Hubo gastos, pero ninguna venta en el período.'}</p>
       <button type="button" data-dash-window="gastos" aria-haspopup="dialog">${barra('Egresos de caja', caja, total)}</button>
       <button type="button" data-dash-window="compras_pagadas" aria-haspopup="dialog">${barra('Pagos a proveedores', compras, total)}</button>
       ${lista('Egresos por categoría', categorias, caja)}
-      ${lista('Pagos por proveedor', [...proveedores].map(([nombre, valor]) => ({ nombre, total: valor })).sort((a, b) => b.total - a.total), compras)}` : '<p>Sin gastos en el período.</p>';
+      ${lista('Pagos por proveedor', [...proveedores].map(([nombre, valor]) => ({ nombre, total: valor })).sort((a, b) => b.total - a.total), compras)}
+      ${detalle('Ver cada egreso', (gastos?.detalle || []).map(e => ({ titulo: e.motivo || e.categoria, datos: [e.categoria, fecha(e.fecha), e.usuario], monto: e.monto })))}
+      ${detalle('Ver cada pago', (k.pagosComprasDetalle || []).map(d => ({ titulo: d.proveedor || 'Proveedor', datos: [d.ordenRef, fecha(d.fecha), d.fuenteLabel, d.pagadoPor, d.referencia], monto: d.monto })))}` : '<p>Sin gastos en el período.</p>';
   }
 
   return {
@@ -251,7 +256,6 @@ export function montarPanelMovil(periodoInicial: string, acciones: AccionesPanel
     datos(d) {
       periodo = d.periodo;
       pintarPeriodo();
-      if (sede) sede.value = document.querySelector<HTMLSelectElement>('#filter-sede')?.value || '';
       const resultado = pieza('m-dash-result');
       resultado.textContent = pesos(d.kpis.resultadoNeto).replace('-', '−');
       pieza('m-dash-result-label').textContent = (PERIODOS[d.periodo] || PERIODOS.hoy).resultado;
