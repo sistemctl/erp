@@ -128,7 +128,7 @@ export async function initCaja(container: HTMLElement) {
               </div>
               <div class="erp-list-workspace">
               <div class="card erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-historial-caja" class="row g-2 align-items-end">
                     ${['admin', 'superadmin'].includes(usuario.rol) ? `
                       <div class="col-md-4">
@@ -156,7 +156,7 @@ export async function initCaja(container: HTMLElement) {
 
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover caja-historial-table mb-0" data-mobile-kind="analysis">
+                  <table data-m-cards class="table table-vcenter card-table table-hover caja-historial-table mb-0">
                     <thead>
                       <tr>
                         <th>Fecha</th>
@@ -186,7 +186,7 @@ export async function initCaja(container: HTMLElement) {
             <!-- TAB 3: ANÁLISIS DE GASTOS -->
             <div class="tab-pane" id="tab-analisis-gastos" role="tabpanel">
               <div class="card mb-2 erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-analisis-gastos" class="row g-2 align-items-end">
                 ${isAdminOrContador ? `
                   <div class="col-md-3">
@@ -231,7 +231,7 @@ export async function initCaja(container: HTMLElement) {
                   <div class="card">
                     <div class="card-header"><h3 class="card-title mb-0">Resumen por categoría</h3></div>
                     <div class="table-responsive">
-                      <table class="table table-vcenter card-table table-sm mb-0">
+                      <table data-m-cards class="table table-vcenter card-table table-sm mb-0">
                         <thead>
                           <tr>
                             <th>Categoría</th>
@@ -249,7 +249,7 @@ export async function initCaja(container: HTMLElement) {
                   <div class="card mt-3">
                     <div class="card-header"><h3 class="card-title mb-0">Movimientos registrados</h3></div>
                     <div class="table-responsive" style="max-height:280px;overflow-y:auto">
-                      <table class="table table-vcenter card-table table-hover table-sm mb-0">
+                      <table data-m-cards class="table table-vcenter card-table table-hover table-sm mb-0">
                         <thead class="sticky-top bg-white">
                           <tr>
                             <th>Fecha</th>
@@ -271,7 +271,7 @@ export async function initCaja(container: HTMLElement) {
             <div class="tab-pane" id="tab-movimientos-caja" role="tabpanel">
               <div class="erp-list-workspace movimiento-workspace">
                 <div class="card erp-filter-card">
-                  <div class="card-body">
+                  <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                     <form id="form-filtros-movimientos-caja" class="row g-2 align-items-end">
                       ${['admin', 'superadmin'].includes(usuario.rol) ? `
                         <div class="col-md-3">
@@ -311,7 +311,7 @@ export async function initCaja(container: HTMLElement) {
 
                 <div class="card erp-table-panel movimiento-panel">
                   <div class="table-responsive">
-                    <table class="table table-vcenter card-table table-hover mb-0 movimiento-table">
+                    <table data-m-cards class="table table-vcenter card-table table-hover mb-0 movimiento-table">
                       <thead>
                         <tr>
                           <th>Fecha y hora</th>
@@ -705,7 +705,7 @@ export async function initCaja(container: HTMLElement) {
             Abrió: ${escapeHtml(data.usuarioApertura?.nombre || 'Sin nombre')}. Las ventas están bloqueadas hasta cerrar esta caja y abrir la de hoy. Cuenta el efectivo y registra el motivo del cierre tardío.</div>
           </div>
         ` : ''}
-        <div class="row row-cards mb-4">
+        <div class="row row-cards mb-4 caja-kpis">
           <div class="col-md-4">
             <div class="card card-sm">
               <div class="card-body">
@@ -751,7 +751,7 @@ export async function initCaja(container: HTMLElement) {
 
         ${buildDesglosePagosHtml(data)}
 
-        <div class="mb-4 btn-list text-start">
+        <div class="mb-4 btn-list text-start caja-acciones">
           <button id="btn-pos-egreso" class="btn btn-outline-danger" ${data.cierrePendiente ? 'disabled' : ''}>
             <i class="ti ti-plus me-2"></i> Registrar Egreso / Retiro
           </button>
@@ -768,7 +768,7 @@ export async function initCaja(container: HTMLElement) {
         <div class="card">
           <div class="card-header"><h3 class="card-title">Historial de Retiros de Caja (Egresos del Día)</h3></div>
           <div class="table-responsive">
-            <table class="table table-vcenter card-table table-hover">
+            <table data-m-cards class="table table-vcenter card-table table-hover">
               <thead>
                 <tr>
                   <th>Hora</th>
@@ -843,12 +843,12 @@ export async function initCaja(container: HTMLElement) {
 
       tbody.innerHTML = data.map(e => `
         <tr>
-          <td>${new Date(e.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-          <td>${escapeHtml(e.usuario ? e.usuario.nombre : 'Cajero')}</td>
-          <td><span class="badge bg-secondary-lt">${escapeHtml(e.categoria?.nombre)}</span></td>
-          <td class="fw-semibold text-truncate" style="max-width: 250px;">${escapeHtml(e.motivo)}</td>
-          <td class="fw-bold text-danger">${formatter.format(Number(e.monto))}</td>
-          <td>${e.requirioPin ? '<span class="badge bg-red text-white">PIN Admin</span>' : '<span class="badge bg-green-lt">Autónomo</span>'}</td>
+          <td data-m="note">${new Date(e.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+          <td data-m="detail" data-m-label="Cajero">${escapeHtml(e.usuario ? e.usuario.nombre : 'Cajero')}</td>
+          <td data-m="meta"><span class="badge bg-secondary-lt">${escapeHtml(e.categoria?.nombre)}</span></td>
+          <td data-m="title" class="fw-semibold text-truncate" style="max-width: 250px;">${escapeHtml(e.motivo)}</td>
+          <td data-m="value" class="fw-bold text-danger">${formatter.format(Number(e.monto))}</td>
+          <td data-m="status">${e.requirioPin ? '<span class="badge bg-red text-white">PIN Admin</span>' : '<span class="badge bg-green-lt">Autónomo</span>'}</td>
         </tr>
       `).join('');
     } catch (e) {
@@ -1124,20 +1124,20 @@ export async function initCaja(container: HTMLElement) {
 
       return `
         <tr class="caja-historial-row ${isHighlight ? 'caja-historial-row-highlight' : ''}" data-id="${c.id}" role="button" tabindex="0">
-          <td><strong>${c.fecha}</strong></td>
-          <td>${escapeHtml(c.sede ? c.sede.nombre : 'N/A')}</td>
-          <td class="text-truncate" style="max-width: 120px;">${escapeHtml(c.usuarioCierre ? c.usuarioCierre.nombre : (c.usuarioApertura ? c.usuarioApertura.nombre : 'N/A'))}</td>
-          <td class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasEfectivo))}</td>
-          <td class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasNequi))}</td>
-          <td class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasDaviplata))}</td>
-          <td class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasTarjeta))}</td>
-          <td class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasTransferencia))}</td>
-          <td class="text-end fw-bold text-primary text-nowrap">${formatter.format(Number(totalCobrado))}</td>
-          <td class="text-end text-danger text-nowrap small">${formatter.format(Number(c.totalEgresos))}</td>
-          <td class="text-end fw-bold text-nowrap ${Number(c.diferencia) >= 0 ? 'text-success' : 'text-danger'}">${formatter.format(Number(c.diferencia))}</td>
-          <td class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
-          <td class="text-end erp-td-actions">
-            ${erpAction('chart', { className: 'btn-ver-past-caja', attrs: { 'data-id': c.id }, label: 'Ver' })}
+          <td data-m="title"><strong>${c.fecha}</strong></td>
+          <td data-m="hide">${escapeHtml(c.sede ? c.sede.nombre : 'N/A')}</td>
+          <td data-m="meta" class="text-truncate" style="max-width: 120px;">${escapeHtml(c.usuarioCierre ? c.usuarioCierre.nombre : (c.usuarioApertura ? c.usuarioApertura.nombre : 'N/A'))}</td>
+          <td data-m="hide" class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasEfectivo))}</td>
+          <td data-m="hide" class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasNequi))}</td>
+          <td data-m="hide" class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasDaviplata))}</td>
+          <td data-m="hide" class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasTarjeta))}</td>
+          <td data-m="hide" class="text-end text-nowrap small">${formatter.format(Number(c.totalVentasTransferencia))}</td>
+          <td data-m="value" class="text-end fw-bold text-primary text-nowrap">${formatter.format(Number(totalCobrado))}</td>
+          <td data-m="hide" class="text-end text-danger text-nowrap small">${formatter.format(Number(c.totalEgresos))}</td>
+          <td data-m="flag" data-m-label="Diferencia" class="text-end fw-bold text-nowrap ${Number(c.diferencia) >= 0 ? 'text-success' : 'text-danger'}">${formatter.format(Number(c.diferencia))}</td>
+          <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
+          <td data-m="actions" class="text-end erp-td-actions">
+            ${erpAction('chart', { className: 'btn-ver-past-caja', attrs: { 'data-id': c.id, 'data-m-open': 'true' }, label: 'Ver' })}
           </td>
         </tr>
       `;
@@ -1271,16 +1271,16 @@ export async function initCaja(container: HTMLElement) {
       const lineaSecundaria = productosResumidos ? `Productos: ${productosResumidos}` : movimiento.referencia;
       return `
         <tr class="movimiento-row" data-id="${escapeHtml(movimiento.id)}">
-          <td class="text-nowrap text-secondary small">${escapeHtml(formatMovimientoFecha(movimiento.fecha))}</td>
-          <td><span class="movimiento-direction ${directionClass}"><i class="ti ${directionIcon}"></i>${directionLabel}</span></td>
-          <td>
+          <td data-m="note" class="text-nowrap text-secondary small">${escapeHtml(formatMovimientoFecha(movimiento.fecha))}</td>
+          <td data-m="status"><span class="movimiento-direction ${directionClass}"><i class="ti ${directionIcon}"></i>${directionLabel}</span></td>
+          <td data-m="title">
             <div class="fw-semibold">${escapeHtml(movimiento.concepto)}</div>
             <div class="small text-secondary text-truncate movimiento-reference" title="${escapeHtml(productosCompletos || movimiento.referencia)}">${escapeHtml(lineaSecundaria)}</div>
           </td>
-          <td>${escapeHtml(movimiento.responsable)}</td>
-          <td><span class="text-secondary small">${escapeHtml(movimiento.medioPago || '—')}</span></td>
-          <td class="text-end text-nowrap fw-bold ${isEntrada ? 'text-success' : 'text-danger'}">${isEntrada ? '+' : '−'}${formatter.format(Number(movimiento.monto))}</td>
-          <td class="text-end erp-td-actions">${erpAction('view', { className: 'btn-ver-movimiento-caja', attrs: { 'data-id': movimiento.id }, label: 'Ver origen y detalle' })}</td>
+          <td data-m="hide">${escapeHtml(movimiento.responsable)}</td>
+          <td data-m="meta"><span class="text-secondary small">${escapeHtml(movimiento.medioPago || '—')}</span></td>
+          <td data-m="value" class="text-end text-nowrap fw-bold ${isEntrada ? 'text-success' : 'text-danger'}">${isEntrada ? '+' : '−'}${formatter.format(Number(movimiento.monto))}</td>
+          <td data-m="actions" class="text-end erp-td-actions">${erpAction('view', { className: 'btn-ver-movimiento-caja', attrs: { 'data-id': movimiento.id }, label: 'Ver origen y detalle' })}</td>
         </tr>
       `;
     }).join('');
@@ -1551,10 +1551,10 @@ export async function initCaja(container: HTMLElement) {
             const pct = total > 0 ? ((c.total / total) * 100).toFixed(1) : 0;
             return `
               <tr>
-                <td class="fw-semibold">${escapeHtml(c.nombre)}</td>
-                <td class="text-center">${c.cantidad}</td>
-                <td class="text-end fw-bold text-danger">${formatter.format(Number(c.total))}</td>
-                <td class="text-end text-secondary">${pct}%</td>
+                <td data-m="title" class="fw-semibold">${escapeHtml(c.nombre)}</td>
+                <td data-m="meta" data-m-label="Movimientos" class="text-center">${c.cantidad}</td>
+                <td data-m="value" class="text-end fw-bold text-danger">${formatter.format(Number(c.total))}</td>
+                <td data-m="status" class="text-end text-secondary">${pct}%</td>
               </tr>
             `;
           }).join('');
@@ -1568,11 +1568,11 @@ export async function initCaja(container: HTMLElement) {
           ? `<tr><td colspan="5" class="text-center py-3 text-secondary">Sin movimientos.</td></tr>`
           : detalle.map(e => `
             <tr>
-              <td class="text-nowrap">${new Date(e.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
-              <td><span class="badge bg-secondary-lt">${escapeHtml(e.categoria)}</span></td>
-              <td class="text-truncate" style="max-width:160px">${escapeHtml(e.motivo)}</td>
-              <td class="small">${escapeHtml(e.usuario)}</td>
-              <td class="text-end fw-bold text-danger">${formatter.format(Number(e.monto))}</td>
+              <td data-m="note" class="text-nowrap">${new Date(e.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+              <td data-m="meta"><span class="badge bg-secondary-lt">${escapeHtml(e.categoria)}</span></td>
+              <td data-m="title" class="text-truncate" style="max-width:160px">${escapeHtml(e.motivo)}</td>
+              <td data-m="flag" class="small">${escapeHtml(e.usuario)}</td>
+              <td data-m="value" class="text-end fw-bold text-danger">${formatter.format(Number(e.monto))}</td>
             </tr>
           `).join('');
       }

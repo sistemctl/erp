@@ -8,6 +8,7 @@ import { watchDataChanges } from '../utils/live-data.js';
 import { bindQuickAction } from '../utils/quick-actions.js';
 import { apiFetch } from '../api.js';
 import { requireUsuario } from '../auth.js';
+import { focusOnDesktop } from '../utils/viewport.js';
 import { initBarcodeScanner, destroyBarcodeScanner } from '../utils/barcode.js';
 import { showToast } from '../utils/toast.js';
 import { renderPosReceipt, renderReceiptBarcodes } from '../utils/pos-receipt.js';
@@ -732,7 +733,7 @@ export async function initPos(container: HTMLElement) {
       searchInput.value = '';
       void searchProducts();
     }
-    searchInput.focus();
+    focusOnDesktop(searchInput);
   });
 
   const searchDebounced = debounce(() => searchProducts(), 250);
