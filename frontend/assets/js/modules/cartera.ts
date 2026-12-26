@@ -232,13 +232,16 @@ export async function initCartera(container: HTMLElement) {
   const formatter = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
   // Escapa como el helper compartido, pero muestra "—" cuando no hay valor.
   const escapeCartera = (value: unknown) => escapeHtml(value ?? '—');
+  // El estado guardado lo actualiza un proceso diario; una cuenta con días de mora ya está vencida.
+  const estadoCuenta = (item: CuentaDTO) => item.estado === 'pagada' ? 'pagada' : item.estado === 'vencida' || item.diasVencido > 0 ? 'vencida' : 'al_dia';
+  const ESTADO_TEXTO = { pagada: 'Pagada', vencida: 'Vencida', al_dia: 'Al día' };
   const formatDate = (value: string | null | undefined) => value ? new Date(value).toLocaleDateString('es-CO') : '—';
 
   const openDetalle = (item: CuentaDTO) => {
     const cliente = item.cliente;
     const factura = item.factura;
-    const estado = item.estado === 'vencida' ? 'Vencida' : item.estado === 'pagada' ? 'Pagada' : 'Al día';
-    const estadoClass = item.estado === 'vencida' ? 'text-danger' : item.estado === 'pagada' ? 'text-success' : 'text-warning';
+    const estado = ESTADO_TEXTO[estadoCuenta(item)];
+    const estadoClass = { vencida: 'text-danger', pagada: 'text-success', al_dia: 'text-success' }[estadoCuenta(item)];
 
     requireElement('modal-detalle-cartera-title', HTMLHeadingElement).textContent = `Crédito ${factura?.numeroFactura || 'sin factura'}`;
     requireElement('cartera-detalle-content', HTMLDivElement).innerHTML = `
@@ -299,7 +302,7 @@ export async function initCartera(container: HTMLElement) {
     const rows = lastCarteraData.map(i => [
       i.cliente?.nombre, i.factura?.numeroFactura,
       new Date(i.fechaVencimiento).toLocaleDateString(),
-      i.diasVencido, i.saldoPendiente, i.estado
+      i.diasVencido, i.saldoPendiente, estadoCuenta(i)
     ].map(escape).join(','));
     const blob = new Blob(['\uFEFF' + [cols.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -322,10 +325,9 @@ export async function initCartera(container: HTMLElement) {
       const params = [];
       if (sedeId) params.push(`sede=${sedeId}`);
       if (morosidad) params.push(`morosidad=${morosidad}`);
-      if (estado) params.push(`estado=${estado}`);
 
       const query = params.length > 0 ? '?' + params.join('&') : '';
-      const data = (await apiFetch<CuentaDTO[]>(`/cartera${query}`)) ?? [];
+      const data = ((await apiFetch<CuentaDTO[]>(`/cartera${query}`)) ?? []).filter(item => !estado || estadoCuenta(item) === estado);
       lastCarteraData = data;
 
       if (data.length === 0) {
@@ -334,19 +336,17 @@ export async function initCartera(container: HTMLElement) {
       }
 
       tbody.innerHTML = data.map(item => {
-        let statusBadge = 'bg-success-lt';
-        if (item.estado === 'vencida') statusBadge = 'bg-danger-lt';
-        else if (item.estado === 'al_dia') statusBadge = 'bg-yellow-lt';
+        const statusBadge = estadoCuenta(item) === 'vencida' ? 'bg-danger-lt' : 'bg-success-lt';
 
-        let semaforoClass = 'bg-success';
+        let semaforoClass = 'bg-yellow'; // 1 a 30 días
         if (item.semaforo === 'red') semaforoClass = 'bg-danger';
-        else if (item.semaforo === 'orange') semaforoClass = 'bg-orange';
-        else if (item.semaforo === 'yellow') semaforoClass = 'bg-warning';
+        else if (item.semaforo === 'orange') semaforoClass = 'bg-danger';
+        else if (item.semaforo === 'yellow') semaforoClass = 'bg-orange';
 
         return `
           <tr>
             <td data-m="title">
-              <strong class="text-dark">${item.pagadorExterno || (item.cliente ? item.cliente?.nombre : 'Cliente General')}</strong><br>
+              <strong class="text-dark">${escapeCartera(item.pagadorExterno || item.cliente?.nombre || 'Cliente General')}</strong><br>
               <span class="text-secondary small">${item.pagadorExterno ? `Recaudo de venta · Cliente: ${escapeCartera(item.cliente?.nombre || 'Consumidor final')}` : `Doc: ${escapeCartera(item.cliente ? item.cliente?.documento || 'No reg' : 'N/A')}`}</span>
             </td>
             <td data-m="meta">
@@ -354,17 +354,17 @@ export async function initCartera(container: HTMLElement) {
               <span class="text-secondary small">Sede: ${escapeCartera(item.factura && item.factura?.sede ? item.factura?.sede.nombre : 'N/A')}</span>
             </td>
             <td data-m="note" data-m-label="Vence">${new Date(item.fechaVencimiento).toLocaleDateString()}</td>
-            <td data-m="flag" data-m-label="Mora" class="text-center">
+            <td data-m="flag"${item.diasVencido > 0 ? ' data-m-label="Mora"' : ''} class="text-center">
               ${item.diasVencido > 0 ? `
-                <span class="badge ${semaforoClass} text-white px-2 py-1">${item.diasVencido} días</span>
+                <span class="badge ${semaforoClass} text-white px-2 py-1">${item.diasVencido} ${item.diasVencido === 1 ? 'día' : 'días'}</span>
               ` : `
-                <span class="badge bg-green-lt px-2 py-1">Al día</span>
+                <span class="badge bg-green-lt px-2 py-1 m-hide">Al día</span>
               `}
             </td>
             <td data-m="hide" class="text-end fw-semibold">${formatter.format(Number(item.totalOriginal))}</td>
             <td data-m="hide" class="text-end text-success">${formatter.format(Number(item.totalAbonado))}</td>
             <td data-m="value" class="text-end fw-bold text-danger">${formatter.format(Number(item.saldoPendiente))}</td>
-            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${item.estado.toUpperCase()}</span></td>
+            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${ESTADO_TEXTO[estadoCuenta(item)]}</span></td>
             <td data-m="actions" class="text-end erp-td-actions">
               ${erpActions(`
                 ${erpAction('view', { className: 'btn-ver-cpc', attrs: { 'data-id': item.id }, label: 'Ver detalle' })}

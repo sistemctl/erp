@@ -23,6 +23,8 @@ import { Op } from 'sequelize';
 import { resolveQuerySede } from '../utils/sede';
 import { assertSedeAccess } from '../utils/sede';
 import { findCajaAbierta } from '../utils/caja-abierta';
+import { diasDeMora } from '../utils/credito';
+import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 
 // --- GET ALL CUENTAS POR COBRAR (CARTERA) ---
 export const getCartera: Handler<Body> = async (req, res, next) => {
@@ -60,14 +62,12 @@ export const getCartera: Handler<Body> = async (req, res, next) => {
       order: [['fechaVencimiento', 'ASC']]
     });
 
-    const hoy = new Date();
+    const hoy = inicioDiaBogota(hoyBogota());
 
     // Calcular antigüedad en mora en tiempo real
     const itemsProcesados = cartera.map(cpc => {
       const plain = cpc.get({ plain: true }) as Attributes<CuentaModel> & { diasVencido?: number; semaforo?: string; clasificacion?: string };
-      const fechaVence = new Date(plain.fechaVencimiento);
-      const diffTime = hoy.getTime() - fechaVence.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const diffDays = diasDeMora(plain.fechaVencimiento, hoy);
       
       let diasVencido = 0;
       let semaforo = 'green';
