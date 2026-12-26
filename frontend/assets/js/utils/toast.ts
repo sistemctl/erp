@@ -10,8 +10,10 @@ function getToastContainer() {
     container = document.createElement('div');
     container.id = 'premium-toast-container';
     container.className = 'premium-toast-container';
-    document.body.appendChild(container);
   }
+  // Con la cámara abierta el aviso va dentro de ella; fuera quedaría tapado.
+  const host = document.querySelector('dialog[open]') || document.body;
+  if (container.parentElement !== host) host.appendChild(container);
   return container;
 }
 

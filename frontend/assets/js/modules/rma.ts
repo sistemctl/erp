@@ -1,5 +1,6 @@
 interface RmaDTO { id: string; numero: string; serie: string; producto?: { nombre: string }; cliente?: { nombre: string }; dentroDeGarantia: boolean; estado: string; createdAt: string; }
 interface RmaLookup { producto?: { nombre: string }; cliente?: { nombre: string }; estadoSerie: string; fechaVenta: string | null; fechaVenceGarantia: string | null; diasGarantia: number; dentroDeGarantia: boolean; }
+import { cameraButton } from '../utils/camera-scanner.js';
 import { requireElement } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { watchDataChanges } from '../utils/live-data.js';
@@ -103,7 +104,7 @@ export async function initRma(container: HTMLElement) {
             <div class="card-body">
               <h3 class="card-title">Consultar serie / IMEI</h3>
               <div class="input-group mb-3">
-                <input type="text" id="rma-serie" class="form-control" placeholder="Escanee o escriba el IMEI…" spellcheck="false">
+                <input type="text" id="rma-serie" class="form-control" placeholder="Escanee o escriba el IMEI…" spellcheck="false">${cameraButton('rma-serie', { then: 'btn-rma-lookup' })}
                 <button type="button" class="btn btn-primary" id="btn-rma-lookup">Buscar</button>
               </div>
               <div id="rma-lookup-result" class="text-secondary small">Ingrese una serie vendida para validar garantía.</div>

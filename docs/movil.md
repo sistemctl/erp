@@ -28,6 +28,14 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 - Filtros: `.erp-filter-card` o `data-m-filter` como contenedor, un botón `data-m-filters` y `data-m-keep` en lo que siempre se ve (la búsqueda). Ver `utils/filter-panel.ts`.
 - `focusOnDesktop()` evita abrir el teclado sin que la persona lo pida.
 
+## Cámara
+
+- `cameraButton('id-del-campo', { then, continuous })` agrega el botón junto a un campo; solo se ve en teléfono y tableta. `then`: `enter`, `append` o el id del botón que consulta. Para otros casos, `openCameraScanner()` (así lo usa Venta).
+- Usa el lector del navegador (Android) o `assets/vendor/zxing-wasm-3.1.9` (iPhone), que se descarga solo al abrir la cámara. Nada sale a servicios externos.
+- Lee EAN, UPC, Code 128 y Code 39 dentro del recuadro. No lee QR.
+- Exige HTTPS. Sin cámara o sin permiso, muestra el motivo y se puede escribir el código.
+- `assets/vendor/` es la única carpeta donde `build.cjs` admite `.js`: librerías externas sin modificar, con su licencia y la versión en el nombre de la carpeta.
+
 ## Navegación
 
 `BARRA_MOVIL` en `app.ts` define hasta cuatro accesos por rol. "Más" muestra todos los módulos permitidos; no aparece si caben todos en la barra.
@@ -44,6 +52,7 @@ Con un PostgreSQL de pruebas y el backend compilado, `node audits/2026-12-26/lab
 
 - `verify.base-movil.cjs chromium|webkit`: todos los módulos, anchos y roles. Falla si una tabla o celda queda sin declarar.
 - `flujos.cjs <carpeta> chromium|webkit`: recorridos en teléfono, sin guardar nada.
+- `verify.camara.cjs chromium|webkit`: escáner con cámara simulada.
 - `shots.cjs` y `compare.cjs`: capturas y diferencia de píxeles contra otra versión (`SHOT_FRONT`).
 
 Ejecútelos de uno en uno: juntos saturan un servidor pequeño y dan fallos falsos. La emulación no sustituye la prueba en un teléfono real.

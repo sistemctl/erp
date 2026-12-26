@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { ProductoDTO, ProveedorDTO, SedeDTO } from '../../../../shared/contracts.js';
 import type { PagoCompraColumns } from '../types/model-columns.js';
@@ -291,7 +292,7 @@ export async function initCompras(container: HTMLElement) {
                         <div class="input-group">
                           <span class="input-group-text"><i class="ti ti-barcode" aria-hidden="true"></i></span>
                           <input type="text" id="oc-scan" class="form-control" placeholder="Apunte el lector y escanee…" autocomplete="off" spellcheck="false" inputmode="none">
-                        </div>
+                        </div>${cameraButton('oc-scan', { then: 'enter' })}
                       </div>
 
                       <div class="oc-add-panel__compose">

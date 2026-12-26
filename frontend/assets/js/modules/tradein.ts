@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import type { ClienteDTO, SedeDTO } from '../../../../shared/contracts';
 interface TradeInDTO { id: string; productoInventarioId: string; valoracion: string; imei: string | null; createdAt: string; marca: string; modelo: string; tipoEquipo: string; estadoFisico: string; sede?: { nombre: string } | null; }
 import { requireElement } from '../utils/dom.js';
@@ -76,7 +77,7 @@ export async function initTradeIn(container: HTMLElement) {
 
                 <div class="mb-3">
                   <label class="form-label">Número de Serie / IMEI (Recomendado)</label>
-                  <input type="text" id="ti-imei" class="form-control" placeholder="Ej: 357890123456789">
+                  <input type="text" id="ti-imei" class="form-control" placeholder="Ej: 357890123456789">${cameraButton('ti-imei')}
                 </div>
 
                 <div class="mb-3">

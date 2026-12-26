@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import type { SedeDTO, ProductoDTO } from '../../../../shared/contracts';
 import type { SerieDTO, SerieHistorial } from '../types/catalog.js';
 import { requireElement, requireSelector } from '../utils/dom.js';
@@ -45,7 +46,7 @@ export async function initSeries(container: HTMLElement) {
               <h3 class="card-title">Consultar Historial por IMEI / Serie</h3>
               <form id="form-search-imei" class="row g-2">
                 <div class="col-md-9">
-                  <input type="text" id="input-search-imei" class="form-control" placeholder="Ingrese el IMEI o número de serie completo…" required spellcheck="false">
+                  <input type="text" id="input-search-imei" class="form-control" placeholder="Ingrese el IMEI o número de serie completo…" required spellcheck="false">${cameraButton('input-search-imei')}
                 </div>
                 <div class="col-md-3">
                   <button type="submit" class="btn btn-primary w-100">Consultar Historial</button>
@@ -137,7 +138,7 @@ export async function initSeries(container: HTMLElement) {
                       <span>Números de Serie / IMEIs (uno por línea o comas)</span>
                       <span class="badge bg-blue-lt" id="seriales-counter">0 detectados</span>
                     </label>
-                    <textarea id="reg-imei" class="form-control" rows="5" placeholder="Escriba o pegue los seriales aquí…" spellcheck="false"></textarea>
+                    <textarea id="reg-imei" class="form-control" rows="5" placeholder="Escriba o pegue los seriales aquí…" spellcheck="false"></textarea>${cameraButton('reg-imei', { then: 'append', continuous: true, label: 'Escanear seriales con la cámara' })}
                   </div>
                 </div>
 
@@ -145,7 +146,7 @@ export async function initSeries(container: HTMLElement) {
                 <div class="tab-pane fade" id="continuous-mode-pane" role="tabpanel">
                   <div class="mb-3">
                     <label class="form-label">Escanear Código de Barras / Serial</label>
-                    <input type="text" id="reg-imei-continuous" class="form-control" placeholder="Escanee y pulse enter para guardar…" spellcheck="false">
+                    <input type="text" id="reg-imei-continuous" class="form-control" placeholder="Escanee y pulse enter para guardar…" spellcheck="false">${cameraButton('reg-imei-continuous', { then: 'enter', continuous: true, label: 'Escanear seriales con la cámara' })}
                   </div>
                   <div class="mb-3">
                     <label class="form-label">Bitácora de Escaneos (Sesión Actual)</label>

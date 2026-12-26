@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { ProductoDTO, SedeDTO, MovimientoDTO, Paginated } from '../../../../shared/contracts.js';
 import type { ComboEditor, ProductoInventario, StockInventario, CategoriaInventario, SerieInventario } from '../types/inventory.js';
@@ -122,7 +123,7 @@ export async function initInventario(container: HTMLElement) {
               <label class="form-label" for="search-inventario">Buscar / escanear</label>
               <div class="inv-scan-input">
                 <i class="ti ti-barcode inv-scan-input__icon" aria-hidden="true"></i>
-                <input type="text" id="search-inventario" class="form-control" placeholder="Nombre o código de barras…" spellcheck="false" autocomplete="off">
+                <input type="text" id="search-inventario" class="form-control" placeholder="Nombre o código de barras…" spellcheck="false" autocomplete="off">${cameraButton('search-inventario')}
               </div>
             </div>
             <div data-m-keep class="col-12 col-md d-flex align-items-end">
@@ -318,7 +319,7 @@ export async function initInventario(container: HTMLElement) {
                         <span>Código de barras</span>
                       </div>
                       <div class="prod-barcode-ticket__row">
-                        <input type="text" id="prod-codigo" class="form-control prod-barcode-ticket__input" placeholder="Vacío = código interno 29…" spellcheck="false" inputmode="numeric" autocomplete="off">
+                        <input type="text" id="prod-codigo" class="form-control prod-barcode-ticket__input" placeholder="Vacío = código interno 29…" spellcheck="false" inputmode="numeric" autocomplete="off">${cameraButton('prod-codigo')}
                         <button type="button" class="btn btn-primary prod-barcode-ticket__btn" id="btn-generar-codigo" title="Generar código interno">
                           <i class="ti ti-wand" aria-hidden="true"></i>
                           <span>Generar</span>
@@ -386,7 +387,7 @@ export async function initInventario(container: HTMLElement) {
                           <span class="badge bg-blue-lt" id="modal-seriales-counter">0 detectados</span>
                         </label>
                         <div class="prod-form-serial-input">
-                          <textarea id="modal-reg-imei" class="form-control" rows="2" placeholder="Uno por línea o separados por comas" spellcheck="false"></textarea>
+                          <textarea id="modal-reg-imei" class="form-control" rows="2" placeholder="Uno por línea o separados por comas" spellcheck="false"></textarea>${cameraButton('modal-reg-imei', { then: 'append', continuous: true, label: 'Escanear seriales con la cámara' })}
                           <button type="button" id="modal-btn-add-seriales" class="btn btn-primary">Agregar</button>
                         </div>
                       </div>

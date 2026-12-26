@@ -267,6 +267,10 @@
   .m-kpis > :not(:first-child) { flex: 0 0 50%; width: 50%; }
   .m-kpis > :not(:first-child) :is(.h1, .h2, .h3) { font-size: 17px; overflow-wrap: anywhere; }
 
+  /* Nueva orden: se desplaza el contenido; los botones quedan fijos abajo */
+  #modal-orden-reparacion.modal .rep-orden-form { flex: 1; min-height: 0; max-height: none; overflow: hidden !important; scrollbar-gutter: auto; }
+  #modal-orden-reparacion.modal .rep-orden-form > .rep-orden-modal__body { flex: 1 1 0; min-height: 0; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; }
+
   /* Venta: buscar, tocar y cobrar */
   .pos-module .pos-session-bar { padding: 0; margin-bottom: 8px; border: 0; background: transparent; box-shadow: none; }
   .pos-module .pos-session-bar__meta, .pos-module .pos-session-chip--scan, .pos-module .pos-session-bar__primary .pos-session-chip:not(.pos-session-chip--live, .pos-session-chip--warn) { display: none; }
@@ -428,3 +432,38 @@
   body #app .erp-module #pos-categories-container::-webkit-scrollbar { display: none; }
   body #app .erp-module :is(.inv-chip, .pos-cat-pill) { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* ---------- 6. Cámara ---------- */
+.m-scan-btn { display: none; }
+@media screen and (max-width: 991.98px) {
+  body :is(#app, .modal) .m-scan-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: var(--m-tap); min-width: var(--m-tap); height: var(--m-tap); min-height: var(--m-tap); padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-color); font-size: 22px; }
+  .m-scan-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+  /* El botón ocupa el final del campo, a la altura del control */
+  :is(.erp-module, .modal) :has(> .m-scan-btn):not(.prod-barcode-ticket__row, .input-group, .prod-form-serial-input) { position: relative; padding-right: 52px; }
+  :is(.erp-module, .modal) :has(> .m-scan-btn):not(.prod-barcode-ticket__row, .input-group, .prod-form-serial-input) > .m-scan-btn { position: absolute; right: 0; bottom: 0; }
+  .erp-module [class*="col-"]:has(> .m-scan-btn) { padding-right: calc(52px + var(--tblr-gutter-x, 1rem) * .5) !important; }
+  .erp-module [class*="col-"]:has(> .m-scan-btn) > .m-scan-btn { right: calc(var(--tblr-gutter-x, 1rem) * .5) !important; }
+  .erp-module .pos-search-wrap:has(> .m-scan-btn) { padding: 0 52px 8px 0; }
+  .erp-module .pos-search-wrap > .m-scan-btn { bottom: 8px !important; }
+  /* Listas de seriales: botón propio debajo del cuadro */
+  :is(.erp-module, .modal) :has(> textarea ~ .m-scan-btn) { padding-right: 0 !important; }
+  body :is(#app, .modal) textarea ~ .m-scan-btn { position: static !important; width: 100%; margin-top: 8px; gap: 8px; }
+  textarea ~ .m-scan-btn::after { content: 'Escanear con la cámara'; font-size: 14px; }
+  .input-group > .m-scan-btn { border-radius: 0 !important; }
+}
+.m-scan { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; }
+.m-scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.m-scan__bar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; background: rgba(0, 0, 0, .6); }
+.m-scan__title { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 17px; font-weight: 600; }
+.m-scan__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 22px; }
+.m-scan__btn[hidden] { display: none; }
+.m-scan__btn[aria-pressed="true"] { background: #fff; color: #000; }
+.m-scan__frame { position: absolute; top: 42%; left: 50%; width: min(88vw, 520px); height: min(32vh, 220px); transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); }
+.m-scan[data-state="ok"] .m-scan__frame { border-color: #4ade80; }
+.m-scan[data-state="warn"] .m-scan__frame { border-color: #fbbf24; }
+.m-scan[data-state="error"] .m-scan__frame { display: none; }
+.m-scan__foot { position: absolute; inset: auto 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .7); }
+.m-scan__status { min-height: 48px; margin: 0 0 12px; font-size: 16px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+.m-scan__done { width: 100%; min-height: 48px; }
+.m-scan :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.m-scan .premium-toast-container { top: calc(68px + env(safe-area-inset-top)) !important; }

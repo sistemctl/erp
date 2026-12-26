@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { ClienteDTO, ProductoDTO, SedeDTO } from '../../../../shared/contracts.js';
 import type { InstalacionServicio, TecnicoServicio, CobroInstalacion } from '../types/service.js';
@@ -1185,7 +1186,7 @@ export async function initInstalaciones(container: HTMLElement) {
               <div class="input-group">
                 <span class="input-group-text"><i class="ti ti-barcode" aria-hidden="true"></i></span>
                 <input type="text" id="mat-scan" class="form-control" placeholder="Apunte el lector y escanee…" autocomplete="off" spellcheck="false" inputmode="none">
-              </div>
+              </div>${cameraButton('mat-scan', { then: 'enter' })}
             </div>
             <div class="inst-detalle__compose">
               <div class="inst-detalle__field inst-detalle__field--picker">

@@ -1,3 +1,4 @@
+import { cameraButton } from '../utils/camera-scanner.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { ClienteDTO, ProductoDTO, SedeDTO } from '../../../../shared/contracts.js';
 import type { ConfigSistema } from '../types/config.js';
@@ -218,7 +219,7 @@ export async function initReparaciones(container: HTMLElement) {
                     </div>
                     <div class="rep-orden-field">
                       <label class="form-label" for="eq-imei">Serial / IMEI</label>
-                      <input type="text" id="eq-imei" class="form-control" placeholder="Trazabilidad del equipo">
+                      <input type="text" id="eq-imei" class="form-control" placeholder="Trazabilidad del equipo">${cameraButton('eq-imei')}
                     </div>
                   </div>
 

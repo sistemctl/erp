@@ -10,6 +10,7 @@ import { requireElement } from './utils/dom.js';
 import { mountMobileUI } from './utils/mobile-ui.js';
 import { installActionSheets } from './utils/action-sheet.js';
 import { installFilterPanels } from './utils/filter-panel.js';
+import { installCameraButtons } from './utils/camera-scanner.js';
 import { instalarFormatoNumerico } from './utils/numero-input.js';
 import { detectarModoUnaSede } from './utils/una-sede.js';
 import { startServerEvents } from './utils/server-events.js';
@@ -967,6 +968,7 @@ applyDocumentBranding(getCachedBrand());
 instalarFormatoNumerico(document.body);
 installActionSheets();
 installFilterPanels();
+installCameraButtons();
 void detectarModoUnaSede();
 
 (async () => {

@@ -5,11 +5,16 @@ const backend = path.resolve(__dirname, '..');
 const frontend = path.resolve(backend, '../frontend');
 const compiler = require.resolve('typescript/bin/tsc');
 
+// Librerías externas servidas por el propio ERP, sin modificar.
+const vendor = path.join(frontend, 'assets/vendor');
+const isVendor = source => source === vendor || source.startsWith(vendor + path.sep);
+
 // Los únicos JavaScript heredados son fixtures/pruebas, fuera del código de aplicación.
 function assertTypeScriptSources(root) {
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     if (['node_modules', 'dist', 'uploads', 'tests', 'scratch', '.git'].includes(entry.name)) continue;
     const source = path.join(root, entry.name);
+    if (isVendor(source)) continue;
     if (entry.isDirectory()) assertTypeScriptSources(source);
     else if (entry.name.endsWith('.js')) throw new Error(`Código de aplicación JavaScript pendiente: ${source}`);
   }
@@ -37,7 +42,7 @@ function copyAssets() {
       filter(source) {
         const relative = path.relative(frontend, source);
         if (relative.split(path.sep).some(segment => segment.startsWith('.') || ['dist', 'node_modules'].includes(segment))) return false;
-        if (/\.(js|ts|map)$/.test(source)) return false;
+        if (/\.(js|ts|map)$/.test(source) && !(isVendor(source) && source.endsWith('.js'))) return false;
         return !['tsconfig.json', 'package.json', 'package-lock.json'].includes(relative);
       }
     });

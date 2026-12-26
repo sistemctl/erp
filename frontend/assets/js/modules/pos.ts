@@ -1,3 +1,5 @@
+import { cameraButton, openCameraScanner } from '../utils/camera-scanner.js';
+import type { ScanResult } from '../utils/camera-scanner.js';
 import type { ClienteDTO, SedeDTO, CategoriaDTO, SessionUser, PagoInput, VentaCreada } from '../../../../shared/contracts';
 import type { CartItem, ProductoPos, StockPos, CajaPos, PosConfig, SaleBody, CotizacionPos, TradeInPos } from '../types/pos.js';
 import type { MedioPago } from '../types/finance.js';
@@ -232,6 +234,7 @@ export async function initPos(container: HTMLElement) {
                     <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
                     <input type="text" id="pos-search-input" class="form-control form-control-lg pos-search-input" placeholder="Nombre o código de barras…" autocomplete="off" spellcheck="false">
                   </div>
+                  <button type="button" class="m-scan-btn" id="pos-camera" aria-label="Escanear productos con la cámara"><i class="ti ti-camera" aria-hidden="true"></i></button>
                 </div>
                 <div id="pos-categories-container" class="pos-categories" role="toolbar" aria-label="Filtrar por categoría"></div>
               </div>
@@ -620,13 +623,24 @@ export async function initPos(container: HTMLElement) {
   }
 
   // Inicializar escáner de código de barras USB
-  initBarcodeScanner(async (barcode) => {
+  const agregarPorCodigo = async (barcode: string): Promise<ScanResult> => {
     try {
       const prod = await apiFetch<ProductoPos>(`/productos/barcode/${encodeURIComponent(barcode)}?sedeId=${encodeURIComponent(String(currentSedeId ?? ''))}`);
+      const unidades = () => cart.reduce((total, item) => total + item.cantidad, 0);
+      const antes = unidades();
       if (prod) addToCart(prod);
+      const ahora = unidades();
+      return ahora > antes
+        ? { ok: true, text: `${prod?.nombre} · ${ahora} en el carrito` }
+        : { ok: false, text: `No se agregó: ${prod?.nombre || barcode}` };
     } catch (err) {
       showToast('Error de Búsqueda', `Código de barras escaneado no encontrado: ${barcode}`, 'error');
+      return { ok: false, text: `No encontrado: ${barcode}` };
     }
+  };
+  initBarcodeScanner(barcode => { void agregarPorCodigo(barcode); });
+  requireElement('pos-camera', HTMLButtonElement).addEventListener('click', () => {
+    void openCameraScanner({ title: 'Agregar productos', continuous: true, onCode: agregarPorCodigo });
   });
 
   // Búsqueda de productos en catálogo. El stock de la sede se pide una vez y se filtra en
@@ -932,7 +946,7 @@ export async function initPos(container: HTMLElement) {
                 <label class="visually-hidden" for="imei-${idx}">IMEI o serie</label>
                 <div class="input-icon input-icon-sm">
                   <span class="input-icon-addon"><i class="ti ti-barcode" aria-hidden="true"></i></span>
-                  <input type="text" id="imei-${idx}" class="form-control form-control-sm input-imei-cart" data-idx="${idx}" placeholder="IMEI o número de serie" value="${escapeHtml(item.imei || '')}" required spellcheck="false">
+                  <input type="text" id="imei-${idx}" class="form-control form-control-sm input-imei-cart" data-idx="${idx}" placeholder="IMEI o número de serie" value="${escapeHtml(item.imei || '')}" required spellcheck="false">${cameraButton(`imei-${idx}`, { label: 'Escanear IMEI con la cámara' })}
                 </div>
               </div>
             ` : ''}
