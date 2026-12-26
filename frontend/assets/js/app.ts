@@ -750,7 +750,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
       <div class="side">
         <div class="side__head">
           <div class="navbar-brand navbar-brand-autodark">
-            <a href="#/dashboard" class="text-reset text-decoration-none">
+            <a href="#/dashboard" class="text-reset text-decoration-none" title="${escapeHtml(config.empresa)}">
               ${logoHtml}
             </a>
           </div>

@@ -39,6 +39,17 @@ const CASOS = {
     await p.screenshot({ path: `${out}/compacto.png` }); await recargar(p); await p.waitForSelector('#sidebar-menu a'); await esperaAncho(p, 68);
     await p.click('.side__user-btn'); assert.ok(await dentro(p, '.side__user .dropdown-menu.show'), 'menú de usuario a la vista'); await p.keyboard.press('Escape'); await p.click('#menu-compactar'); await esperaAncho(p, antes); assert.deepEqual(errores, []);
   },
+  async nombreCompleto(b) {
+    const logo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"><rect width="38" height="38"/></svg>');
+    await Promise.all([['Servitec Gamers', logo, 2], ['Star System BPO', null, 1], ['Star System BPO', logo, 2], ['Comunicaciones del Caribe', logo, 2]].map(async ([empresa, logoUrl, lineas], i) => {
+      const { p, c, errores } = await abrir(b, { width: i % 2 ? 992 : 1440, tema: i % 2 ? 'dark' : 'light', hash: 'clientes' });
+      await p.route('**/api/config/**', async r => { const u = r.request().url(); if (!/config\/(branding|sistema)/.test(u)) return r.continue(); const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), empresa, logoUrl } }); });
+      await recargar(p); await p.waitForFunction(n => document.querySelector('.side__head .navbar-brand')?.textContent.replace(/\s+/g, ' ').trim() === n, empresa); await p.evaluate(() => document.fonts.ready);
+      const r = await p.evaluate(() => { const e = document.querySelector('.side__head .navbar-brand a > div > div'), t = e.getBoundingClientRect(), h = document.querySelector('.side__head').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); return { corte: Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight), lineas: new Set([...g.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top / 8))).size, cabe: t.top >= h.top && t.bottom <= h.bottom && t.right <= document.querySelector('#menu-compactar').getBoundingClientRect().left }; });
+      await p.locator('.side__head').screenshot({ path: `${out}/nombre-${i}.png` });
+      assert.ok(r.corte <= 1, `${empresa} cortado ${JSON.stringify(r)}`); assert.ok(r.cabe, `${empresa} se sale`); assert.equal(r.lineas, lineas, `${empresa}: líneas`); assert.deepEqual(errores, []); await c.close();
+    }));
+  },
   async buscar(b) {
     const { p, errores } = await abrir(b, { height: 700 }); await p.fill('#menu-buscar', 'nomina'); assert.deepEqual((await p.locator('#sidebar-menu li:visible').allInnerTexts()).map(t => t.trim()), ['Nómina']); await p.keyboard.press('Enter'); await p.waitForFunction(() => location.hash === '#/nomina'); assert.equal(await p.inputValue('#menu-buscar'), '');
     await p.fill('#menu-buscar', 'zzz'); assert.ok(await p.locator('#menu-vacio').isVisible()); await p.keyboard.press('Escape'); assert.ok(!(await p.locator('#menu-vacio').isVisible())); assert.deepEqual(errores, []);

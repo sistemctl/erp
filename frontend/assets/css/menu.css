@@ -48,8 +48,10 @@
   .side__head { flex: none; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px 0 var(--side-pad); }
   .side__head .navbar-brand { flex: 1; min-width: 0; height: auto; min-height: 0; margin: 0 !important; padding: 0 4px !important; border: 0; overflow: hidden; }
   .side__head .navbar-brand { justify-content: flex-start; }
-  .side__head .navbar-brand a { min-width: 0; margin-right: auto; }
-  .side__head .navbar-brand a > div > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side__head .navbar-brand a { flex: 1; min-width: 0; }
+  /* El nombre del negocio pasa a una segunda línea si no cabe junto al logo. */
+  .side__head .navbar-brand a > div > div { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+  .side__head .sidebar-logo { flex: none; }
   .side__icon-btn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-size: 18px; }
   .side__icon-btn:hover { background: var(--accent-soft); color: var(--accent-color); }
 
