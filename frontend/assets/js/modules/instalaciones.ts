@@ -8,6 +8,7 @@ import { errorMessage } from '../utils/errors.js';
 import { watchDataChanges, syncSelectOptions } from '../utils/live-data.js';
 import { apiFetch } from '../api.js';
 import { requireUsuario } from '../auth.js';
+import { focusOnDesktop } from '../utils/viewport.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { showToast } from '../utils/toast.js';
 import { labelUnidadMedida } from '../utils/unidad-medida.js';
@@ -80,10 +81,10 @@ export async function initInstalaciones(container: HTMLElement) {
         ` : ''
       })}
 
-      <div class="card mb-3">
-        <div class="card-body py-3">
+      <div class="card mb-3" data-m-filter>
+        <div class="card-body py-3"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <div class="row g-2 align-items-end">
-            <div class="col-md-5">
+            <div data-m-keep class="col-md-5">
               <label class="form-label">Buscar</label>
               <input type="search" id="inst-buscar" class="form-control" placeholder="Orden, sitio o cliente…" autocomplete="off">
             </div>
@@ -98,7 +99,7 @@ export async function initInstalaciones(container: HTMLElement) {
               </select>
             </div>
             <div class="col-md-2">
-              <button type="button" id="inst-btn-filtrar" class="btn btn-outline-primary w-100">Filtrar</button>
+              <button type="button" id="inst-btn-filtrar" data-m-apply class="btn btn-outline-primary w-100">Filtrar</button>
             </div>
           </div>
         </div>
@@ -106,7 +107,7 @@ export async function initInstalaciones(container: HTMLElement) {
 
       <div class="card">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>Orden</th>
@@ -590,14 +591,14 @@ export async function initInstalaciones(container: HTMLElement) {
     }
     body.innerHTML = list.map((o) => `
       <tr>
-        <td><span class="fw-bold">${o.numeroOrden}</span></td>
-        <td>${escapeHtml(o.cliente?.nombre || '—')}</td>
-        <td>${escapeHtml(o.sitio || '—')}</td>
-        <td>${escapeHtml(o.sede?.nombre || '—')}</td>
-        <td><span class="badge ${ESTADO_BADGE[o.estado] || 'bg-secondary-lt'}">${ESTADO_LABEL[o.estado] || o.estado}</span></td>
-        <td class="text-end">${fmt.format(Number(o.totalCobrado) || 0)}</td>
-        <td>
-          <button type="button" class="btn btn-sm btn-ghost-primary btn-ver-inst" data-id="${o.id}">
+        <td data-m="meta"><span class="fw-bold">${o.numeroOrden}</span></td>
+        <td data-m="title">${escapeHtml(o.cliente?.nombre || '—')}</td>
+        <td data-m="note">${escapeHtml(o.sitio || '—')}</td>
+        <td data-m="hide">${escapeHtml(o.sede?.nombre || '—')}</td>
+        <td data-m="status"><span class="badge ${ESTADO_BADGE[o.estado] || 'bg-secondary-lt'}">${ESTADO_LABEL[o.estado] || o.estado}</span></td>
+        <td data-m="value" class="text-end">${fmt.format(Number(o.totalCobrado) || 0)}</td>
+        <td data-m="actions">
+          <button type="button" data-m-open class="btn btn-sm btn-ghost-primary btn-ver-inst" data-id="${o.id}">
             Abrir
           </button>
         </td>
@@ -1122,7 +1123,7 @@ export async function initInstalaciones(container: HTMLElement) {
               <span class="inst-detalle__count">${materiales.length} ítem${materiales.length === 1 ? '' : 's'}</span>
             </header>
             <div class="table-responsive inst-detalle__table-wrap">
-              <table class="table table-sm table-vcenter mb-0 inst-detalle__table">
+              <table data-m-cards class="table table-sm table-vcenter mb-0 inst-detalle__table">
                 <thead>
                   <tr>
                     <th>Producto</th>
@@ -1140,24 +1141,24 @@ export async function initInstalaciones(container: HTMLElement) {
                     const canAdjust = canWrite && !locked && !m.producto?.tieneNumeroSerie;
                     return `
                     <tr>
-                      <td>${escapeHtml(m.producto?.nombre || '—')}</td>
-                      <td class="text-center">
+                      <td data-m="title">${escapeHtml(m.producto?.nombre || '—')}</td>
+                      <td data-m="field" data-m-label="Cantidad" class="text-center">
                         ${canAdjust ? `
                           <input type="number" class="form-control form-control-sm text-center mx-auto mat-qty-input inst-detalle__qty"
                             data-mid="${m.id}" data-prev="${m.cantidad}" min="1" value="${m.cantidad}" inputmode="numeric" aria-label="Cantidad en ${ud}">
                         ` : m.cantidad}
                       </td>
-                      <td class="text-center text-secondary">${ud}</td>
-                      <td class="small">${escapeHtml(Array.isArray(m.series) && m.series.length ? m.series.join(', ') : '—')}</td>
-                      <td class="text-end">
+                      <td data-m="status" class="text-center text-secondary">${ud}</td>
+                      <td data-m="note" data-m-label="Series" class="small">${escapeHtml(Array.isArray(m.series) && m.series.length ? m.series.join(', ') : '—')}</td>
+                      <td data-m="field" data-m-label="Precio de venta" class="text-end">
                         ${canWrite && !locked ? `
                           <label class="visually-hidden" for="mat-precio-${m.id}">Precio de venta de ${escapeHtml(m.producto?.nombre || 'material')}</label>
                           <input type="number" id="mat-precio-${m.id}" class="form-control form-control-sm text-end mx-auto mat-price-input inst-detalle__price"
                             data-mid="${m.id}" data-prev="${parseFloat(m.precioUnitario) || 0}" min="0" step="0.01" value="${parseFloat(m.precioUnitario) || 0}" inputmode="decimal" title="Cambie el precio de venta y presione Enter">
                         ` : fmt.format(parseFloat(m.precioUnitario) || 0)}
                       </td>
-                      <td class="text-end">${fmt.format(parseFloat(m.costoUnitario) || 0)}</td>
-                      <td>
+                      <td data-m="meta" data-m-label="Costo" class="text-end">${fmt.format(parseFloat(m.costoUnitario) || 0)}</td>
+                      <td data-m="actions">
                         ${canWrite && !locked ? `
                           <button type="button" class="btn btn-sm btn-ghost-danger btn-rm-mat" data-mid="${m.id}" title="Revertir al inventario">
                             <i class="ti ti-trash"></i>
@@ -1327,7 +1328,7 @@ export async function initInstalaciones(container: HTMLElement) {
           aplicarProductoEscaneado(matScan.value);
         });
         if (!silent) {
-          setTimeout(() => matScan.focus(), 50);
+          setTimeout(() => focusOnDesktop(matScan), 50);
         }
       }
 

@@ -10,8 +10,19 @@ import { apiFetch } from '../api.js';
 import { requireUsuario } from '../auth.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { erpAction } from '../utils/action-buttons.js';
+import { openSheet } from '../utils/action-sheet.js';
+
 import { showConfirm, showToast } from '../utils/toast.js';
 import { escapeHtml } from '../utils/html.js';
+
+const ETAPAS = [
+  { id: 'recibido', label: 'Recibido', icon: 'ti-inbox' },
+  { id: 'diagnostico', label: 'En diagnóstico', icon: 'ti-search' },
+  { id: 'en_reparacion', label: 'En reparación', icon: 'ti-tool' },
+  { id: 'listo', label: 'Listo para entrega', icon: 'ti-package-export' },
+  { id: 'entregado', label: 'Entregado', icon: 'ti-circle-check' },
+  { id: 'cancelado', label: 'Cancelado', icon: 'ti-circle-x' }
+];
 
 export async function initReparaciones(container: HTMLElement) {
   const usuario = requireUsuario();
@@ -83,6 +94,8 @@ export async function initReparaciones(container: HTMLElement) {
         </div>
         <div class="rep-toolbar__stats" id="rep-board-stats" aria-live="polite"></div>
       </div>
+
+      <div class="m-stages d-print-none" id="rep-stages" role="group" aria-label="Etapa de las órdenes"></div>
 
       <div class="rep-kanban-board rep-kanban-board--view-activas" role="region" aria-label="Tablero de reparaciones">
         <div class="rep-kanban-track">
@@ -384,6 +397,7 @@ export async function initReparaciones(container: HTMLElement) {
   }
 
   let boardView = 'activas';
+  let etapaMovil = '';
 
   function applyBoardView() {
     const board = document.querySelector('.rep-kanban-board');
@@ -476,6 +490,7 @@ export async function initReparaciones(container: HTMLElement) {
           </div>
           <div class="rep-card__actions">
             ${erpAction('view', { className: 'btn-ver-orden-rep', attrs: { 'data-id': o.id }, label: 'Ver' })}
+            <button type="button" class="erp-action-btn m-only btn-mover-orden"><i class="ti ti-arrows-right-left" aria-hidden="true"></i><span>Cambiar etapa</span></button>
           </div>
         `;
 
@@ -487,6 +502,14 @@ export async function initReparaciones(container: HTMLElement) {
         card.querySelector('.btn-ver-orden-rep')?.addEventListener('click', (e) => {
           e.stopPropagation();
           openDetalle(o.id);
+        });
+
+        card.querySelector<HTMLButtonElement>('.btn-mover-orden')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openSheet(`${o.numeroOrden} · cambiar etapa`, ETAPAS.map(etapa => ({
+            label: etapa.label, icon: etapa.icon, danger: etapa.id === 'cancelado', current: etapa.id === o.estado, disabled: etapa.id === o.estado,
+            run: () => { void moverOrden(o.id, etapa.id); }
+          })), eventElement(e) as HTMLElement);
         });
 
         // Drag events
@@ -518,6 +541,23 @@ export async function initReparaciones(container: HTMLElement) {
     });
 
     updateBoardStats(counts);
+    renderEtapas(counts, Boolean(query));
+  }
+
+  /** En teléfono se ve una etapa a la vez; el escritorio conserva el tablero completo. */
+  function renderEtapas(counts: Record<string, number>, buscando: boolean): void {
+    const bar = requireElement('rep-stages', HTMLDivElement);
+    const conOrdenes = ETAPAS.find(etapa => (counts[etapa.id] || 0) > 0);
+    if (conOrdenes && (!etapaMovil || (buscando && !counts[etapaMovil]))) etapaMovil = conOrdenes.id;
+    const activa = etapaMovil || ETAPAS[0].id;
+    bar.innerHTML = ETAPAS.map(etapa => `<button type="button" class="m-stage" data-stage="${etapa.id}" aria-pressed="${etapa.id === activa}">${etapa.label} <b>${counts[etapa.id] || 0}</b></button>`).join('');
+    document.querySelectorAll<HTMLElement>('.rep-kanban-col').forEach(col => col.classList.toggle('m-current', col.dataset.statusCol === activa));
+    bar.querySelectorAll<HTMLButtonElement>('.m-stage').forEach(button => button.addEventListener('click', () => {
+      etapaMovil = button.dataset.stage || '';
+      renderEtapas(counts, false);
+      const actual = bar.querySelector<HTMLElement>('[aria-pressed="true"]');
+      actual?.scrollIntoView({ block: 'nearest', inline: 'center' }); actual?.focus({ preventScroll: true });
+    }));
   }
 
   // Setup drag & drop columns
@@ -535,8 +575,11 @@ export async function initReparaciones(container: HTMLElement) {
       e.preventDefault();
       col.classList.remove('rep-kanban-col__body--dragover');
       const orderId = e.dataTransfer?.getData('text/plain') || '';
-      const newStatus = col.dataset.status;
+      await moverOrden(orderId, col.dataset.status);
+    });
+  });
 
+  async function moverOrden(orderId: string, newStatus: string | undefined): Promise<void> {
       if (newStatus === 'entregado') {
         openEntregarReparacionModal(orderId);
         return;
@@ -556,8 +599,7 @@ export async function initReparaciones(container: HTMLElement) {
       } catch (err) {
         alert('Error al cambiar de estado: ' + errorMessage(err));
       }
-    });
-  });
+  }
 
   fillKanban();
   applyBoardView();
@@ -892,7 +934,7 @@ export async function initReparaciones(container: HTMLElement) {
               <!-- Repuestos Usados -->
               <h4 class="text-primary mb-3 mt-4 border-top pt-3"><i class="ti ti-components me-1"></i>Repuestos Asignados</h4>
               <div class="table-responsive mb-2">
-                <table class="table table-sm table-vcenter repair-parts-table">
+                <table data-m-cards class="table table-sm table-vcenter repair-parts-table">
                   <colgroup>
                     <col>
                     <col class="repair-parts-quantity">
@@ -912,17 +954,17 @@ export async function initReparaciones(container: HTMLElement) {
                   <tbody id="det-repuestos-body">
                     ${orden.repuestos && orden.repuestos.length > 0 ? orden.repuestos.map(r => `
                       <tr>
-                        <td>${escapeHtml(r.producto ? r.producto.nombre : 'Repuesto')}</td>
-                        <td class="text-center">${r.cantidad}</td>
-                        <td>${canEditRepuestos ? `<div class="repair-part-cost-editor">
+                        <td data-m="title">${escapeHtml(r.producto ? r.producto.nombre : 'Repuesto')}</td>
+                        <td data-m="meta" data-m-label="Cantidad" class="text-center">${r.cantidad}</td>
+                        <td data-m="field" data-m-label="Costo unitario">${canEditRepuestos ? `<div class="repair-part-cost-editor">
                           <div class="repair-part-cost-field">
                             <span aria-hidden="true">$</span>
                             <input type="number" class="form-control form-control-sm repuesto-costo" value="${Number(r.costoUnitario)}" min="0" max="9999999999999.99" step="0.01" required aria-label="Costo unitario del repuesto en pesos">
                           </div>
                           <button type="button" class="btn btn-sm btn-icon btn-outline-primary btn-guardar-costo" data-repuesto-id="${r.id}" aria-label="Guardar costo del repuesto" title="Guardar costo"><i class="ti ti-check" aria-hidden="true"></i></button>
                         </div>` : formatter.format(Number(r.costoUnitario))}</td>
-                        <td class="text-end text-nowrap">${formatter.format(Number(r.costoUnitario) * r.cantidad)}</td>
-                        ${canEditRepuestos ? `<td class="text-end"><button type="button" class="btn btn-sm btn-icon btn-outline-danger btn-retirar-repuesto" data-repuesto-id="${r.id}" aria-label="Retirar repuesto" title="Retirar repuesto"><i class="ti ti-trash" aria-hidden="true"></i></button></td>` : ''}
+                        <td data-m="value" class="text-end text-nowrap">${formatter.format(Number(r.costoUnitario) * r.cantidad)}</td>
+                        ${canEditRepuestos ? `<td data-m="actions" class="text-end"><button type="button" class="btn btn-sm btn-icon btn-outline-danger btn-retirar-repuesto" data-repuesto-id="${r.id}" aria-label="Retirar repuesto" title="Retirar repuesto"><i class="ti ti-trash" aria-hidden="true"></i></button></td>` : ''}
                       </tr>
                     `).join('') : `<tr><td colspan="${canEditRepuestos ? 5 : 4}" class="text-center py-2 text-secondary">No se han utilizado repuestos en esta orden.</td></tr>`}
                   </tbody>

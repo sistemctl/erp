@@ -49,21 +49,21 @@ export async function initRma(container: HTMLElement) {
     }
     body.innerHTML = reclamos.map((r) => `
       <tr>
-        <td><strong>${r.numero}</strong></td>
-        <td><code>${escapeHtml(r.serie)}</code></td>
-        <td>${escapeHtml(r.producto?.nombre || '—')}</td>
-        <td>${escapeHtml(r.cliente?.nombre || '—')}</td>
-        <td>
+        <td data-m="value"><strong>${r.numero}</strong></td>
+        <td data-m="note"><code>${escapeHtml(r.serie)}</code></td>
+        <td data-m="title">${escapeHtml(r.producto?.nombre || '—')}</td>
+        <td data-m="meta">${escapeHtml(r.cliente?.nombre || '—')}</td>
+        <td data-m="status">
           <span class="badge ${r.dentroDeGarantia ? 'bg-green-lt' : 'bg-orange-lt'}">
             ${r.dentroDeGarantia ? 'En garantía' : 'Fuera'}
           </span>
         </td>
-        <td>
+        <td data-m="field" data-m-label="Estado">
           <select class="form-select form-select-sm rma-estado" data-id="${r.id}">
             ${ESTADOS.map((e) => `<option value="${e.value}" ${r.estado === e.value ? 'selected' : ''}>${e.label}</option>`).join('')}
           </select>
         </td>
-        <td class="text-secondary small">${fmtDate(r.createdAt)}</td>
+        <td data-m="flag" class="text-secondary small">${fmtDate(r.createdAt)}</td>
       </tr>
     `).join('');
 
@@ -127,7 +127,7 @@ export async function initRma(container: HTMLElement) {
         <div class="col-lg-7">
           <div class="card">
             <div class="table-responsive">
-              <table class="table table-vcenter card-table mb-0">
+              <table data-m-cards class="table table-vcenter card-table mb-0">
                 <thead>
                   <tr>
                     <th>No.</th>
