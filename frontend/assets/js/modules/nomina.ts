@@ -92,7 +92,7 @@ export async function initNomina(container: HTMLElement) {
 
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover mb-0">
+                  <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
                   <thead>
                     <tr>
                       <th>Nombre</th>
@@ -123,7 +123,7 @@ export async function initNomina(container: HTMLElement) {
 
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover">
+                  <table data-m-cards class="table table-vcenter card-table table-hover">
                   <thead>
                     <tr>
                       <th>Colaborador</th>
@@ -424,15 +424,15 @@ export async function initNomina(container: HTMLElement) {
 
     tbodyEmp.innerHTML = empleados.map(e => `
       <tr>
-        <td><strong>${escapeHtml(e.nombre)}</strong><div class="small text-secondary">${escapeHtml(e.email || '')}</div></td>
-        <td>${escapeHtml(e.documento)}</td>
-        <td>${escapeHtml(e.cargo || 'N/A')}<div class="small text-secondary">${escapeHtml(e.sede ? e.sede.nombre : 'N/A')}</div></td>
-        <td><span class="badge bg-blue-lt">${e.tipoContrato.toUpperCase()}</span></td>
-        <td class="text-end fw-bold">${formatter.format(Number(e.salarioBase))}</td>
-        <td class="text-center">
+        <td data-m="title"><strong>${escapeHtml(e.nombre)}</strong><div class="small text-secondary">${escapeHtml(e.email || '')}</div></td>
+        <td data-m="meta">${escapeHtml(e.documento)}</td>
+        <td data-m="note">${escapeHtml(e.cargo || 'N/A')}<div class="small text-secondary">${escapeHtml(e.sede ? e.sede.nombre : 'N/A')}</div></td>
+        <td data-m="flag"><span class="badge bg-blue-lt">${e.tipoContrato.toUpperCase()}</span></td>
+        <td data-m="value" class="text-end fw-bold">${formatter.format(Number(e.salarioBase))}</td>
+        <td data-m="status" class="text-center">
           <span class="badge ${e.activo ? 'bg-success-lt' : 'bg-danger-lt'} px-2 py-1">${e.activo ? 'ACTIVO' : 'INACTIVO'}</span>
         </td>
-        <td class="text-end erp-td-actions">
+        <td data-m="actions" class="text-end erp-td-actions">
           ${erpActions(`
             ${erpAction('edit', { className: 'btn-edit-emp', attrs: { 'data-id': e.id } })}
             ${e.activo ? erpAction('unlink', { className: 'btn-delete-emp', attrs: { 'data-id': e.id } }) : ''}
@@ -466,16 +466,16 @@ export async function initNomina(container: HTMLElement) {
 
       return `
         <tr>
-          <td><strong>${escapeHtml(n.empleado ? n.empleado.nombre : 'N/A')}</strong><div class="small text-secondary">${escapeHtml(n.empleado ? n.empleado.cargo : '')}</div></td>
-          <td>${formatearEtiquetaPeriodo(n.periodo, n.tipoPeriodo, configNomina)}</td>
-          <td><span class="badge bg-purple-lt">${n.tipoPeriodo === 'mensual' ? 'MENSUAL' : 'QUINCENAL'}</span></td>
-          <td class="text-end">${formatter.format(Number(n.totalDevengado))}</td>
-          <td class="text-end text-danger">-${formatter.format(Number(n.totalDeducciones))}</td>
-          <td class="text-end fw-bold text-primary">${formatter.format(Number(n.neto))}</td>
-          <td class="text-center">
+          <td data-m="title"><strong>${escapeHtml(n.empleado ? n.empleado.nombre : 'N/A')}</strong><div class="small text-secondary">${escapeHtml(n.empleado ? n.empleado.cargo : '')}</div></td>
+          <td data-m="meta">${formatearEtiquetaPeriodo(n.periodo, n.tipoPeriodo, configNomina)}</td>
+          <td data-m="flag"><span class="badge bg-purple-lt">${n.tipoPeriodo === 'mensual' ? 'MENSUAL' : 'QUINCENAL'}</span></td>
+          <td data-m="hide" class="text-end">${formatter.format(Number(n.totalDevengado))}</td>
+          <td data-m="hide" class="text-end text-danger">-${formatter.format(Number(n.totalDeducciones))}</td>
+          <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(Number(n.neto))}</td>
+          <td data-m="status" class="text-center">
             <span class="badge ${badgeClass} px-2 py-1">${n.estado.toUpperCase()}</span>
           </td>
-          <td class="text-end erp-td-actions">
+          <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
               ${erpAction('view', { className: 'btn-ver-nom', attrs: { 'data-id': n.id } })}
               ${erpAction('pdf', { className: 'btn-pdf-nom', attrs: { 'data-id': n.id } })}

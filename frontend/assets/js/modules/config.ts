@@ -218,7 +218,7 @@ export async function initConfig(container: HTMLElement) {
                 <button class="btn btn-primary btn-sm" id="btn-add-sede"><i class="ti ti-plus me-1"></i> Nueva Sede</button>
               </div>
               <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover">
+                <table data-m-cards class="table table-vcenter card-table table-hover">
                   <thead>
                     <tr>
                       <th>Nombre Sede</th>
@@ -242,7 +242,7 @@ export async function initConfig(container: HTMLElement) {
                 <button class="btn btn-primary btn-sm" id="btn-add-usuario"><i class="ti ti-user-plus me-1"></i> Nuevo Usuario</button>
               </div>
               <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover">
+                <table data-m-cards class="table table-vcenter card-table table-hover">
                   <thead>
                     <tr>
                       <th>Nombre</th>
@@ -426,7 +426,7 @@ export async function initConfig(container: HTMLElement) {
             <!-- TAB 5: HISTORIAL ENVÍOS (NOTIFICACIONES) -->
             <div class="tab-pane" id="tab-config-log" role="tabpanel">
               <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover">
+                <table data-m-cards class="table table-vcenter card-table table-hover">
                   <thead>
                     <tr>
                       <th>Fecha</th>
@@ -750,15 +750,15 @@ export async function initConfig(container: HTMLElement) {
 
       tbody.innerHTML = sedes.map((s, index) => `
         <tr>
-          <td><strong class="text-primary">${escapeHtml(s.nombre)}</strong></td>
-          <td>${escapeHtml(s.direccion || 'N/A')}</td>
-          <td>${escapeHtml(s.telefono || 'N/A')}</td>
-          <td>
+          <td data-m="title"><strong class="text-primary">${escapeHtml(s.nombre)}</strong></td>
+          <td data-m="meta">${escapeHtml(s.direccion || 'N/A')}</td>
+          <td data-m="note">${escapeHtml(s.telefono || 'N/A')}</td>
+          <td data-m="status">
             <span class="badge ${s.activa ? 'bg-success' : 'bg-secondary'} text-white">
               ${s.activa ? 'Activa' : 'Inactiva'}
             </span>
           </td>
-          <td class="text-end erp-td-actions">
+          <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
               ${erpAction('edit', { className: 'btn-edit-sede', attrs: { 'data-index': index } })}
               ${s.activa
@@ -888,16 +888,16 @@ export async function initConfig(container: HTMLElement) {
 
       tbody.innerHTML = usuarios.map((u) => `
         <tr>
-          <td><strong class="text-dark">${escapeHtml(u.nombre)}</strong></td>
-          <td><code>${escapeHtml(u.email)}</code></td>
-          <td><span class="badge bg-blue-lt text-uppercase">${u.rol}</span></td>
-          <td><span class="fw-bold">${escapeHtml(u.sede ? u.sede.nombre : 'Sede Global / N/A')}</span></td>
-          <td>
+          <td data-m="title"><strong class="text-dark">${escapeHtml(u.nombre)}</strong></td>
+          <td data-m="meta"><code>${escapeHtml(u.email)}</code></td>
+          <td data-m="note"><span class="badge bg-blue-lt text-uppercase">${u.rol}</span></td>
+          <td data-m="flag"><span class="fw-bold">${escapeHtml(u.sede ? u.sede.nombre : 'Sede Global / N/A')}</span></td>
+          <td data-m="status">
             <span class="badge ${u.activo ? 'bg-success' : 'bg-secondary'} text-white">
               ${u.activo ? 'Activo' : 'Suspendido'}
             </span>
           </td>
-          <td class="text-end erp-td-actions">
+          <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
               ${erpAction('edit', {
                 className: 'btn-edit-usuario',
@@ -1001,15 +1001,15 @@ export async function initConfig(container: HTMLElement) {
 
         return `
           <tr>
-            <td>${new Date(n.createdAt).toLocaleString()}</td>
-            <td><strong>${n.factura ? n.factura.numeroFactura : (n.orden ? n.orden.numeroOrden : '—')}</strong></td>
-            <td>
+            <td data-m="note">${new Date(n.createdAt).toLocaleString()}</td>
+            <td data-m="title"><strong>${n.factura ? n.factura.numeroFactura : (n.orden ? n.orden.numeroOrden : '—')}</strong></td>
+            <td data-m="meta">
               ${escapeHtml(n.cliente ? n.cliente.nombre : 'Cliente N/A')}<br>
               <span class="text-secondary small">${escapeHtml(n.cliente?.email || n.cliente?.telefono || '')}</span>
             </td>
-            <td class="text-truncate" style="max-width: 300px;" title="${escapeHtml(n.mensaje)}">${escapeHtml(n.mensaje)}</td>
-            <td><span class="badge bg-secondary-lt text-uppercase">${n.canal}</span></td>
-            <td>
+            <td data-m="detail" data-m-label="Mensaje" class="text-truncate" style="max-width: 300px;" title="${escapeHtml(n.mensaje)}">${escapeHtml(n.mensaje)}</td>
+            <td data-m="flag"><span class="badge bg-secondary-lt text-uppercase">${n.canal}</span></td>
+            <td data-m="status">
               <span class="badge ${statusBadge} text-white" ${n.errorDetalle ? `title="${escapeHtml(n.errorDetalle)}" style="cursor:help;"` : ''}>
                 ${n.estado.toUpperCase()}
               </span>

@@ -28,9 +28,9 @@ export function renderAuditLogTabHtml() {
 
       <div class="erp-list-workspace">
       <div class="card erp-filter-card d-print-none">
-        <div class="card-body py-2">
+        <div class="card-body py-2"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <form id="form-audit-filter" class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div data-m-keep class="col-md-3">
               <label class="form-label">Usuario / Email</label>
               <input type="text" id="filter-usuario" class="form-control form-control-sm" placeholder="Buscar por nombre o correo…" spellcheck="false">
             </div>
@@ -84,7 +84,7 @@ export function renderAuditLogTabHtml() {
 
       <div class="card erp-table-panel">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>Fecha / Hora</th>
@@ -189,22 +189,22 @@ async function loadAuditLogs() {
 
       return `
         <tr>
-          <td>
+          <td data-m="meta">
             <span class="fw-bold">${new Date(log.createdAt).toLocaleDateString()}</span><br>
             <span class="text-secondary small">${new Date(log.createdAt).toLocaleTimeString()}</span>
           </td>
-          <td>
+          <td data-m="title">
             <span class="fw-bold">${escapeHtml(log.usuario ? log.usuario.nombre : 'Sistema / Externo')}</span><br>
             <span class="text-secondary small">${escapeHtml(log.usuario ? log.usuario.email : '')}</span>
           </td>
-          <td><span class="badge ${actionBadge} text-uppercase px-2 py-1">${escapeHtml(log.accion)}</span></td>
-          <td><strong class="text-muted">${escapeHtml(log.modulo)}</strong></td>
-          <td><code class="text-secondary">${log.registroId || 'N/A'}</code></td>
-          <td>
+          <td data-m="value"><span class="badge ${actionBadge} text-uppercase px-2 py-1">${escapeHtml(log.accion)}</span></td>
+          <td data-m="status"><strong class="text-muted">${escapeHtml(log.modulo)}</strong></td>
+          <td data-m="hide"><code class="text-secondary">${log.registroId || 'N/A'}</code></td>
+          <td data-m="note">
             <span class="text-secondary fw-bold small">${escapeHtml(log.sede ? log.sede.nombre : 'Sede Global / N/A')}</span><br>
             <code class="text-muted small">${log.ip || 'Localhost'}</code>
           </td>
-          <td class="d-print-none text-end erp-td-actions">
+          <td data-m="actions" class="d-print-none text-end erp-td-actions">
             ${erpAction('view', { className: 'btn-view-detail', attrs: { 'data-index': index } })}
           </td>
         </tr>
@@ -270,7 +270,7 @@ function showAuditDetail(log: AuditLogDTO) {
     });
 
     diffContainer.innerHTML = `
-      <table class="table table-vcenter table-bordered mb-0">
+      <table data-m-scroll class="table table-vcenter table-bordered mb-0">
         <thead>
           <tr class="bg-light">
             <th>Propiedad / Campo</th>

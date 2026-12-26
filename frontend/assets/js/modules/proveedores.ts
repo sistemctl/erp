@@ -51,7 +51,7 @@ export async function initProveedores(container: HTMLElement) {
 
       <div class="card erp-table-panel">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -140,15 +140,15 @@ export async function initProveedores(container: HTMLElement) {
 
     tbody.innerHTML = data.map(p => `
       <tr>
-        <td><strong>${escapeHtml(p.nombre)}</strong><div class="small text-secondary">${escapeHtml(p.direccion || 'N/A')}</div></td>
-        <td>${escapeHtml(p.nit)}</td>
-        <td>${p.contacto ? escapeHtml(p.contacto) : '<span class="text-secondary small">N/A</span>'}</td>
-        <td>${escapeHtml(p.telefono || '')}<div class="small text-secondary">${escapeHtml(p.email || '')}</div></td>
-        <td>
+        <td data-m="title"><strong>${escapeHtml(p.nombre)}</strong><div class="small text-secondary">${escapeHtml(p.direccion || 'N/A')}</div></td>
+        <td data-m="meta" data-m-label="NIT">${escapeHtml(p.nit)}</td>
+        <td data-m="detail" data-m-label="Contacto">${p.contacto ? escapeHtml(p.contacto) : '<span class="text-secondary small">N/A</span>'}</td>
+        <td data-m="note">${escapeHtml(p.telefono || '')}<div class="small text-secondary">${escapeHtml(p.email || '')}</div></td>
+        <td data-m="detail" data-m-label="Cuenta">
           ${p.cuentaBancaria ? `<strong>${p.banco || 'Banco'}</strong> - Ahorros: ${p.cuentaBancaria}` : '<span class="text-secondary small">Sin registrar</span>'}
         </td>
         ${isAdminOrContador ? `
-          <td class="text-end erp-td-actions">
+          <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
               ${erpAction('edit', { className: 'btn-edit-prov', attrs: { 'data-id': p.id } })}
               ${erpAction('delete', { className: 'btn-delete-prov', attrs: { 'data-id': p.id } })}

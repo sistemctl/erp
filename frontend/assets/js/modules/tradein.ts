@@ -131,7 +131,7 @@ export async function initTradeIn(container: HTMLElement) {
           <div class="card erp-table-panel">
             <div class="card-header"><h3 class="card-title">Historial de Equipos Recibidos</h3></div>
             <div class="table-responsive">
-              <table class="table table-vcenter card-table">
+              <table data-m-cards class="table table-vcenter card-table">
                 <thead>
                   <tr>
                     <th>Fecha</th>
@@ -370,15 +370,15 @@ export async function initTradeIn(container: HTMLElement) {
 
         return `
           <tr>
-            <td>${new Date(ti.createdAt).toLocaleDateString()}</td>
-            <td>
+            <td data-m="note">${new Date(ti.createdAt).toLocaleDateString()}</td>
+            <td data-m="title">
               <strong class="text-dark">${escapeHtml(ti.marca)} ${escapeHtml(ti.modelo)}</strong><br>
               <span class="text-secondary small">${escapeHtml(ti.tipoEquipo)}</span>
             </td>
-            <td><code>${escapeHtml(ti.imei || 'N/A')}</code></td>
-            <td><span class="badge ${physicalBadge}">${ti.estadoFisico.toUpperCase()}</span></td>
-            <td class="text-end fw-bold text-success">${formatter.format(Number(ti.valoracion))}</td>
-            <td>${escapeHtml(ti.sede ? ti.sede.nombre : 'N/A')}</td>
+            <td data-m="meta"><code>${escapeHtml(ti.imei || 'N/A')}</code></td>
+            <td data-m="status"><span class="badge ${physicalBadge}">${ti.estadoFisico.toUpperCase()}</span></td>
+            <td data-m="value" class="text-end fw-bold text-success">${formatter.format(Number(ti.valoracion))}</td>
+            <td data-m="detail" data-m-label="Sede">${escapeHtml(ti.sede ? ti.sede.nombre : 'N/A')}</td>
           </tr>
         `;
       }).join('');

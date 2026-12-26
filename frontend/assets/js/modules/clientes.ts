@@ -57,7 +57,7 @@ export async function initClientes(container: HTMLElement) {
 
       <div class="card erp-table-panel">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -146,14 +146,14 @@ export async function initClientes(container: HTMLElement) {
 
     tbody.innerHTML = data.map(c => `
       <tr>
-        <td>
+        <td data-m="title">
           <div class="font-weight-medium text-dark">${escapeHtml(c.nombre)}</div>
         </td>
-        <td>${c.documento ? escapeHtml(c.documento) : '<span class="text-secondary small">No registrado</span>'}</td>
-        <td>${c.telefono ? escapeHtml(c.telefono) : '<span class="text-secondary small">No registrado</span>'}</td>
-        <td>${c.email ? escapeHtml(c.email) : '<span class="text-secondary small">No registrado</span>'}</td>
-        <td class="small text-secondary">${escapeHtml(c.direccion || 'N/A')}</td>
-        <td class="text-end erp-td-actions">
+        <td data-m="meta">${c.documento ? escapeHtml(c.documento) : '<span class="text-secondary small">No registrado</span>'}</td>
+        <td data-m="status">${c.telefono ? escapeHtml(c.telefono) : '<span class="text-secondary small">No registrado</span>'}</td>
+        <td data-m="hide">${c.email ? escapeHtml(c.email) : '<span class="text-secondary small">No registrado</span>'}</td>
+        <td data-m="hide" class="small text-secondary">${escapeHtml(c.direccion || 'N/A')}</td>
+        <td data-m="actions" class="text-end erp-td-actions">
           ${erpActions(`
             ${erpAction('view', { className: 'btn-ficha-cli', attrs: { 'data-id': c.id }, label: 'Ver' })}
             ${erpAction('edit', { className: 'btn-edit-cli', attrs: { 'data-id': c.id } })}
@@ -288,10 +288,10 @@ export async function initClientes(container: HTMLElement) {
       // Compras List HTML
       const comprasHtml = compras.length > 0 ? compras.map(com => `
         <tr>
-          <td><span class="badge bg-blue text-white">${escapeHtml(com.numeroVenta)}</span></td>
-          <td>${new Date(com.createdAt).toLocaleDateString()}</td>
-          <td class="text-end fw-bold">${formatter.format(Number(com.total))}</td>
-          <td>${escapeHtml(com.pagos.map(p => p.metodo.toUpperCase()).join('/'))}</td>
+          <td data-m="title"><span class="badge bg-blue text-white">${escapeHtml(com.numeroVenta)}</span></td>
+          <td data-m="meta">${new Date(com.createdAt).toLocaleDateString()}</td>
+          <td data-m="value" class="text-end fw-bold">${formatter.format(Number(com.total))}</td>
+          <td data-m="status">${escapeHtml(com.pagos.map(p => p.metodo.toUpperCase()).join('/'))}</td>
         </tr>
       `).join('') : '<tr><td colspan="4" class="text-center py-3 text-secondary">Este cliente no ha realizado compras de catálogo.</td></tr>';
 
@@ -304,11 +304,11 @@ export async function initClientes(container: HTMLElement) {
 
         return `
           <tr>
-            <td><span class="badge bg-purple text-white">${escapeHtml(rep.numeroOrden)}</span></td>
-            <td>${new Date(rep.createdAt).toLocaleDateString()}</td>
-            <td>${escapeHtml(rep.tipoEquipo)} ${escapeHtml(rep.marca)} ${escapeHtml(rep.modelo)}</td>
-            <td><span class="badge ${badgeClass}">${escapeHtml(rep.estado.toUpperCase())}</span></td>
-            <td class="text-end fw-bold">${formatter.format(Number(rep.totalCobrado))}</td>
+            <td data-m="meta"><span class="badge bg-purple text-white">${escapeHtml(rep.numeroOrden)}</span></td>
+            <td data-m="note">${new Date(rep.createdAt).toLocaleDateString()}</td>
+            <td data-m="title">${escapeHtml(rep.tipoEquipo)} ${escapeHtml(rep.marca)} ${escapeHtml(rep.modelo)}</td>
+            <td data-m="status"><span class="badge ${badgeClass}">${escapeHtml(rep.estado.toUpperCase())}</span></td>
+            <td data-m="value" class="text-end fw-bold">${formatter.format(Number(rep.totalCobrado))}</td>
           </tr>
         `;
       }).join('') : '<tr><td colspan="5" class="text-center py-3 text-secondary">Este cliente no registra órdenes de taller.</td></tr>';
@@ -364,7 +364,7 @@ export async function initClientes(container: HTMLElement) {
               <div class="tab-content">
                 <!-- Compras -->
                 <div class="tab-pane active show" id="tab-cli-compras" role="tabpanel">
-                  <table class="table table-sm table-vcenter">
+                  <table data-m-cards class="table table-sm table-vcenter">
                     <thead>
                       <tr>
                         <th>No. Venta</th>
@@ -381,7 +381,7 @@ export async function initClientes(container: HTMLElement) {
 
                 <!-- Reparaciones -->
                 <div class="tab-pane" id="tab-cli-reparaciones" role="tabpanel">
-                  <table class="table table-sm table-vcenter">
+                  <table data-m-cards class="table table-sm table-vcenter">
                     <thead>
                       <tr>
                         <th>No. Orden</th>

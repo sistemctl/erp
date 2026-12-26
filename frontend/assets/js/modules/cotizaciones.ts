@@ -66,9 +66,9 @@ export async function initCotizaciones(container: HTMLElement) {
             <div class="tab-pane active show" id="tab-historial-cot" role="tabpanel">
               <div class="erp-list-workspace">
               <div class="card erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
+                    <div data-m-keep class="col-md-4">
                       <label class="form-label" for="filtro-cot-buscar">Buscar</label>
                       <input type="text" id="filtro-cot-buscar" class="form-control" placeholder="Número o cliente…" spellcheck="false">
                     </div>
@@ -92,7 +92,7 @@ export async function initCotizaciones(container: HTMLElement) {
 
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover mb-0">
+                  <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
                   <thead>
                     <tr>
                       <th>Número</th>
@@ -192,7 +192,7 @@ export async function initCotizaciones(container: HTMLElement) {
                 </div>
 
                 <div class="table-responsive mb-3">
-                  <table class="table table-vcenter">
+                  <table data-m-cards class="table table-vcenter">
                     <thead>
                       <tr>
                         <th>Descripción</th>
@@ -803,16 +803,16 @@ export async function initCotizaciones(container: HTMLElement) {
       total += subtotal;
       return `
         <tr>
-          <td>
+          <td data-m="title">
             <strong>${escapeCotHtml(item.descripcion)}</strong>
             ${item.productoId ? `<br><span class="badge bg-blue-lt">Catálogo</span>${item.tieneIVA === false ? ' <span class="badge bg-secondary-lt">Sin IVA</span>' : ''}` : '<br><span class="badge bg-yellow-lt">Manual/Servicio</span>'}
           </td>
-          <td>
+          <td data-m="field" data-m-label="Cantidad">
             <input type="number" class="form-control form-control-sm input-cot-qty" data-idx="${idx}" value="${item.cantidad}" min="1">
           </td>
-          <td class="text-end font-weight-medium">${formatter.format(item.precioUnitario)}</td>
-          <td class="text-end fw-bold text-dark">${formatter.format(subtotal)}</td>
-          <td>
+          <td data-m="meta" class="text-end font-weight-medium">${formatter.format(item.precioUnitario)}</td>
+          <td data-m="value" class="text-end fw-bold text-dark">${formatter.format(subtotal)}</td>
+          <td data-m="actions">
             <button type="button" class="btn btn-sm btn-link link-danger btn-remove-item-cot" data-idx="${idx}" aria-label="Eliminar ítem"><i class="ti ti-trash"></i></button>
           </td>
         </tr>
@@ -917,12 +917,12 @@ export async function initCotizaciones(container: HTMLElement) {
 
         return `
           <tr>
-            <td><strong>${escapeHtml(c.numeroCotizacion)}</strong></td>
-            <td>${escapeHtml(c.cliente ? c.cliente.nombre : 'Cliente General')}</td>
-            <td>${new Date(c.fechaVencimiento ?? '').toLocaleDateString()}</td>
-            <td class="text-end fw-bold text-dark">${formatter.format(Number(c.total))}</td>
-            <td class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
-            <td class="text-end erp-td-actions">
+            <td data-m="meta"><strong>${escapeHtml(c.numeroCotizacion)}</strong></td>
+            <td data-m="title">${escapeHtml(c.cliente ? c.cliente.nombre : 'Cliente General')}</td>
+            <td data-m="note" data-m-label="Vence">${new Date(c.fechaVencimiento ?? '').toLocaleDateString()}</td>
+            <td data-m="value" class="text-end fw-bold text-dark">${formatter.format(Number(c.total))}</td>
+            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
+            <td data-m="actions" class="text-end erp-td-actions">
               ${erpActions(`
                 ${erpAction('view', { className: 'btn-view-cot', attrs: { 'data-id': c.id } })}
                 ${erpAction('pdf', { className: 'btn-pdf-cot', attrs: { 'data-id': c.id, 'data-num': c.numeroCotizacion } })}
