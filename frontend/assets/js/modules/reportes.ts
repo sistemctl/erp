@@ -117,29 +117,29 @@ export async function initReportes(container: HTMLElement) {
 
       <div class="tab-content">
         <div class="tab-pane fade show active" id="rep-tab-cartera">
-          <div class="row g-3 mb-3" id="rep-cartera-kpis"></div>
-          <div class="card erp-table-panel"><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr>
+          <div class="row g-3 mb-3 m-kpis" id="rep-cartera-kpis"></div>
+          <div class="card erp-table-panel"><div class="table-responsive"><table data-m-scroll class="table table-vcenter card-table"><thead><tr>
             <th>Cliente</th><th>Factura</th><th>Vencimiento</th><th class="text-end">Saldo</th><th>Estado</th><th class="text-center">Mora</th>
           </tr></thead><tbody id="rep-cartera-body"><tr><td colspan="6" class="text-center py-4 text-secondary">Cargando…</td></tr></tbody></table></div></div>
         </div>
         <div class="tab-pane fade" id="rep-tab-cpp">
-          <div class="card erp-table-panel"><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr>
+          <div class="card erp-table-panel"><div class="table-responsive"><table data-m-scroll class="table table-vcenter card-table"><thead><tr>
             <th>OC</th><th>Proveedor</th><th>Vencimiento</th><th class="text-end">Saldo</th><th class="text-center">Mora</th>
           </tr></thead><tbody id="rep-cpp-body"><tr><td colspan="5" class="text-center py-4 text-secondary">Cargando…</td></tr></tbody></table></div></div>
         </div>
         <div class="tab-pane fade" id="rep-tab-flujo">
-          <div class="row g-3 mb-3" id="rep-flujo-kpis"></div>
+          <div class="row g-3 mb-3 m-kpis" id="rep-flujo-kpis"></div>
           <div class="card card-body"><canvas id="chart-rep-flujo" height="120"></canvas></div>
         </div>
         <div class="tab-pane fade" id="rep-tab-ventas">
           <div class="row g-3">
-            <div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Por método de pago</h3></div><div class="card-body p-0"><table class="table table-vcenter mb-0"><thead><tr><th>Método</th><th class="text-end">Total</th></tr></thead><tbody id="rep-metodos-body"></tbody></table></div></div></div>
-            <div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Top productos</h3></div><div class="card-body p-0"><table class="table table-vcenter mb-0"><thead><tr><th>Producto</th><th class="text-end">Unidades</th><th class="text-end">Ingresos</th></tr></thead><tbody id="rep-top-body"></tbody></table></div></div></div>
+            <div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Por método de pago</h3></div><div class="card-body p-0"><table data-m-scroll class="table table-vcenter mb-0"><thead><tr><th>Método</th><th class="text-end">Total</th></tr></thead><tbody id="rep-metodos-body"></tbody></table></div></div></div>
+            <div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Top productos</h3></div><div class="card-body p-0"><table data-m-scroll class="table table-vcenter mb-0"><thead><tr><th>Producto</th><th class="text-end">Unidades</th><th class="text-end">Ingresos</th></tr></thead><tbody id="rep-top-body"></tbody></table></div></div></div>
           </div>
         </div>
         <div class="tab-pane fade" id="rep-tab-inventario">
-          <div class="row g-3 mb-3" id="rep-inv-kpis"></div>
-          <div class="card erp-table-panel"><div class="table-responsive"><table class="table table-vcenter card-table table-sm"><thead><tr>
+          <div class="row g-3 mb-3 m-kpis" id="rep-inv-kpis"></div>
+          <div class="card erp-table-panel"><div class="table-responsive"><table data-m-scroll class="table table-vcenter card-table table-sm"><thead><tr>
             <th>Producto</th><th>Sede</th><th class="text-end">Cant.</th><th class="text-end">Valor costo</th><th class="text-end">Valor venta</th>
           </tr></thead><tbody id="rep-inv-body"></tbody></table></div></div>
         </div>

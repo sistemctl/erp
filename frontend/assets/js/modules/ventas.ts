@@ -10,7 +10,7 @@ import { watchDataChanges } from '../utils/live-data.js';
 import { apiFetch } from '../api.js';
 import { requireUsuario } from '../auth.js';
 import { erpHeader } from '../utils/module-shell.js';
-import { erpAction } from '../utils/action-buttons.js';
+import { erpAction, erpActions } from '../utils/action-buttons.js';
 import { showToast } from '../utils/toast.js';
 import { renderDevolucionReceipt } from '../utils/pos-receipt.js';
 import { escapeHtml } from '../utils/html.js';
@@ -84,9 +84,9 @@ export async function initVentas(container: HTMLElement) {
             <div class="tab-pane active show" id="tab-historial" role="tabpanel">
               <div class="erp-list-workspace">
               <div class="card erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-ventas" class="row g-2 align-items-end">
-                    <div class="col-md-3">
+                    <div data-m-keep class="col-md-3">
                       <label class="form-label">Buscar Venta / Cliente</label>
                       <input type="text" id="filtro-buscar-venta" class="form-control" placeholder="No. Venta o Cliente…" spellcheck="false">
                     </div>
@@ -123,7 +123,7 @@ export async function initVentas(container: HTMLElement) {
 
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover mb-0">
+                  <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
                     <thead>
                       <tr>
                         <th>No. Venta</th>
@@ -146,7 +146,7 @@ export async function initVentas(container: HTMLElement) {
 
             <div class="tab-pane" id="tab-comisiones" role="tabpanel">
               <div class="card mb-2 erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-comisiones" class="row g-2 align-items-end">
                     <div class="col-md-3">
                       <label class="form-label">Vendedor / Cajero</label>
@@ -172,7 +172,7 @@ export async function initVentas(container: HTMLElement) {
               <div class="row row-cards mb-2" id="kpi-comisiones-wrapper"></div>
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table">
+                  <table data-m-cards class="table table-vcenter card-table">
                     <thead>
                       <tr>
                         <th>Vendedor</th>
@@ -199,7 +199,7 @@ export async function initVentas(container: HTMLElement) {
               </div>
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover">
+                  <table data-m-cards class="table table-vcenter card-table table-hover">
                     <thead>
                       <tr>
                         <th>No. Venta</th>
@@ -221,9 +221,9 @@ export async function initVentas(container: HTMLElement) {
             <div class="tab-pane" id="tab-reparaciones" role="tabpanel">
               <div class="erp-list-workspace">
               <div class="card erp-filter-card">
-                <div class="card-body">
+                <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-reparaciones" class="row g-2 align-items-end">
-                    <div class="col-md-3">
+                    <div data-m-keep class="col-md-3">
                       <label class="form-label">Buscar Orden / Cliente</label>
                       <input type="text" id="filtro-buscar-reparacion" class="form-control" placeholder="No. Orden o Cliente...">
                     </div>
@@ -264,7 +264,7 @@ export async function initVentas(container: HTMLElement) {
               </div>
               <div class="card erp-table-panel">
                 <div class="table-responsive">
-                  <table class="table table-vcenter card-table table-hover mb-0">
+                  <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
                     <thead>
                       <tr>
                         <th>No. Orden</th>
@@ -303,7 +303,7 @@ export async function initVentas(container: HTMLElement) {
               <input type="hidden" id="dev-venta-id">
               <p class="text-secondary small mb-3" id="dev-venta-meta"></p>
               <div class="table-responsive mb-3">
-                <table class="table table-vcenter table-sm">
+                <table data-m-cards class="table table-vcenter table-sm">
                   <thead>
                     <tr>
                       <th style="width:2.5rem"></th>
@@ -434,8 +434,8 @@ export async function initVentas(container: HTMLElement) {
         ? erpAction('return', { className: 'btn-devolver-venta', attrs: { 'data-id': v.id } })
         : '';
       const actions = ticketBtn || devolverBtn
-        ? `<div class="erp-actions">${ticketBtn}${devolverBtn}</div>`
-        : '<span class="text-secondary small">—</span>';
+        ? erpActions(`${ticketBtn}${devolverBtn}`)
+        : '<span class="text-secondary small m-hide">—</span>';
       const rowClass = v.estado === 'anulada'
         ? 'venta-row venta-row--anulada'
         : v.devolucionEstado === 'total'
@@ -445,15 +445,15 @@ export async function initVentas(container: HTMLElement) {
             : 'venta-row';
       return `
         <tr class="${rowClass}">
-          <td><strong class="text-blue">${escapeHtml(v.numeroVenta)}</strong>${devolucionBadge(v)}</td>
-          <td>${new Date(v.createdAt).toLocaleDateString()}</td>
-          <td>${escapeHtml(v.cliente ? v.cliente.nombre : 'Consumidor Final')}</td>
-          <td>${escapeHtml(v.usuario ? v.usuario.nombre : 'Desconocido')}</td>
-          <td>${escapeHtml(v.sede ? v.sede.nombre : 'N/A')}</td>
-          <td class="small text-secondary" style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(itemsStr)}">${escapeHtml(itemsStr)}</td>
-          <td>${pagosStr}</td>
-          <td class="text-end fw-bold text-primary">${formatter.format(Number(v.total))}</td>
-          <td class="text-end">${actions}</td>
+          <td data-m="meta"><strong class="text-blue">${escapeHtml(v.numeroVenta)}</strong>${devolucionBadge(v)}</td>
+          <td data-m="status">${new Date(v.createdAt).toLocaleDateString()}</td>
+          <td data-m="title">${escapeHtml(v.cliente ? v.cliente.nombre : 'Consumidor Final')}</td>
+          <td data-m="detail" data-m-label="Vendedor">${escapeHtml(v.usuario ? v.usuario.nombre : 'Desconocido')}</td>
+          <td data-m="detail" data-m-label="Sede">${escapeHtml(v.sede ? v.sede.nombre : 'N/A')}</td>
+          <td data-m="note" class="small text-secondary" style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(itemsStr)}">${escapeHtml(itemsStr)}</td>
+          <td data-m="flag">${pagosStr}</td>
+          <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(Number(v.total))}</td>
+          <td data-m="actions" class="text-end">${actions}</td>
         </tr>
       `;
     }).join('');
@@ -484,23 +484,23 @@ export async function initVentas(container: HTMLElement) {
         if (max <= 0) {
           return `
             <tr class="text-secondary">
-              <td></td>
-              <td>${escapeHtml(item.producto?.nombre || 'Producto')}</td>
-              <td class="text-center">${item.cantidad}</td>
-              <td class="text-center">${ya}</td>
-              <td class="text-center small">Completo</td>
+              <td data-m="hide"></td>
+              <td data-m="title">${escapeHtml(item.producto?.nombre || 'Producto')}</td>
+              <td data-m="meta" data-m-label="Vendidos" class="text-center">${item.cantidad}</td>
+              <td data-m="status" data-m-label="Devueltos" class="text-center">${ya}</td>
+              <td data-m="flag" class="text-center small">Completo</td>
             </tr>
           `;
         }
         return `
           <tr>
-            <td>
+            <td data-m="lead">
               <input type="checkbox" class="form-check-input dev-item-check" data-id="${item.id}" data-max="${max}" checked>
             </td>
-            <td>${escapeHtml(item.producto?.nombre || 'Producto')}</td>
-            <td class="text-center">${item.cantidad}</td>
-            <td class="text-center">${ya}</td>
-            <td>
+            <td data-m="title">${escapeHtml(item.producto?.nombre || 'Producto')}</td>
+            <td data-m="meta" data-m-label="Vendidos" class="text-center">${item.cantidad}</td>
+            <td data-m="status" data-m-label="Devueltos" class="text-center">${ya}</td>
+            <td data-m="field" data-m-label="Devolver">
               <input type="number" class="form-control form-control-sm text-center dev-item-qty" data-id="${item.id}" min="1" max="${max}" value="${max}">
             </td>
           </tr>
@@ -710,11 +710,11 @@ export async function initVentas(container: HTMLElement) {
 
       tbodyComisiones.innerHTML = data.comisiones.map((c) => `
         <tr>
-          <td><strong>${c.vendedor}</strong></td>
-          <td><span class="badge bg-blue text-white">${escapeHtml(c.numeroVenta)}</span></td>
-          <td>${new Date(c.fecha).toLocaleDateString()}</td>
-          <td class="text-end">${formatter.format(c.totalVenta)}</td>
-          <td class="text-end fw-bold text-success">${formatter.format(c.comision)}</td>
+          <td data-m="title"><strong>${c.vendedor}</strong></td>
+          <td data-m="meta"><span class="badge bg-blue text-white">${escapeHtml(c.numeroVenta)}</span></td>
+          <td data-m="note">${new Date(c.fecha).toLocaleDateString()}</td>
+          <td data-m="status" data-m-label="Venta" class="text-end">${formatter.format(c.totalVenta)}</td>
+          <td data-m="value" class="text-end fw-bold text-success">${formatter.format(c.comision)}</td>
         </tr>
       `).join('');
     } catch (err) {
@@ -737,14 +737,14 @@ export async function initVentas(container: HTMLElement) {
         const ahorro = (base - modificado) * item.cantidad;
         return `
           <tr>
-            <td><strong class="text-blue">${escapeHtml(venta?.numeroVenta || 'N/A')}</strong></td>
-            <td>${venta?.createdAt ? new Date(venta?.createdAt).toLocaleDateString() : 'N/A'}</td>
-            <td>${escapeHtml(item.producto ? item.producto.nombre : 'Producto')}</td>
-            <td>${escapeHtml(venta?.usuario ? venta?.usuario.nombre : 'N/A')}</td>
-            <td class="text-end">${formatter.format(base)}</td>
-            <td class="text-end fw-bold text-primary">${formatter.format(modificado)}</td>
-            <td class="text-center"><span class="badge bg-red-lt px-2 py-1">${item.descuentoPct}%</span></td>
-            <td class="text-end text-danger">${formatter.format(ahorro)}</td>
+            <td data-m="meta"><strong class="text-blue">${escapeHtml(venta?.numeroVenta || 'N/A')}</strong></td>
+            <td data-m="note">${venta?.createdAt ? new Date(venta?.createdAt).toLocaleDateString() : 'N/A'}</td>
+            <td data-m="title">${escapeHtml(item.producto ? item.producto.nombre : 'Producto')}</td>
+            <td data-m="detail" data-m-label="Vendedor">${escapeHtml(venta?.usuario ? venta?.usuario.nombre : 'N/A')}</td>
+            <td data-m="detail" data-m-label="Precio base" class="text-end">${formatter.format(base)}</td>
+            <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(modificado)}</td>
+            <td data-m="status" class="text-center"><span class="badge bg-red-lt px-2 py-1">${item.descuentoPct}%</span></td>
+            <td data-m="flag" data-m-label="Ahorro" class="text-end text-danger">${formatter.format(ahorro)}</td>
           </tr>
         `;
       }).join('');
@@ -771,15 +771,15 @@ export async function initVentas(container: HTMLElement) {
     };
     tbodyReparaciones.innerHTML = data.map((o) => `
       <tr>
-        <td><strong class="text-blue">${escapeHtml(o.numeroOrden)}</strong></td>
-        <td>${new Date(o.createdAt).toLocaleDateString()}</td>
-        <td>${escapeHtml(o.cliente ? o.cliente.nombre : 'Cliente General')}</td>
-        <td>${escapeHtml(o.tecnico ? o.tecnico.nombre : 'Sin Técnico')}</td>
-        <td>${escapeHtml(o.sede ? o.sede.nombre : 'N/A')}</td>
-        <td><span class="badge ${badgeClasses[o.estado] || 'bg-secondary text-white'}">${o.estado.toUpperCase()}</span></td>
-        <td class="text-end text-secondary">${formatter.format(parseFloat(String(o.costoManoObra || 0)))}</td>
-        <td class="text-end text-danger">${formatter.format(parseFloat(String(o.costoRepuestos || 0)))}</td>
-        <td class="text-end fw-bold text-primary">${formatter.format(parseFloat(String(o.totalCobrado || 0)))}</td>
+        <td data-m="meta"><strong class="text-blue">${escapeHtml(o.numeroOrden)}</strong></td>
+        <td data-m="note">${new Date(o.createdAt).toLocaleDateString()}</td>
+        <td data-m="title">${escapeHtml(o.cliente ? o.cliente.nombre : 'Cliente General')}</td>
+        <td data-m="detail" data-m-label="Técnico">${escapeHtml(o.tecnico ? o.tecnico.nombre : 'Sin Técnico')}</td>
+        <td data-m="detail" data-m-label="Sede">${escapeHtml(o.sede ? o.sede.nombre : 'N/A')}</td>
+        <td data-m="status"><span class="badge ${badgeClasses[o.estado] || 'bg-secondary text-white'}">${o.estado.toUpperCase()}</span></td>
+        <td data-m="detail" data-m-label="Mano de obra" class="text-end text-secondary">${formatter.format(parseFloat(String(o.costoManoObra || 0)))}</td>
+        <td data-m="detail" data-m-label="Repuestos" class="text-end text-danger">${formatter.format(parseFloat(String(o.costoRepuestos || 0)))}</td>
+        <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(parseFloat(String(o.totalCobrado || 0)))}</td>
       </tr>
     `).join('');
   }

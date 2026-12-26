@@ -99,7 +99,7 @@ export async function initCompras(container: HTMLElement) {
     }
     return `
       <div class="table-responsive compras-pagos-table">
-        <table class="table table-sm compras-table mb-0">
+        <table data-m-cards class="table table-sm compras-table mb-0">
           <thead>
             <tr>
               <th>Fecha</th>
@@ -113,12 +113,12 @@ export async function initCompras(container: HTMLElement) {
           <tbody>
             ${pagos.map((p) => `
               <tr>
-                <td class="text-nowrap">${new Date(p.createdAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                <td class="text-end fw-bold text-danger">${formatter.format(Number(p.monto))}</td>
-                <td>${badgeOrigen(p.fuenteFondos)}</td>
-                <td class="small">${p.pagadoPor || '—'}</td>
-                <td class="small text-secondary">${escapeHtml(p.referencia || '—')}</td>
-                <td class="small">${escapeHtml(p.usuario ? p.usuario.nombre : '—')}</td>
+                <td data-m="meta" class="text-nowrap">${new Date(p.createdAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td data-m="value" class="text-end fw-bold text-danger">${formatter.format(Number(p.monto))}</td>
+                <td data-m="title">${badgeOrigen(p.fuenteFondos)}</td>
+                <td data-m="note" data-m-label="Pagó" class="small">${p.pagadoPor || '—'}</td>
+                <td data-m="detail" data-m-label="Referencia" class="small text-secondary">${escapeHtml(p.referencia || '—')}</td>
+                <td data-m="detail" data-m-label="Registró" class="small">${escapeHtml(p.usuario ? p.usuario.nombre : '—')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -169,8 +169,8 @@ export async function initCompras(container: HTMLElement) {
                     <h3 class="compras-table-panel__title">Órdenes de compra</h3>
                     <span class="compras-table-panel__count" id="compras-oc-count"></span>
                   </div>
-                  <div class="compras-oc-filtros d-print-none" role="search" aria-label="Filtrar órdenes de compra">
-                    <div class="compras-oc-filtros__field compras-oc-filtros__field--grow">
+                  <div class="compras-oc-filtros d-print-none" data-m-filter role="search" aria-label="Filtrar órdenes de compra"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
+                    <div data-m-keep class="compras-oc-filtros__field compras-oc-filtros__field--grow">
                       <label class="form-label mb-1" for="oc-filtro-q">Buscar</label>
                       <input type="search" id="oc-filtro-q" class="form-control form-control-sm" placeholder="No. de orden o proveedor" autocomplete="off">
                     </div>
@@ -208,7 +208,7 @@ export async function initCompras(container: HTMLElement) {
                     </div>
                   </div>
                   <div class="compras-table-scroll">
-                    <table class="table compras-table mb-0">
+                    <table data-m-cards class="table compras-table mb-0">
                       <thead>
                         <tr>
                           <th>Orden</th>
@@ -341,7 +341,7 @@ export async function initCompras(container: HTMLElement) {
                     <div class="oc-cart">
                       <h5 class="oc-cart__title">Artículos de la orden</h5>
                       <div class="table-responsive">
-                        <table class="table table-vcenter oc-cart-table mb-0">
+                        <table data-m-cards class="table table-vcenter oc-cart-table mb-0">
                           <thead>
                             <tr>
                               <th>Producto</th>
@@ -393,7 +393,7 @@ export async function initCompras(container: HTMLElement) {
                     </div>
                 </div>
                 <div class="compras-table-scroll">
-                <table class="table compras-table mb-0">
+                <table data-m-cards class="table compras-table mb-0">
                   <thead>
                     <tr>
                       <th>Factura / OC No.</th>
@@ -744,24 +744,24 @@ export async function initCompras(container: HTMLElement) {
 
       return `
         <tr class="compras-row">
-          <td><span class="compras-oc-id">OC-${shortId}</span></td>
-          <td class="compras-td-date">${new Date(c.createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-          <td class="compras-td-prov" title="${provNombre}">${provNombre}</td>
-          <td class="compras-td-sede">${escapeHtml(c.sede ? c.sede.nombre : '—')}</td>
-          <td class="text-end compras-td-total">${formatter.format(Number(c.total))}</td>
-          <td class="compras-td-estado">
+          <td data-m="meta"><span class="compras-oc-id">OC-${shortId}</span></td>
+          <td data-m="note" class="compras-td-date">${new Date(c.createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+          <td data-m="title" class="compras-td-prov" title="${provNombre}">${provNombre}</td>
+          <td data-m="hide" class="compras-td-sede">${escapeHtml(c.sede ? c.sede.nombre : '—')}</td>
+          <td data-m="value" class="text-end compras-td-total">${formatter.format(Number(c.total))}</td>
+          <td data-m="status" class="compras-td-estado">
             <div class="compras-estado-stack">
               ${estadoMercPill(c.estado)}
               ${estadoPagoPill(c.estadoPago)}
             </div>
           </td>
-          <td class="compras-td-origen">${renderOrigenPagoCell(c.pagos, c.estadoPago)}</td>
-          <td class="compras-td-actions erp-td-actions">
+          <td data-m="hide" class="compras-td-origen">${renderOrigenPagoCell(c.pagos, c.estadoPago)}</td>
+          <td data-m="actions" class="compras-td-actions erp-td-actions">
             <div class="erp-actions">
               ${erpAction('view', { className: 'btn-ver-oc', attrs: { 'data-id': c.id } })}
               ${isAdminOrGerente && (c.estado === 'pendiente' || c.estado === 'parcial') ? erpAction('recv', { className: 'btn-recibir-merc', attrs: { 'data-id': c.id } }) : ''}
               ${isAdminOrGerente && (c.estado === 'recibida' || c.estado === 'parcial') ? erpAction('return', { className: 'btn-devolver-merc', attrs: { 'data-id': c.id } }) : ''}
-            </div>
+            </div><button type="button" class="m-more" data-m-more aria-haspopup="dialog" aria-label="Más acciones"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
           </td>
         </tr>
       `;
@@ -831,17 +831,17 @@ export async function initCompras(container: HTMLElement) {
 
       return `
         <tr>
-          <td><span class="badge bg-blue text-white">OC-${shortId}</span></td>
-          <td><strong>${escapeHtml(c.proveedor ? c.proveedor.nombre : 'N/A')}</strong></td>
-          <td class="${meta.diasVencido > 0 ? 'text-danger fw-bold' : ''}">
+          <td data-m="meta"><span class="badge bg-blue text-white">OC-${shortId}</span></td>
+          <td data-m="title"><strong>${escapeHtml(c.proveedor ? c.proveedor.nombre : 'N/A')}</strong></td>
+          <td data-m="note" data-m-label="Vence" class="${meta.diasVencido > 0 ? 'text-danger fw-bold' : ''}">
             ${c.fechaVencimientoPago ? new Date(c.fechaVencimientoPago).toLocaleDateString() : 'N/A'}
             ${meta.diasVencido > 0 ? ' <span class="badge bg-red-lt">VENCIDA</span>' : ''}
           </td>
-          <td class="text-center">${diasLabel}</td>
-          <td class="text-end">${formatter.format(Number(c.total))}</td>
-          <td class="text-end text-danger fw-bold">${formatter.format(Number(c.saldoPendiente))}</td>
-          <td class="text-center"><span class="badge ${payBadge} px-2 py-1">${c.estadoPago.toUpperCase()}</span></td>
-          <td class="text-end">
+          <td data-m="flag" class="text-center">${diasLabel}</td>
+          <td data-m="detail" data-m-label="Total factura" class="text-end">${formatter.format(Number(c.total))}</td>
+          <td data-m="value" class="text-end text-danger fw-bold">${formatter.format(Number(c.saldoPendiente))}</td>
+          <td data-m="status" class="text-center"><span class="badge ${payBadge} px-2 py-1">${c.estadoPago.toUpperCase()}</span></td>
+          <td data-m="field" class="text-end">
             ${isAdminOrContador ? `
               <button class="btn btn-primary btn-sm btn-pagar-oc" data-id="${c.id}"><i class="ti ti-cash me-1"></i>Abonar</button>
             ` : ''}
@@ -1539,15 +1539,15 @@ export async function initCompras(container: HTMLElement) {
       tot += sub;
       return `
         <tr>
-          <td><strong>${escapeHtml(item.nombre)}</strong><small class="d-block text-secondary">${labelUnidadMedida(item.unidadMedida)}${item.rollo ? ` · ${item.rollo.cantidadRollos} rollo(s) de ${item.rollo.metrosPorRollo} m` : ''}</small></td>
-          <td class="text-center">
+          <td data-m="title"><strong>${escapeHtml(item.nombre)}</strong><small class="d-block text-secondary">${labelUnidadMedida(item.unidadMedida)}${item.rollo ? ` · ${item.rollo.cantidadRollos} rollo(s) de ${item.rollo.metrosPorRollo} m` : ''}</small></td>
+          <td data-m="field" data-m-label="Cantidad" class="text-center">
             <input type="number" class="form-control form-control-sm text-center oc-cart-qty" data-idx="${idx}" min="1" value="${item.cantidadPedida}" aria-label="Cantidad">
           </td>
-          <td class="text-end">
+          <td data-m="field" data-m-label="Costo unitario" class="text-end">
             <input type="number" class="form-control form-control-sm text-end oc-cart-costo" data-idx="${idx}" min="0" step="0.01" value="${item.precioUnitario}" aria-label="Costo por ${labelUnidadMedida(item.unidadMedida)}">
           </td>
-          <td class="text-end fw-bold text-primary oc-cart-sub" data-idx="${idx}">${formatter.format(Number(sub))}</td>
-          <td>
+          <td data-m="value" class="text-end fw-bold text-primary oc-cart-sub" data-idx="${idx}">${formatter.format(Number(sub))}</td>
+          <td data-m="actions">
             <button type="button" class="btn btn-outline-danger btn-icon btn-sm btn-remove-cart" data-idx="${idx}" aria-label="Eliminar ítem del carrito">
               <i class="ti ti-trash"></i>
             </button>
@@ -1703,7 +1703,7 @@ export async function initCompras(container: HTMLElement) {
           </div>
           <div class="modal-body">
             <p class="text-secondary small mb-3">Ingrese las cantidades físicas que están ingresando al almacén de la sede: <strong>${escapeHtml(oc.sede ? oc.sede.nombre : 'N/A')}</strong>.</p>
-            <table class="table table-sm table-striped">
+            <table data-m-cards class="table table-sm table-striped">
               <thead>
                 <tr>
                   <th>Producto</th>
@@ -1718,7 +1718,7 @@ export async function initCompras(container: HTMLElement) {
                   const isSerialized = item.producto.tieneNumeroSerie;
                   return `
                     <tr class="align-middle">
-                      <td>
+                      <td data-m="title">
                         <strong>${escapeHtml(item.producto.nombre)}</strong>
                         <div class="mt-2 form-check form-switch small">
                           <input class="form-check-input switch-recibir-seriales" type="checkbox" data-pid="${item.productoId}" ${isSerialized ? 'checked disabled title="Producto serializado: los seriales son obligatorios"' : ''}>
@@ -1732,9 +1732,9 @@ export async function initCompras(container: HTMLElement) {
                           <div class="small text-secondary mt-1"><span class="badge bg-blue-lt counter-series-rec" data-pid="${item.productoId}">0</span> de <span class="badge bg-secondary-lt max-series-rec" data-pid="${item.productoId}">${maxPosible}</span> seriales requeridos</div>
                         </div>
                       </td>
-                      <td class="text-center">${item.cantidadPedida} ${labelUnidadMedida(item.producto?.unidadMedida)}</td>
-                      <td class="text-center text-blue">${item.cantidadRecibida}</td>
-                      <td class="text-center">
+                      <td data-m="meta" data-m-label="Pedidas" class="text-center">${item.cantidadPedida} ${labelUnidadMedida(item.producto?.unidadMedida)}</td>
+                      <td data-m="status" data-m-label="Ya recibidas" class="text-center text-blue">${item.cantidadRecibida}</td>
+                      <td data-m="field" data-m-label="Recibir ahora" class="text-center">
                         <input type="number" class="form-control form-control-sm input-recibir-cant" 
                                 data-pid="${item.productoId}" 
                                 value="${maxPosible}" 
@@ -1878,7 +1878,7 @@ export async function initCompras(container: HTMLElement) {
           </div>
           <div class="modal-body">
             <p class="text-secondary small mb-3">Ingrese las cantidades de mercancía que se devolverán al proveedor. Se descontarán del almacén de la sede: <strong>${escapeHtml(oc.sede ? oc.sede.nombre : 'N/A')}</strong>.</p>
-            <table class="table table-sm table-striped">
+            <table data-m-cards class="table table-sm table-striped">
               <thead>
                 <tr>
                   <th>Producto</th>
@@ -1892,7 +1892,7 @@ export async function initCompras(container: HTMLElement) {
                   const isSerialized = item.producto.tieneNumeroSerie;
                   return `
                     <tr class="align-middle">
-                      <td>
+                      <td data-m="title">
                         <strong>${escapeHtml(item.producto.nombre)}</strong>
                         <div class="mt-2 form-check form-switch small">
                           <input class="form-check-input switch-devolver-seriales" type="checkbox" data-pid="${item.productoId}" ${isSerialized ? 'checked' : ''}>
@@ -1906,8 +1906,8 @@ export async function initCompras(container: HTMLElement) {
                           <div class="small text-secondary mt-1"><span class="badge bg-danger-lt counter-series-dev" data-pid="${item.productoId}">0</span> de <span class="badge bg-secondary-lt max-series-dev" data-pid="${item.productoId}">0</span> seriales ingresados</div>
                         </div>
                       </td>
-                      <td class="text-center text-success fw-bold">${item.cantidadRecibida}</td>
-                      <td class="text-center">
+                      <td data-m="meta" data-m-label="Recibidas" class="text-center text-success fw-bold">${item.cantidadRecibida}</td>
+                      <td data-m="field" data-m-label="Devolver" class="text-center">
                         <input type="number" class="form-control form-control-sm input-devolver-cant" 
                                 data-pid="${item.productoId}" 
                                 value="0" 
@@ -2094,7 +2094,7 @@ export async function initCompras(container: HTMLElement) {
 
         <h6 class="mb-2">Productos en esta Orden</h6>
         <div class="table-responsive mb-3">
-          <table class="table table-sm table-striped">
+          <table data-m-cards class="table table-sm table-striped">
             <thead>
               <tr>
                 <th>Producto</th>
@@ -2107,21 +2107,21 @@ export async function initCompras(container: HTMLElement) {
             <tbody>
               ${oc.items.map(item => `
                 <tr>
-                  <td>
+                  <td data-m="title">
                     <div><strong>${escapeHtml(item.producto ? item.producto.nombre : 'N/A')}</strong></div>
                     ${item.producto && item.producto.codigoBarras ? `<div class="text-secondary small">${escapeHtml(item.producto.codigoBarras)}</div>` : ''}
                   </td>
-                  <td class="text-center">${item.cantidadPedida} ${labelUnidadMedida(item.producto?.unidadMedida)}</td>
-                  <td class="text-center text-blue fw-bold">${item.cantidadRecibida}</td>
-                  <td class="text-end">${formatter.format(Number(item.precioUnitario))}</td>
-                  <td class="text-end fw-bold">${formatter.format(Number(item.cantidadPedida * Number(item.precioUnitario)))}</td>
+                  <td data-m="meta" data-m-label="Pedidas" class="text-center">${item.cantidadPedida} ${labelUnidadMedida(item.producto?.unidadMedida)}</td>
+                  <td data-m="status" data-m-label="Recibidas" class="text-center text-blue fw-bold">${item.cantidadRecibida}</td>
+                  <td data-m="note" data-m-label="Costo unitario" class="text-end">${formatter.format(Number(item.precioUnitario))}</td>
+                  <td data-m="value" class="text-end fw-bold">${formatter.format(Number(item.cantidadPedida * Number(item.precioUnitario)))}</td>
                 </tr>
               `).join('')}
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="4" class="text-end fw-bold">TOTAL:</td>
-                <td class="text-end fw-bold text-primary">${formatter.format(Number(oc.total))}</td>
+                <td data-m="title" colspan="4" class="text-end fw-bold">TOTAL:</td>
+                <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(Number(oc.total))}</td>
               </tr>
             </tfoot>
           </table>

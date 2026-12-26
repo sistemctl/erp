@@ -41,9 +41,9 @@ export async function initFacturacion(container: HTMLElement) {
 
       <div class="erp-list-workspace">
       <div class="card erp-filter-card d-print-none">
-        <div class="card-body">
+        <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <form id="form-filtros-facturacion" class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div data-m-keep class="col-md-3">
               <label class="form-label">Buscar</label>
               <input type="text" id="filtro-buscar" class="form-control" placeholder="No. Factura o Cliente…" spellcheck="false">
             </div>
@@ -84,7 +84,7 @@ export async function initFacturacion(container: HTMLElement) {
 
       <div class="card erp-table-panel">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>No. Factura</th>
@@ -144,16 +144,16 @@ export async function initFacturacion(container: HTMLElement) {
 
       return `
         <tr>
-          <td><strong class="text-blue">${escapeHtml(f.numeroFactura)}</strong></td>
-          <td>${new Date(f.createdAt).toLocaleDateString()}</td>
-          <td>${escapeHtml(f.cliente ? f.cliente.nombre : 'Cliente General')}</td>
-          <td>${escapeHtml(f.sede ? f.sede.nombre : 'N/A')}</td>
-          <td>${origen}</td>
-          <td class="text-end fw-bold">${formatter.format(Number(f.total))}</td>
-          <td class="text-center">
+          <td data-m="meta"><strong class="text-blue">${escapeHtml(f.numeroFactura)}</strong></td>
+          <td data-m="note">${new Date(f.createdAt).toLocaleDateString()}</td>
+          <td data-m="title">${escapeHtml(f.cliente ? f.cliente.nombre : 'Cliente General')}</td>
+          <td data-m="hide">${escapeHtml(f.sede ? f.sede.nombre : 'N/A')}</td>
+          <td data-m="flag">${origen}</td>
+          <td data-m="value" class="text-end fw-bold">${formatter.format(Number(f.total))}</td>
+          <td data-m="status" class="text-center">
             <span class="badge ${badgeClass} px-2 py-1">${f.estado.toUpperCase()}</span>
           </td>
-          <td class="text-end erp-td-actions">
+          <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
               ${erpAction('view', { className: 'btn-ver-factura', attrs: { 'data-id': f.id } })}
               ${f.venta ? erpAction('ticket', { className: 'btn-ticket-factura', title: 'Reimprimir ticket POS', attrs: { 'data-id': f.id } }) : ''}

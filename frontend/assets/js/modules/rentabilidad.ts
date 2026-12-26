@@ -208,7 +208,7 @@ export async function initRentabilidad(container: HTMLElement) {
             </button>
           </header>
           <div class="table-responsive">
-            <table class="table table-vcenter rentab-table">
+            <table data-m-scroll class="table table-vcenter rentab-table">
               <thead>
                 <tr>
                   <th>Orden</th>
@@ -272,7 +272,7 @@ export async function initRentabilidad(container: HTMLElement) {
             </button>
           </header>
           <div class="table-responsive">
-            <table class="table table-vcenter rentab-table">
+            <table data-m-scroll class="table table-vcenter rentab-table">
               <thead>
                 <tr>
                   <th>Venta</th>
@@ -330,7 +330,7 @@ export async function initRentabilidad(container: HTMLElement) {
             </button>
           </header>
           <div class="table-responsive">
-            <table class="table table-vcenter rentab-table">
+            <table data-m-scroll class="table table-vcenter rentab-table">
               <thead>
                 <tr>
                   <th>Tipo</th>

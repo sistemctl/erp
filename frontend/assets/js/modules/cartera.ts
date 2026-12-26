@@ -39,7 +39,7 @@ export async function initCartera(container: HTMLElement) {
         subtitle: 'Créditos, plazos de pago y recaudo por sede'
       })}
 
-      <div class="row g-2 mb-2" id="cartera-resumen-kpis">
+      <div class="row g-2 mb-2 m-kpis" id="cartera-resumen-kpis">
         <div class="col-md-4"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Total pendiente</div><div class="h2 mb-0" id="cartera-kpi-total">—</div></div></div></div>
         <div class="col-md-4"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Vencida</div><div class="h2 mb-0 text-danger" id="cartera-kpi-vencida">—</div></div></div></div>
         <div class="col-md-4"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Al día</div><div class="h2 mb-0 text-success" id="cartera-kpi-aldia">—</div></div></div></div>
@@ -47,7 +47,7 @@ export async function initCartera(container: HTMLElement) {
 
       <div class="erp-list-workspace">
       <div class="card erp-filter-card d-print-none">
-        <div class="card-body">
+        <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <div class="row g-2 align-items-end">
             <div class="col-md-3">
               <label class="form-label">Antigüedad de Mora</label>
@@ -81,7 +81,7 @@ export async function initCartera(container: HTMLElement) {
       <div class="card erp-table-panel">
         <div class="card-header py-2"><h3 class="card-title">Cuentas por Cobrar Pendientes</h3></div>
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>Cliente</th>
@@ -345,27 +345,27 @@ export async function initCartera(container: HTMLElement) {
 
         return `
           <tr>
-            <td>
+            <td data-m="title">
               <strong class="text-dark">${item.pagadorExterno || (item.cliente ? item.cliente?.nombre : 'Cliente General')}</strong><br>
               <span class="text-secondary small">${item.pagadorExterno ? `Recaudo de venta · Cliente: ${escapeCartera(item.cliente?.nombre || 'Consumidor final')}` : `Doc: ${escapeCartera(item.cliente ? item.cliente?.documento || 'No reg' : 'N/A')}`}</span>
             </td>
-            <td>
+            <td data-m="meta">
               <strong>${escapeCartera(item.factura ? item.factura?.numeroFactura : 'N/A')}</strong><br>
               <span class="text-secondary small">Sede: ${escapeCartera(item.factura && item.factura?.sede ? item.factura?.sede.nombre : 'N/A')}</span>
             </td>
-            <td>${new Date(item.fechaVencimiento).toLocaleDateString()}</td>
-            <td class="text-center">
+            <td data-m="note" data-m-label="Vence">${new Date(item.fechaVencimiento).toLocaleDateString()}</td>
+            <td data-m="flag" data-m-label="Mora" class="text-center">
               ${item.diasVencido > 0 ? `
                 <span class="badge ${semaforoClass} text-white px-2 py-1">${item.diasVencido} días</span>
               ` : `
                 <span class="badge bg-green-lt px-2 py-1">Al día</span>
               `}
             </td>
-            <td class="text-end fw-semibold">${formatter.format(Number(item.totalOriginal))}</td>
-            <td class="text-end text-success">${formatter.format(Number(item.totalAbonado))}</td>
-            <td class="text-end fw-bold text-danger">${formatter.format(Number(item.saldoPendiente))}</td>
-            <td class="text-center"><span class="badge ${statusBadge} px-2 py-1">${item.estado.toUpperCase()}</span></td>
-            <td class="text-end erp-td-actions">
+            <td data-m="hide" class="text-end fw-semibold">${formatter.format(Number(item.totalOriginal))}</td>
+            <td data-m="hide" class="text-end text-success">${formatter.format(Number(item.totalAbonado))}</td>
+            <td data-m="value" class="text-end fw-bold text-danger">${formatter.format(Number(item.saldoPendiente))}</td>
+            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${item.estado.toUpperCase()}</span></td>
+            <td data-m="actions" class="text-end erp-td-actions">
               ${erpActions(`
                 ${erpAction('view', { className: 'btn-ver-cpc', attrs: { 'data-id': item.id }, label: 'Ver detalle' })}
               ${parseFloat(item.saldoPendiente) > 0 ? `

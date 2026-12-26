@@ -372,7 +372,7 @@ export async function initDashboard(container: HTMLElement) {
                   <a href="#/compras" class="btn btn-sm btn-outline-primary">Ver órdenes</a>
                 </div>
                 <div class="dash-table-wrap">
-                  <table class="table table-vcenter table-hover table-sm mb-0">
+                  <table data-m-scroll class="table table-vcenter table-hover table-sm mb-0">
                     <thead>
                       <tr>
                         <th>Fecha</th>
@@ -398,7 +398,7 @@ export async function initDashboard(container: HTMLElement) {
             <div class="dash-ledger__detail dash-ledger__detail--solo">
               <div class="dash-panel dash-panel--quiet dash-panel--table">
                 <div class="dash-table-wrap">
-                  <table class="table table-vcenter table-hover table-sm mb-0">
+                  <table data-m-scroll class="table table-vcenter table-hover table-sm mb-0">
                     <thead>
                       <tr>
                         <th>Fecha</th>
