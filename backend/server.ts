@@ -44,6 +44,7 @@ import { resolveStartupPort, buildAppUrl } from './utils/server-config';
 import { isAllowedCorsOrigin, getPublicOrigin } from './utils/public-url';
 import { bootstrapConsumidorFinal } from './utils/consumidor-final';
 import { difundirCambios, streamEventos } from './utils/eventos';
+import { crearRouterIconos } from './utils/iconos';
 import authMiddleware = require('./middleware/auth.middleware');
 
 require('dotenv').config({ path: ENV_PATH });
@@ -145,6 +146,13 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/uploads', express.static(UPLOADS_ROOT, {
   index: false,
   fallthrough: true
+}));
+
+// Icono y nombre al añadir el ERP a la pantalla de inicio del celular
+app.use(crearRouterIconos({
+  uploadsRoot: UPLOADS_ROOT,
+  frontendRoot: FRONTEND_ROOT,
+  empresa: async () => (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa
 }));
 
 // SPA assets without a bundler: avoid stale JS/CSS (browsers + CDN) after deploy

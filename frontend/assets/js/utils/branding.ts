@@ -50,6 +50,7 @@ export function applyDocumentBranding({ empresa, logoUrl }: Partial<Brand> = {})
   const name = (empresa || 'ERP').trim() || 'ERP';
 
   document.title = `${name} - ERP`;
+  document.getElementById('app-title')?.setAttribute('content', name);
   updateFavicon(normalizedLogo);
 
   try {
