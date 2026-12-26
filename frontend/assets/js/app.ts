@@ -1,4 +1,5 @@
 import { isAuthenticated, getUsuario, logout } from './auth.js';
+import { escapeHtml } from './utils/html.js';
 import { showToast, type ToastType } from './utils/toast.js';
 import { applyThemeFromCache, initThemeFromServer } from './utils/theme.js';
 import { applyDocumentBranding, getCachedBrand, resolveAssetUrl } from './utils/branding.js';
@@ -233,7 +234,7 @@ const ETIQUETA_MOVIL: Partial<Record<NavigationLink['hash'], string>> = {
   '#/instalaciones': 'Instalar', '#/rma': 'Garantía', '#/ventas': 'Ventas', '#/clientes': 'Clientes'
 };
 
-function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role): string {
+function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role, marca: { empresa: string; sede: string; logo: string }): string {
   const accesos = BARRA_MOVIL[rol]
     .map(hash => modulos.find(module => module.hash === hash))
     .filter((module): module is NavigationLink => module !== undefined);
@@ -248,19 +249,24 @@ function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role): s
   </nav>`;
   if (!hayMas) return barra;
 
-  const grupos = SIDEBAR_SECTIONS.map(section => {
-    const items = section.hashes.map(hash => modulos.find(module => module.hash === hash)).filter((module): module is NavigationLink => module !== undefined);
+  // Mismo orden que el menú del computador: uso diario primero y después cada área, sin repetir módulos.
+  const usados = new Set<string>();
+  const grupos = [{ label: 'Uso diario', hashes: USO_DIARIO[rol] || [] }, ...SIDEBAR_SECTIONS].map(section => {
+    const items = section.hashes.filter(hash => !usados.has(hash)).map(hash => modulos.find(module => module.hash === hash)).filter((module): module is NavigationLink => module !== undefined);
+    items.forEach(module => usados.add(module.hash));
     return items.length ? `<section class="m-modules__group"><h3>${section.label}</h3><ul>${items.map(module => `
-      <li><a class="nav-link" href="${module.hash}" data-hash="${module.hash}"><i class="ti ${module.icon}" aria-hidden="true"></i><span>${module.name}</span></a></li>`).join('')}</ul></section>` : '';
+      <li><a class="nav-link" href="${module.hash}" data-hash="${module.hash}"><i class="ti ${module.icon}" aria-hidden="true"></i><span>${module.hash === '#/dashboard' ? 'Inicio' : module.name}</span></a></li>`).join('')}</ul></section>` : '';
   }).join('');
   return `${barra}
-  <div class="modal fade m-sheet" id="mobile-modules-modal" tabindex="-1" aria-labelledby="mobile-modules-title" aria-hidden="true">
+  <div class="modal fade m-sheet m-drawer d-print-none" id="mobile-modules-modal" tabindex="-1" aria-labelledby="mobile-modules-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
-      <div class="modal-header"><h2 class="modal-title" id="mobile-modules-title">Todos los módulos</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar módulos"></button>
+      <div class="modal-header">
+        ${marca.logo ? `<img src="${escapeHtml(marca.logo)}" alt="" class="m-drawer__logo">` : ''}
+        <div class="m-drawer__brand"><h2 class="modal-title" id="mobile-modules-title"><span class="visually-hidden">Menú de </span>${escapeHtml(marca.empresa)}</h2><p>${escapeHtml(marca.sede)}</p></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar menú"></button>
       </div>
-      <div class="modal-body m-modules">
-        <input id="mobile-module-search" type="search" class="form-control" placeholder="Buscar módulo…" aria-label="Buscar módulo" autocomplete="off">
+      <div class="m-drawer__search"><input id="mobile-module-search" type="search" class="form-control" placeholder="Buscar módulo…" aria-label="Buscar módulo" autocomplete="off"></div>
+      <div class="modal-body m-modules" id="mobile-modules-list">
         <p id="mobile-module-empty" class="text-secondary" role="status" hidden>No hay módulos con ese nombre.</p>
         ${grupos}
       </div>
@@ -325,7 +331,6 @@ function updateTopbarContext(rawHash: string): void {
   const hash = (rawHash || '#/dashboard').split('?')[0] || '#/dashboard';
   const label = hash === '#/dashboard' && window.matchMedia('(max-width: 991.98px)').matches ? 'Inicio' : getModuleLabel(rawHash, usuario.rol);
   titleEl.textContent = label;
-  document.getElementById('m-home')?.toggleAttribute('hidden', hash === '#/dashboard');
   if (kickerEl) {
     kickerEl.textContent = hash === '#/dashboard' ? 'Panel principal' : 'Módulo activo';
   }
@@ -761,7 +766,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     <div class="page-wrapper">
       <header class="navbar erp-topbar d-flex d-print-none">
         <div class="container-xl erp-topbar-inner">
-          ${canAccessModule(usuario.rol, '#/dashboard') ? '<a class="m-home" id="m-home" href="#/dashboard" aria-label="Ir al inicio"><i class="ti ti-home" aria-hidden="true"></i></a>' : ''}
+          ${modulos.length > BARRA_MOVIL[usuario.rol].length ? '<button type="button" class="m-menu" id="mobile-menu-btn" data-bs-toggle="modal" data-bs-target="#mobile-modules-modal" aria-haspopup="dialog" aria-label="Abrir menú"><i class="ti ti-menu-2" aria-hidden="true"></i></button>' : ''}
           <div class="erp-topbar-context" aria-live="polite">
             <span class="erp-topbar-accent" aria-hidden="true"></span>
             <div class="erp-topbar-context-text">
@@ -829,7 +834,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
       <!-- Main Area -->
       <div id="main-content" class="page-body"></div>
     </div>
-    ${buildMobileNavigation(modulos, usuario.rol)}
+    ${buildMobileNavigation(modulos, usuario.rol, { empresa: config.empresa || 'TechStore Colombia', sede: usuario.sedeNombre || rolMeta.label, logo: logoSrc || '' })}
   `;
 
   // Listener para logout
@@ -863,7 +868,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
   setupThemeToggler();
 }
 
-/** Hoja "Más": búsqueda por nombre y cierre al elegir. Los roles con pocos módulos no la tienen. */
+/** Menú lateral (☰ y "Más"): búsqueda por nombre y cierre al elegir o deslizar a la izquierda. Los roles con pocos módulos no la tienen. */
 function setupMobileModules(): void {
   const sheet = document.getElementById('mobile-modules-modal');
   if (!sheet) return;
@@ -885,7 +890,16 @@ function setupMobileModules(): void {
     empty.hidden = visible !== 0;
   };
   search.addEventListener('input', filter);
+  let inicio: { x: number; y: number } | null = null;
+  sheet.addEventListener('touchstart', event => { const t = event.touches[0]; inicio = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  sheet.addEventListener('touchend', event => {
+    const t = event.changedTouches[0];
+    if (inicio && t && inicio.x - t.clientX > 60 && inicio.x - t.clientX > 2 * Math.abs(inicio.y - t.clientY)) bootstrap.Modal.getOrCreateInstance(sheet).hide();
+    inicio = null;
+  }, { passive: true });
+  // Siempre se abre igual: desde arriba y sin búsqueda.
   sheet.addEventListener('hidden.bs.modal', () => { search.value = ''; filter(); });
+  sheet.addEventListener('show.bs.modal', () => requireElement('mobile-modules-list', HTMLElement).scrollTo(0, 0));
   sheet.addEventListener('click', event => {
     if (event.target instanceof Element && event.target.closest('a.nav-link')) bootstrap.Modal.getOrCreateInstance(sheet).hide();
   });
@@ -896,11 +910,9 @@ function updateActiveMenu(hash: string): void {
   links.forEach(l => {
     const linkHash = l.getAttribute('data-hash') || '';
     const linkBase = linkHash.split('?')[0];
-    if (linkHash === hash || linkBase === hash) {
-      l.parentElement?.classList.add('active');
-    } else {
-      l.parentElement?.classList.remove('active');
-    }
+    const activo = linkHash === hash || linkBase === hash;
+    l.parentElement?.classList.toggle('active', activo);
+    if (l.closest('.m-drawer')) l.toggleAttribute('aria-current', activo);
   });
   // Si el módulo activo está en "Más módulos", desplegarlo para que se vea dónde estás.
   const mas = document.getElementById('sidebar-mas-modulos');

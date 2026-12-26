@@ -5,7 +5,7 @@
  */
 
 /* Elementos que solo existen en móvil */
-.m-dash, .m-home, .m-nav, .m-more, .m-theme, .m-filters, .m-stages, .m-only { display: none; }
+.m-dash, .m-menu, .m-nav, .m-more, .m-theme, .m-filters, .m-stages, .m-only { display: none; }
 
 /* ---------- 1. Estructura ---------- */
 @media screen and (max-width: 991.98px) {
@@ -201,6 +201,35 @@
   .modal.fade.m-sheet .modal-dialog { transform: translateY(24px); }
   .modal.show.m-sheet .modal-dialog { transform: none; }
 }
+
+/* Menú lateral: sale desde la izquierda con el orden del menú del computador */
+@media screen and (max-width: 991.98px) {
+  .m-menu { flex: 0 0 var(--m-tap); display: grid; place-items: center; height: var(--m-tap); margin: 0 -4px 0 -12px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink); font-size: 24px; }
+  .m-menu:active { background: var(--accent-soft); }
+  .m-menu:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+  body .modal.m-sheet.m-drawer .modal-dialog { inset: 0 auto 0 0; width: min(84vw, 320px) !important; max-width: none !important; height: var(--erp-visible-height, 100dvh); max-height: none; margin: 0 !important; }
+  :is(#app, body) .modal.m-sheet.m-drawer .modal-dialog > .modal-content { height: 100%; max-height: none; border: 0; border-radius: 0 20px 20px 0 !important; }
+  .modal.fade.m-drawer .modal-dialog { transform: translateX(-100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+  .modal.show.m-drawer .modal-dialog { transform: none; }
+  .m-drawer .modal-header { flex: none; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 8px 12px 20px; border-bottom: 1px solid var(--border-subtle); }
+  .m-drawer__logo { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; }
+  .m-drawer__brand { flex: 1; min-width: 0; }
+  .m-drawer__brand .modal-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
+  .m-drawer__brand p { margin: 0; color: var(--ink-secondary); font-size: 13px; }
+  .m-drawer .modal-header .btn-close { flex: none; }
+  .m-drawer .modal-body { flex: 1; min-height: 0; padding: 4px 12px calc(20px + env(safe-area-inset-bottom)); }
+  .m-drawer__search { flex: none; padding: 12px 12px 0; }
+  .m-drawer__search input { min-height: var(--m-tap); border-radius: 12px; }
+  .m-drawer .m-modules__group h3 { margin: 18px 12px 4px; font-size: 13px; }
+  .m-drawer .m-modules__group:first-of-type h3 { margin-top: 8px; }
+  .m-drawer .m-modules__group ul { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .m-drawer .m-modules__group .nav-link { gap: 14px; padding: 8px 12px; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 500; }
+  .m-drawer .m-modules__group .nav-link .ti { font-size: 22px; background: none; }
+  .m-drawer .m-modules__group .nav-link:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .m-drawer .m-modules__group .active .nav-link { background: var(--accent-soft); font-weight: 700; }
+  .m-drawer .nav-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) { .modal.fade.m-drawer .modal-dialog { transition: none; } }
 
 /* Comparaciones: se desplazan dentro de su recuadro con la primera columna fija */
 @media screen and (max-width: 991.98px) {
@@ -462,10 +491,6 @@
 
 /* ---------- 7. Panel ---------- */
 @media screen and (max-width: 991.98px) {
-  .m-home { flex: 0 0 var(--m-tap); display: grid; place-items: center; height: var(--m-tap); margin-left: -12px; margin-right: -8px; border-radius: var(--radius-sm); color: var(--ink-secondary); font-size: 22px; }
-  .m-home[hidden] { display: none; }
-  .m-home:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
-
   .dash > :not(.m-dash, .modal) { display: none !important; }
   .m-dash {
     --m-in: #2563eb; --m-out: #ea580c; --m-line: var(--border-subtle); --m-press: color-mix(in srgb, var(--ink) 5%, transparent);
@@ -599,3 +624,20 @@
   .m-dash__folds { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) { .m-dash__grid, .m-dash__fold .ti { transition: none !important; } }
+
+/* ---------- 8. Colores legibles ----------
+   Las clases de color fijo de Tabler no se adaptan al tema; aquí se ajustan solo en teléfono y tableta. */
+@media screen and (max-width: 991.98px) {
+  :is(#app, .modal) .badge.bg-yellow.text-white { color: #2b1d00 !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .text-success { color: #18794e !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .badge:is(.bg-success-lt, .bg-green-lt) { color: #18794e !important; }
+  [data-bs-theme="light"] #app .table thead th { color: #526077 !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .badge.bg-orange-lt { color: #b04300 !important; }
+  :is(#app, .modal) .btn-success:not(:disabled) { background-color: #18794e; border-color: #18794e; color: #fff; }
+  [data-bs-theme="dark"] :is(#app, .modal) .text-dark:not(.badge, [class*="bg-"]) { color: var(--ink) !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) :is(.text-blue, .text-primary):not(.badge) { color: #7db0ff !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .badge:is(.bg-blue-lt, .bg-primary-lt) { color: #9cc3ff !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .badge.bg-secondary-lt { color: #c3cddb !important; }
+  [data-bs-theme="dark"] #app .rentab-ledger__hint { color: #b4c0d0 !important; }
+  [data-bs-theme="dark"] #app .bg-light { background-color: color-mix(in srgb, var(--ink) 8%, var(--surface)) !important; }
+}

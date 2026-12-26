@@ -33,7 +33,6 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 - `modules/dashboard-movil.ts` dibuja el panel en teléfono y tableta; `dashboard.ts` pide los datos y conserva el diseño de escritorio. Los filtros del escritorio siguen siendo la fuente del período y la sede.
 - «Hoy» y «7 días» se comparan con el tramo anterior a partir de `/dashboard/graficas/ventas`; no hay cálculos nuevos en el servidor.
 - Colores de la gráfica: ventas `#2563eb` (oscuro `#3b82f6`) y gastos `#ea580c`, validados para daltonismo y contraste.
-- El icono de casa de la cabecera abre el panel a los roles que pueden verlo.
 
 ## Cámara
 
@@ -44,6 +43,8 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 - `assets/vendor/` es la única carpeta donde `build.cjs` admite `.js`: librerías externas sin modificar, con su licencia y la versión en el nombre de la carpeta.
 
 ## Navegación
+
+- `☰` y "Más" abren el mismo menú lateral izquierdo (`#mobile-modules-modal`): uso diario primero y luego las áreas, como en el computador. Se cierra al elegir, tocar fuera o deslizar a la izquierda.
 
 `BARRA_MOVIL` en `app.ts` define hasta cuatro accesos por rol. "Más" muestra todos los módulos permitidos; no aparece si caben todos en la barra.
 
@@ -60,6 +61,7 @@ Con un PostgreSQL de pruebas y el backend compilado, `node audits/2026-12-26/lab
 - `verify.base-movil.cjs chromium|webkit`: todos los módulos, anchos y roles. Falla si una tabla o celda queda sin declarar.
 - `flujos.cjs <carpeta> chromium|webkit`: recorridos en teléfono, sin guardar nada.
 - `verify.panel.cjs chromium|webkit`: panel con datos simulados.
+- `verify.contraste.cjs dark|light [ancho]`: textos ilegibles por color en cada pantalla.
 - `verify.camara.cjs chromium|webkit`: escáner con cámara simulada.
 - `shots.cjs` y `compare.cjs`: capturas y diferencia de píxeles contra otra versión (`SHOT_FRONT`).
 

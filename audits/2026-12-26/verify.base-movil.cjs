@@ -4,8 +4,9 @@ const engines = require(path.resolve(__dirname, '../../backend/node_modules/@pla
 const lab = JSON.parse(fs.readFileSync(process.env.LAB_SESSION || path.join(os.tmpdir(), 'erp-movil-lab.json')));
 const engine = process.argv[2] || 'chromium';
 const TODOS = ['dashboard', 'pos', 'ventas', 'clientes', 'reparaciones', 'rma', 'instalaciones', 'rentabilidad', 'reportes', 'inventario', 'facturacion', 'caja', 'nomina', 'compras', 'proveedores', 'cotizaciones', 'tradein', 'cartera', 'config', 'series'];
-let ok = 0; const fails = [];
-const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.push(`${name}: ${e.message.split('\n').slice(0, 4).join(' ')}`); } };
+let ok = 0; const fails = []; const avisos = []; const abiertas = [];
+// Al fallar anota avisos HTTP, peticiones sin responder y qué tapa la pantalla, para distinguir un defecto de una máquina saturada.
+const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.push(`${name}: ${e.message.split('\n').slice(0, 4).join(' ')}\n     ${JSON.stringify({ avisos: avisos.slice(-4), estados: (await Promise.all(abiertas.map(a => Promise.race([a(), new Promise(z => setTimeout(z, 1500))])))).filter(x => x && (x.pendientes.length || x.pantalla?.ocupada === 'true' || x.pantalla?.fondos)) })}`); } };
 (async () => {
   const browser = await engines[engine].launch();
   const open = async (rol, width, theme = 'light') => {
@@ -18,6 +19,9 @@ const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.
       return route.fulfill({ status: 503, json: { error: 'Fallo simulado' } });
     });
     const page = await context.newPage(); page.setDefaultTimeout(10000); const errors = [];
+    const enCurso = new Map(); page.on('request', q => enCurso.set(q, Date.now())); for (const ev of ['requestfinished', 'requestfailed']) page.on(ev, q => enCurso.delete(q));
+    page.on('response', q => { if (q.status() >= 400) avisos.push(`${q.status()} ${new URL(q.url()).pathname}`); });
+    abiertas.push(async () => ({ pendientes: [...enCurso].filter(([q]) => !q.url().includes('event')).map(([q, t]) => `${new URL(q.url()).pathname} ${Date.now() - t}ms`).slice(0, 5), pantalla: await page.evaluate(() => { const b = document.querySelector('#btn-crear-cliente')?.getBoundingClientRect(); const e = b && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { hash: location.hash, ocupada: document.querySelector('#main-content')?.getAttribute('aria-busy'), encima: e && (e.id || String(e.className)), modales: [...document.querySelectorAll('.modal')].filter(m => getComputedStyle(m).display !== 'none').map(m => m.id || m.className), fondos: document.querySelectorAll('.modal-backdrop').length }; }).catch(() => null) }));
     page.on('pageerror', e => errors.push(`${page.url().split('#')[1]}: ${e.message}`));
     return { context, page, writes, errors };
   };

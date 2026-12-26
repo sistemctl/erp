@@ -76,7 +76,7 @@ const CASOS = {
     estado.falla = false; await p.click('#m-dash-retry'); await p.waitForSelector('#m-dash-body:not([hidden])'); assert.equal(await p.locator('.m-chart__col').count(), 30); assert.equal(await p.evaluate(() => window.__ejecutado), undefined); assert.deepEqual(estado.errores, []);
   },
   async errorEscritorio(b) {
-    const { p, estado } = await abrir(b, { width: 1440 }); await p.waitForFunction(() => document.querySelector('#dash-pulse-resultado')?.textContent !== '—'); estado.falla = true; await p.selectOption('#filter-periodo', 'mes'); await p.waitForSelector('#dash-load-error'); assert.equal(await p.locator('.m-dash:visible, .m-home:visible').count(), 0);
+    const { p, estado } = await abrir(b, { width: 1440 }); await p.waitForFunction(() => document.querySelector('#dash-pulse-resultado')?.textContent !== '—'); estado.falla = true; await p.selectOption('#filter-periodo', 'mes'); await p.waitForSelector('#dash-load-error'); assert.equal(await p.locator('.m-dash:visible, .m-menu:visible, .m-drawer:visible').count(), 0);
     estado.falla = false; await p.click('#dash-load-retry'); await p.waitForSelector('#dash-load-error', { state: 'detached' }); assert.equal(await p.evaluate(() => window.__ejecutado), undefined); assert.deepEqual(estado.errores, []);
   },
   async respuestaTardia(b) {
@@ -84,12 +84,22 @@ const CASOS = {
     assert.equal(await p.locator('.m-chart__col').count(), 12, 'gana el último período pedido');
     estado.demora = { hoy: 900, semana: 900 }; await p.click('[data-m-periodo="hoy"]'); await p.evaluate(() => { location.hash = '#/clientes'; }); await p.waitForTimeout(1800); assert.deepEqual(estado.errores, [], 'salir antes de que cargue');
   },
-  async inicio(b) {
-    const { p, estado } = await abrir(b, { hash: '#/caja' }); await p.waitForSelector('.m-home:visible'); const r = await p.locator('.m-home').boundingBox(); assert.ok(r.width >= 44 && r.height >= 44); await p.waitForTimeout(600); await foto(p, 'caja', false); await p.click('.m-home'); await listo(p); assert.equal(await p.locator('.m-home:visible').count(), 0); assert.equal(await texto(p, '#topbar-module-title'), 'Inicio'); assert.deepEqual(estado.errores, []);
+  async menu(b) {
+    await Promise.all([[390, 'light'], [320, 'dark'], [768, 'light']].map(async ([width, tema]) => {
+      const { p, c, estado } = await abrir(b, { hash: '#/cartera', width, tema }); await p.waitForSelector('.m-menu:visible'); const r = await p.locator('.m-menu').boundingBox(); assert.ok(r.x < 16 && r.width >= 44 && r.height >= 44, 'botón a la izquierda'); await p.waitForTimeout(600);
+      const cerrado = () => p.waitForFunction(() => !document.querySelector('.m-drawer.show, .modal-backdrop'), null, { timeout: 5000 });
+      const abrirMenu = async boton => { await p.click(boton); await p.waitForSelector('.m-drawer.show'); await p.waitForFunction(() => Math.abs(document.querySelector('.m-drawer .modal-dialog').getBoundingClientRect().left) < 1); };
+      await foto(p, `cabecera-${width}`, false); await abrirMenu('.m-menu'); await foto(p, `menu-${width}`, false);
+      const m = await p.evaluate(() => { const r = document.querySelector('.m-drawer .modal-content').getBoundingClientRect(); const l = [...document.querySelectorAll('.m-drawer a.nav-link')]; return { alto: Math.round(r.height), ancho: r.width, hashes: l.map(a => a.dataset.hash), grupo: document.querySelector('.m-modules__group h3').textContent, primero: l[0].textContent.trim(), chicos: l.filter(a => a.getBoundingClientRect().height < 44).length, activo: document.querySelector('.m-drawer .active').textContent.trim(), lateral: [...document.querySelectorAll('#sidebar-menu a.nav-link')].map(a => a.dataset.hash) }; });
+      assert.equal(m.alto, 844); assert.ok(m.ancho < width, 'deja ver la pantalla'); assert.deepEqual(m.hashes, m.lateral, 'mismo orden que el menú del computador'); assert.equal(m.grupo, 'Uso diario'); assert.equal(m.primero, 'Inicio'); assert.equal(m.chicos, 0); assert.equal(m.activo, 'Cartera'); await p.evaluate(() => { document.querySelector('.m-drawer .modal-body').scrollTop = 999; });
+      await p.mouse.click(width - 8, 400); await cerrado(); await abrirMenu('#mobile-more-btn'); assert.equal(await p.evaluate(() => document.querySelector('.m-drawer .modal-body').scrollTop), 0, 'se abre desde arriba'); await p.keyboard.press('Escape'); await cerrado(); await abrirMenu('.m-menu');
+      await p.evaluate(() => { const e = document.querySelector('.m-drawer .modal-body'); const f = (tipo, x) => { const ev = new Event(tipo, { bubbles: true }); const q = [{ clientX: x, clientY: 300 }]; Object.defineProperty(ev, 'touches', { value: tipo === 'touchend' ? [] : q }); Object.defineProperty(ev, 'changedTouches', { value: q }); e.dispatchEvent(ev); }; f('touchstart', 220); f('touchend', 90); }); await cerrado();
+      await abrirMenu('.m-menu'); await p.click('.m-drawer [data-hash="#/dashboard"]'); await listo(p); await cerrado(); assert.equal(await texto(p, '#topbar-module-title'), 'Inicio'); await sinDesborde(p); assert.deepEqual(estado.errores, []); await c.close();
+    }));
   },
   async roles(b) {
     await Promise.all(['admin', 'gerente_sede', 'contador'].map(async rol => { const { p, c, estado } = await abrir(b, { rol }); await listo(p); await sinDesborde(p); assert.deepEqual(estado.errores, [], rol); await c.close(); }));
-    await Promise.all(['cajero', 'tecnico'].map(async rol => { const { p, c } = await abrir(b, { rol, hash: rol === 'cajero' ? '#/caja' : '#/reparaciones' }); await p.waitForSelector('.m-nav'); assert.equal(await p.locator('.m-home').count(), 0, `${rol} no ve Inicio`); await c.close(); }));
+    await Promise.all(['cajero', 'tecnico'].map(async rol => { const { p, c } = await abrir(b, { rol, hash: rol === 'cajero' ? '#/caja' : '#/reparaciones' }); await p.waitForSelector('.m-nav'); assert.equal(await p.locator('.m-menu').count(), rol === 'cajero' ? 1 : 0, rol); assert.equal(await p.locator('.m-drawer [data-hash="#/dashboard"]').count(), 0, `${rol} no ve Inicio`); await c.close(); }));
   },
   async extremos(b) {
     await Promise.all([[320, 'light', k => ({ ...k, resultadoNeto: -1204704600, ventasTotal: 1204704600, totalGastoEmpresa: 2409409200, dineroEnCaja: 104704600, totalCarteraVencida: 999888777 }), 'perdida-320'], [390, 'dark', k => k, 'oscuro'], [360, 'light', k => ({ ...k, totalCarteraVencida: 0, stockBajoCount: 0, cuentasPorPagar: 0, reparacionesActivas: 0 }), 'al-dia'], [768, 'dark', k => k, 'tableta-oscuro']].map(async ([width, tema, cambio, n]) => {
