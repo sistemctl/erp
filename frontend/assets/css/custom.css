@@ -4723,39 +4723,6 @@ body.btn-style-square .btn:not(.btn-icon) {
   justify-content: center;
 }
 
-@media (max-width: 767px) {
-  .rep-module {
-    --rep-board-offset: 20rem;
-  }
-
-  .rep-header-tools {
-    width: 100%;
-  }
-
-  .rep-search-wrap {
-    width: 100%;
-    max-width: none;
-  }
-
-  .rep-header-tools #btn-nueva-orden {
-    width: 100%;
-  }
-
-  .rep-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .rep-toolbar__stats {
-    justify-content: flex-start;
-  }
-
-  .rep-kanban-col {
-    flex-basis: 248px;
-    width: 248px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rep-card:hover {
     transform: none;

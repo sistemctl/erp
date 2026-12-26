@@ -9,6 +9,7 @@ import { isModuleRoute, moduleRegistry, seguimientoModule, type ModuleRoute } fr
 import { requireElement } from './utils/dom.js';
 import { mountMobileUI } from './utils/mobile-ui.js';
 import { installActionSheets } from './utils/action-sheet.js';
+import { installFilterPanels } from './utils/filter-panel.js';
 import { instalarFormatoNumerico } from './utils/numero-input.js';
 import { detectarModoUnaSede } from './utils/una-sede.js';
 import { startServerEvents } from './utils/server-events.js';
@@ -965,6 +966,7 @@ applyDocumentBranding(getCachedBrand());
 // Campos numéricos con formato colombiano (100.000) en toda la aplicación.
 instalarFormatoNumerico(document.body);
 installActionSheets();
+installFilterPanels();
 void detectarModoUnaSede();
 
 (async () => {

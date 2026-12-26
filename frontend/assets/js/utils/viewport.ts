@@ -29,3 +29,8 @@ export function mountViewport(): () => void {
     document.body.classList.remove('erp-keyboard-open'); document.body.style.removeProperty('--erp-visible-height');
   };
 }
+
+/** Deja el campo listo para escribir o escanear, salvo en teléfono: allí abriría el teclado sin pedirlo. */
+export function focusOnDesktop(field: HTMLElement | null | undefined): void {
+  if (field && !window.matchMedia('(max-width: 991.98px) and (pointer: coarse)').matches) field.focus();
+}

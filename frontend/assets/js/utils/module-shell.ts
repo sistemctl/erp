@@ -10,7 +10,7 @@ export function erpHeader({ eyebrow, title, subtitle = '', actionsHtml = '', tit
   const titleAttr = titleId ? ` id="${titleId}"` : '';
   const subAttr = subId ? ` id="${subId}"` : '';
   const actions = actionsHtml
-    ? `<div class="erp-header__actions d-print-none">${actionsHtml}</div>`
+    ? `<div class="erp-header__actions d-print-none">${actionsHtml}<button type="button" class="m-more" data-m-more aria-haspopup="dialog" aria-label="Más acciones"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button></div>`
     : '';
 
   return `

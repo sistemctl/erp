@@ -77,7 +77,7 @@ export function abrirEdicionRapida({ productos, alGuardar }: { productos: readon
         </div>
         <div class="modal-body p-0">
           <div class="table-responsive">
-            <table class="table table-vcenter card-table mb-0 cr-tabla" data-mobile-kind="analysis">
+            <table class="table table-vcenter card-table mb-0 cr-tabla" data-m-scroll>
               <thead class="sticky-top"><tr>
                 <th>Producto</th><th style="min-width:150px">Código</th><th style="min-width:120px">Costo</th>
                 <th style="min-width:120px">Venta</th><th style="min-width:90px">Stock mín.</th><th style="min-width:110px">Estado</th>
@@ -241,7 +241,7 @@ export function abrirCodigosInternos({ productos, alGuardar }: { productos: read
         </div>
         <div class="modal-body p-0" data-ci-cuerpo>
           <div class="table-responsive">
-            <table class="table table-vcenter card-table mb-0" data-mobile-kind="analysis">
+            <table class="table table-vcenter card-table mb-0" data-m-scroll>
               <thead><tr>
                 <th class="w-1"><input class="form-check-input" type="checkbox" data-ci-todos checked aria-label="Seleccionar todos"></th>
                 <th>Producto</th><th>Código actual</th>
@@ -296,7 +296,7 @@ export function abrirCodigosInternos({ productos, alGuardar }: { productos: read
           ${res?.omitidos ? `<span class="text-secondary"> ${res.omitidos} omitido(s): ya tenían un código válido o no están activos.</span>` : ''}
         </div>
         <div class="table-responsive">
-          <table class="table table-vcenter card-table mb-0" data-mobile-kind="analysis">
+          <table class="table table-vcenter card-table mb-0" data-m-scroll>
             <thead><tr><th>Producto</th><th>Antes</th><th>Código nuevo</th></tr></thead>
             <tbody>${asignados.map(a => `<tr>
               <td class="fw-semibold">${escapeHtml(a.nombre)}</td>

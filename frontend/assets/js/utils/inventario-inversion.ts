@@ -35,7 +35,7 @@ export function inversionPanelHtml(sedes: readonly SedeDTO[], usuario: SessionUs
         <p class="text-secondary mt-3 mb-3">Inventario al costo registrado. Incluye productos inactivos con existencias; excluye servicios y combos virtuales. No representa compras históricas.</p>
         <section id="inv-inversion-sedes-section" class="card mb-3" hidden><div class="card-body"><h3 class="h4">Inversión por sede</h3><ul id="inv-inversion-sedes" class="inv-investment-sites"></ul></div></section>
         <div class="card erp-table-panel"><div class="card-header"><h3 class="card-title">Detalle de existencias</h3></div>
-          <div class="table-responsive"><table class="table table-vcenter card-table mb-0 inv-investment-table">
+          <div class="table-responsive"><table data-m-cards class="table table-vcenter card-table mb-0 inv-investment-table">
             <thead><tr><th>Producto</th><th>Código</th><th>Sede</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Inversión</th></tr></thead><tbody id="inv-inversion-rows"></tbody>
           </table></div>
           <div id="inv-inversion-pagination" class="inv-investment-pagination" hidden>
@@ -74,8 +74,8 @@ export function mountInventarioInversion(container: HTMLElement, usuario: Sessio
     requireElement('inv-inversion-sedes-section', HTMLElement).hidden = data.alcance.sedeId !== null || data.sedes.length === 0;
     requireElement('inv-inversion-sedes', HTMLElement).innerHTML = data.sedes.map(sede => `<li><span>${escapeHtml(sede.nombre)}</span><strong>${formatInversionMoney(sede.inversionTotal)}</strong></li>`).join('');
     requireElement('inv-inversion-rows', HTMLTableSectionElement).innerHTML = data.items.length ? data.items.map(item => `<tr data-id="inversion-${escapeHtml(item.id)}">
-      <td><strong>${escapeHtml(item.nombre)}</strong>${!item.activo ? ' <span class="badge bg-secondary-lt">Inactivo</span>' : ''}${item.sinCosto ? ' <span class="badge bg-warning-lt">Sin costo registrado</span>' : ''}</td><td>${escapeHtml(item.codigoBarras || '—')}</td><td>${escapeHtml(item.sedeNombre)}</td>
-      <td class="text-end">${new Intl.NumberFormat('es-CO').format(item.cantidad)} ${escapeHtml(item.unidadMedida)}</td><td class="text-end">${formatInversionMoney(item.costoUnitario)}/${escapeHtml(item.unidadMedida)}</td><td class="text-end fw-bold">${formatInversionMoney(item.inversionTotal)}</td>
+      <td data-m="title"><strong>${escapeHtml(item.nombre)}</strong>${!item.activo ? ' <span class="badge bg-secondary-lt">Inactivo</span>' : ''}${item.sinCosto ? ' <span class="badge bg-warning-lt">Sin costo registrado</span>' : ''}</td><td data-m="meta">${escapeHtml(item.codigoBarras || '—')}</td><td data-m="flag">${escapeHtml(item.sedeNombre)}</td>
+      <td data-m="status" class="text-end">${new Intl.NumberFormat('es-CO').format(item.cantidad)} ${escapeHtml(item.unidadMedida)}</td><td data-m="note" data-m-label="Costo" class="text-end">${formatInversionMoney(item.costoUnitario)}/${escapeHtml(item.unidadMedida)}</td><td data-m="value" class="text-end fw-bold">${formatInversionMoney(item.inversionTotal)}</td>
     </tr>`).join('') : '<tr><td colspan="6" class="text-center text-secondary py-4">No hay mercancía con existencias en este alcance.</td></tr>';
     page = data.pagination.page; pages = data.pagination.totalPages;
     previous.disabled = page <= 1; next.disabled = page >= pages;

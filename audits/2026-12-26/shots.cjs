@@ -9,6 +9,11 @@ const [out, mods = 'inventario,pos,caja,reparaciones,instalaciones,dashboard,ven
   for (const width of widths.split(',').map(Number)) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, locale: 'es-CO', hasTouch: width < 992, reducedMotion: 'reduce' });
     await context.addInitScript(s => { localStorage.setItem('token', s.token); localStorage.setItem('usuario', JSON.stringify(s.usuario)); localStorage.setItem('theme', 'light'); }, lab.sesiones[rol]);
+    // SHOT_FRONT: compara otra compilación de la interfaz contra el mismo servidor y los mismos datos.
+    if (process.env.SHOT_FRONT) await context.route(url => url.origin === new URL(lab.base).origin && !url.pathname.startsWith('/api/'), (route, request) => {
+      const file = path.join(process.env.SHOT_FRONT, path.normalize(new URL(request.url()).pathname)); const existe = fs.existsSync(file) && fs.statSync(file).isFile();
+      return existe ? route.fulfill({ path: file }) : new URL(request.url()).pathname === '/' ? route.fulfill({ path: path.join(process.env.SHOT_FRONT, 'index.html') }) : route.continue();
+    });
     const queue = mods.split(',');
     await Promise.all(Array.from({ length: Number(process.env.SHOT_PAGES) || 4 }, async () => {
       const page = await context.newPage();
@@ -17,7 +22,12 @@ const [out, mods = 'inventario,pos,caja,reparaciones,instalaciones,dashboard,ven
         await page.goto(`${lab.base}/#/${mod}`); await page.waitForTimeout(300); await page.waitForFunction(() => { const m = document.querySelector('#main-content'); return m && !/Cargando módulo/.test(m.textContent) && m.textContent.trim().length > 20 && m.getAttribute('aria-busy') !== 'true'; }, null, { timeout: 15000 }); await page.waitForTimeout(700);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         if (over > 0) console.log('DESBORDE', width, mod, over);
-        await page.screenshot({ path: path.join(out, `${mod}-${width}.png`) });
+        // Solo se guarda cuando dos capturas seguidas coinciden: fuentes y datos ya asentados.
+        const shot = () => page.screenshot({ fullPage: process.env.SHOT_FULL === '1' });
+        await page.evaluate(() => document.fonts.ready); let last = await shot(), stable = false;
+        for (let i = 0; i < 8 && !stable; i++) { await page.waitForTimeout(300); const next = await shot(); stable = next.equals(last); last = next; }
+        if (!stable) console.log('SIN ASENTAR', width, mod);
+        fs.writeFileSync(path.join(out, `${mod}-${width}.png`), last);
       }
     }));
     await context.close();

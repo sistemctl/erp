@@ -30,8 +30,8 @@ const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.
     const s = await open('superadmin', width, theme);
     for (const mod of mods) await check(`${width}/${theme}/${mod}`, async () => {
       await go(s.page, mod);
-      const r = await s.page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, nav: getComputedStyle(document.querySelector('.m-nav')).display, small: [...document.querySelectorAll('.m-nav__item,.m-more,.erp-topbar-actions button')].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 44)).length, title: document.querySelector('#topbar-module-title')?.textContent }));
-      assert.ok(r.over <= 0, `desborde ${r.over}px`); assert.equal(r.nav === 'none', width >= 992, 'barra'); if (width < 992) assert.equal(r.small, 0, 'botones pequeños'); assert.ok(r.title, 'título');
+      const r = await s.page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, nav: getComputedStyle(document.querySelector('.m-nav')).display, small: [...document.querySelectorAll('.m-nav__item,.m-more,.erp-topbar-actions button')].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 44)).length, title: document.querySelector('#topbar-module-title')?.textContent, sinDeclarar: [...document.querySelectorAll('#main-content table')].filter(t => t.tHead && !t.closest('.cot-doc,.factura-print-host,.pos-receipt-print-host,.d-print-block') && !t.matches('[data-m-cards],[data-m-scroll]')).map(t => t.className), celdas: [...document.querySelectorAll('table[data-m-cards] > tbody > tr > td:not([data-m]):not([colspan])')].length, antiguo: document.querySelectorAll('.erp-mobile-record-toggle,.erp-mobile-filter-toolbar,.erp-mobile-action-menu').length }));
+      assert.ok(r.over <= 0, `desborde ${r.over}px`); assert.equal(r.nav === 'none', width >= 992, 'barra'); if (width < 992) assert.equal(r.small, 0, 'botones pequeños'); assert.ok(r.title, 'título'); assert.deepEqual(r.sinDeclarar, [], 'tablas sin declarar'); assert.equal(r.celdas, 0, 'celdas sin declarar'); assert.equal(r.antiguo, 0, 'conversión antigua');
     });
     await check(`${width}/${theme}/sin errores JS`, () => assert.deepEqual(s.errors, []));
     await s.context.close();
@@ -54,7 +54,7 @@ const check = async (name, fn) => { try { await fn(); ok++; } catch (e) { fails.
   const acciones = async () => {
     const s = await open('admin', 390);
     await check('acciones de tarjeta', async () => {
-      await go(s.page, 'inventario'); await s.page.locator('.m-more:visible').first().click();
+      await go(s.page, 'inventario'); await s.page.locator('td .m-more:visible').first().click();
       await s.page.waitForSelector('.m-sheet.show .m-sheet__option');
       assert.deepEqual(await s.page.locator('.m-sheet.show .m-sheet__option').allInnerTexts(), ['Etiqueta', 'Editar', 'Eliminar']);
       assert.equal(await s.page.locator('.modal.show').count(), 1, 'la tarjeta no debe abrirse a la vez');
