@@ -104,7 +104,7 @@ export async function initInventario(container: HTMLElement) {
       <div class="tab-pane active show" id="tab-inventario-catalogo" role="tabpanel">
       <div class="erp-list-workspace">
       <div class="card erp-filter-card d-print-none" role="search">
-        <div class="card-body">
+        <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <div class="row g-2 align-items-end">
             <div class="col-6 col-md-2">
               <label class="form-label" for="select-sede-inventario">Sede</label>
@@ -118,14 +118,14 @@ export async function initInventario(container: HTMLElement) {
                 <option value="">Todas</option>
               </select>
             </div>
-            <div class="col-12 col-md-3">
+            <div data-m-keep class="col-12 col-md-3">
               <label class="form-label" for="search-inventario">Buscar / escanear</label>
               <div class="inv-scan-input">
                 <i class="ti ti-barcode inv-scan-input__icon" aria-hidden="true"></i>
                 <input type="text" id="search-inventario" class="form-control" placeholder="Nombre o código de barras…" spellcheck="false" autocomplete="off">
               </div>
             </div>
-            <div class="col-12 col-md d-flex align-items-end">
+            <div data-m-keep class="col-12 col-md d-flex align-items-end">
               <div class="inv-filter-inline w-100">
                 <div class="inv-chips" role="group" aria-label="Estado de stock">
                   <button type="button" class="inv-chip is-active" data-stock="todos">Todos <span class="inv-chip__n" data-stock-n="todos"></span></button>
@@ -133,7 +133,7 @@ export async function initInventario(container: HTMLElement) {
                   <button type="button" class="inv-chip" data-stock="bajo" title="Con stock, pero en o bajo el mínimo">Bajo <span class="inv-chip__n" data-stock-n="bajo"></span></button>
                   <button type="button" class="inv-chip" data-stock="agotado" title="Sin unidades en esta sede">Agotado <span class="inv-chip__n" data-stock-n="agotado"></span></button>
                 </div>
-                <div class="inv-chips" role="group" aria-label="Tipo de producto">
+                <div class="inv-chips" data-m-extra role="group" aria-label="Tipo de producto">
                   <button type="button" class="inv-chip" data-serie="imei" aria-pressed="false">IMEI</button>
                   <button type="button" class="inv-chip" data-interno="1" aria-pressed="false">Interno</button>
                   ${isAdminOrGerente ? '<button type="button" class="inv-chip inv-chip--completar" data-completar="1" aria-pressed="false" title="Productos con datos incompletos o dudosos: sin costo, precio de $1, código con texto o sin stock mínimo">Por completar <span class="inv-chip__n" id="inv-completar-n"></span></button>' : ''}
@@ -182,7 +182,7 @@ export async function initInventario(container: HTMLElement) {
         <div class="tab-pane" id="tab-inventario-movimientos" role="tabpanel">
           <div class="erp-list-workspace movimiento-workspace">
             <div class="card erp-filter-card">
-              <div class="card-body">
+              <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                 <form id="form-filtros-movimientos-inventario" class="row g-2 align-items-end">
                   ${['admin', 'superadmin'].includes(usuario.rol) ? `
                     <div class="col-md-3">
@@ -231,7 +231,7 @@ export async function initInventario(container: HTMLElement) {
             </div>
             <div class="card erp-table-panel movimiento-panel">
               <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover mb-0 movimiento-table">
+                <table data-m-cards class="table table-vcenter card-table table-hover mb-0 movimiento-table">
                   <thead>
                     <tr>
                       <th>Fecha y hora</th>
@@ -393,7 +393,7 @@ export async function initInventario(container: HTMLElement) {
                       <div class="col-12">
                         <label class="form-label">En stock ahora</label>
                         <div class="table-responsive prod-form-serial-table">
-                          <table class="table table-vcenter table-sm card-table mb-0">
+                          <table data-m-scroll class="table table-vcenter table-sm card-table mb-0">
                             <thead>
                               <tr>
                                 <th>Serial / IMEI</th>
@@ -1014,16 +1014,16 @@ export async function initInventario(container: HTMLElement) {
       const directionIcon = isEntrada ? 'ti-arrow-down-left' : 'ti-arrow-up-right';
       return `
         <tr class="movimiento-row">
-          <td class="text-nowrap text-secondary small">${escapeHtml(formatMovimientoFecha(movimiento.fecha))}</td>
-          <td><span class="movimiento-direction ${directionClass}"><i class="ti ${directionIcon}"></i>${isEntrada ? 'Entrada' : 'Salida'}</span></td>
-          <td>
+          <td data-m="note" class="text-nowrap text-secondary small">${escapeHtml(formatMovimientoFecha(movimiento.fecha))}</td>
+          <td data-m="status"><span class="movimiento-direction ${directionClass}"><i class="ti ${directionIcon}"></i>${isEntrada ? 'Entrada' : 'Salida'}</span></td>
+          <td data-m="title">
             <div class="fw-semibold">${escapeHtml(movimiento.producto)}</div>
             <div class="small text-secondary">${escapeHtml(movimientoTipoLabel(movimiento.tipo))} · ${escapeHtml(movimiento.codigo)}</div>
           </td>
-          <td class="text-end text-nowrap fw-bold ${isEntrada ? 'text-success' : 'text-danger'}">${isEntrada ? '+' : '−'}${escapeHtml(movimiento.cantidad)}</td>
-          <td>${escapeHtml(movimiento.responsable)}</td>
-          <td><code class="small">${escapeHtml(movimiento.referencia)}</code></td>
-          <td class="text-end erp-td-actions">${erpAction('view', { className: 'btn-ver-movimiento-inventario', attrs: { 'data-id': movimiento.id }, label: 'Ver detalle' })}</td>
+          <td data-m="value" class="text-end text-nowrap fw-bold ${isEntrada ? 'text-success' : 'text-danger'}">${isEntrada ? '+' : '−'}${escapeHtml(movimiento.cantidad)}</td>
+          <td data-m="hide">${escapeHtml(movimiento.responsable)}</td>
+          <td data-m="hide"><code class="small">${escapeHtml(movimiento.referencia)}</code></td>
+          <td data-m="actions" class="text-end erp-td-actions">${erpAction('view', { className: 'btn-ver-movimiento-inventario', attrs: { 'data-id': movimiento.id }, label: 'Ver detalle' })}</td>
         </tr>
       `;
     }).join('');

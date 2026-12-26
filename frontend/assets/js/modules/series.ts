@@ -75,7 +75,7 @@ export async function initSeries(container: HTMLElement) {
           <h3 class="card-title">Listado de Series en Stock</h3>
         </div>
         <div class="table-responsive">
-          <table class="table table-vcenter card-table">
+          <table data-m-cards class="table table-vcenter card-table">
             <thead>
               <tr>
                 <th>IMEI / Serie</th>
@@ -195,12 +195,12 @@ export async function initSeries(container: HTMLElement) {
 
         return `
           <tr>
-            <td><code class="fw-bold text-dark">${escapeHtml(s.serie)}</code></td>
-            <td>${escapeHtml(s.producto.nombre)}</td>
-            <td>${escapeHtml(s.sede.nombre)}</td>
-            <td>${estadoBadge}</td>
-            <td>${escapeHtml(s.cliente ? s.cliente.nombre : '-')}</td>
-            <td>${s.fechaVenta ? new Date(s.fechaVenta).toLocaleDateString() : '-'}</td>
+            <td data-m="meta"><code class="fw-bold text-dark">${escapeHtml(s.serie)}</code></td>
+            <td data-m="title">${escapeHtml(s.producto.nombre)}</td>
+            <td data-m="detail" data-m-label="Sede">${escapeHtml(s.sede.nombre)}</td>
+            <td data-m="status">${estadoBadge}</td>
+            <td data-m="detail" data-m-label="Cliente">${escapeHtml(s.cliente ? s.cliente.nombre : '-')}</td>
+            <td data-m="detail" data-m-label="Fecha de venta">${s.fechaVenta ? new Date(s.fechaVenta).toLocaleDateString() : '-'}</td>
           </tr>
         `;
       }).join('');
@@ -244,7 +244,7 @@ export async function initSeries(container: HTMLElement) {
             <div class="text-secondary small">Este equipo nunca ha ingresado a taller.</div>
           ` : `
             <div class="table-responsive">
-              <table class="table table-vcenter table-sm card-table">
+              <table data-m-cards class="table table-vcenter table-sm card-table">
                 <thead>
                   <tr>
                     <th>Orden #</th>
@@ -256,10 +256,10 @@ export async function initSeries(container: HTMLElement) {
                 <tbody>
                   ${rep.map(r => `
                     <tr>
-                      <td><a href="#/reparaciones?buscar=${r.numeroOrden}" class="fw-semibold">#${r.numeroOrden}</a></td>
-                      <td>${new Date(r.createdAt).toLocaleDateString()}</td>
-                      <td><span class="badge bg-secondary-lt">${r.estado}</span></td>
-                      <td class="text-truncate" style="max-width: 150px;">${escapeHtml(r.diagnostico || 'Sin diagnóstico')}</td>
+                      <td data-m="title"><a href="#/reparaciones?buscar=${r.numeroOrden}" class="fw-semibold">#${r.numeroOrden}</a></td>
+                      <td data-m="meta">${new Date(r.createdAt).toLocaleDateString()}</td>
+                      <td data-m="status"><span class="badge bg-secondary-lt">${r.estado}</span></td>
+                      <td data-m="note" class="text-truncate" style="max-width: 150px;">${escapeHtml(r.diagnostico || 'Sin diagnóstico')}</td>
                     </tr>
                   `).join('')}
                 </tbody>
