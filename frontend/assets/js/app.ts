@@ -6,9 +6,9 @@ import { isPublicSeguimientoLocation } from './modules/seguimiento-reparacion.js
 import { quickActionsForRole } from './utils/quick-actions.js';
 import type { Role } from '../../../shared/contracts';
 import { isModuleRoute, moduleRegistry, seguimientoModule, type ModuleRoute } from './utils/module-registry.js';
-import { requireElement, requireSelector } from './utils/dom.js';
+import { requireElement } from './utils/dom.js';
 import { mountMobileUI } from './utils/mobile-ui.js';
-import { mountMobileNavigation, revealMobileModule } from './utils/mobile-navigation.js';
+import { installActionSheets } from './utils/action-sheet.js';
 import { instalarFormatoNumerico } from './utils/numero-input.js';
 import { detectarModoUnaSede } from './utils/una-sede.js';
 import { startServerEvents } from './utils/server-events.js';
@@ -217,41 +217,50 @@ function buildSidebarMenuHtml(modulos: readonly NavigationLink[], rol?: Role): s
   return parts.join('');
 }
 
-function buildMobileNavigation(modulos: readonly NavigationLink[]): string {
-  const preferred: NavigationLink['hash'][] = ['#/pos', '#/caja', '#/inventario', '#/dashboard'];
-  const selected = preferred.map(hash => modulos.find(module => module.hash === hash))
+/** Accesos fijos de la barra inferior (máximo cuatro). El resto se abre con "Más". */
+const BARRA_MOVIL: Record<Role, NavigationLink['hash'][]> = {
+  superadmin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
+  admin: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
+  gerente_sede: ['#/pos', '#/caja', '#/inventario', '#/reparaciones'],
+  cajero: ['#/pos', '#/caja', '#/reparaciones', '#/clientes'],
+  tecnico: ['#/reparaciones', '#/instalaciones', '#/rma'],
+  contador: ['#/dashboard', '#/caja', '#/ventas', '#/reportes']
+};
+const ETIQUETA_MOVIL: Partial<Record<NavigationLink['hash'], string>> = {
+  '#/pos': 'Vender', '#/inventario': 'Inventario', '#/dashboard': 'Inicio', '#/reparaciones': 'Taller',
+  '#/instalaciones': 'Instalar', '#/rma': 'Garantía', '#/ventas': 'Ventas', '#/clientes': 'Clientes'
+};
+
+function buildMobileNavigation(modulos: readonly NavigationLink[], rol: Role): string {
+  const accesos = BARRA_MOVIL[rol]
+    .map(hash => modulos.find(module => module.hash === hash))
     .filter((module): module is NavigationLink => module !== undefined);
-  for (const module of modulos) {
-    if (!selected.some(item => item.hash === module.hash)) selected.push(module);
-  }
-  const labels: Partial<Record<NavigationLink['hash'], string>> = {
-    '#/pos': 'Vender', '#/inventario': 'Inventario', '#/dashboard': 'Inicio',
-    '#/reparaciones': 'Taller', '#/instalaciones': 'Instalar', '#/rma': 'Garantía', '#/ventas': 'Ventas',
-    '#/clientes': 'Clientes', '#/facturacion': 'Facturas', '#/cotizaciones': 'Cotizar',
-    '#/proveedores': 'Proveedores', '#/config': 'Ajustes'
-  };
-  return `<nav class="erp-mobile-nav d-print-none" aria-label="Navegación principal móvil">
-    <button type="button" class="erp-mobile-nav-arrow" data-nav-direction="-1" aria-label="Módulos anteriores" aria-controls="mobile-nav-rail" disabled><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
-    <div id="mobile-nav-rail" class="erp-mobile-nav-rail" role="group" aria-label="Módulos disponibles; desliza para ver más">
-    ${selected.map(module => `<a href="${module.hash}" data-hash="${module.hash}" class="erp-mobile-nav-item" aria-label="${module.name}" title="${module.name}">
-      <i class="ti ${module.icon}" aria-hidden="true"></i><span>${labels[module.hash] || module.name}</span>
+  const hayMas = modulos.length > accesos.length;
+  const barra = `<nav class="m-nav d-print-none" aria-label="Navegación principal móvil">
+    ${accesos.map(module => `<a href="${module.hash}" data-hash="${module.hash}" class="m-nav__item">
+      <i class="ti ${module.icon}" aria-hidden="true"></i><span>${ETIQUETA_MOVIL[module.hash] || module.name}</span>
     </a>`).join('')}
-    </div>
-    <button type="button" class="erp-mobile-nav-arrow" data-nav-direction="1" aria-label="Módulos siguientes" aria-controls="mobile-nav-rail"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-    <button type="button" id="mobile-more-btn" class="erp-mobile-nav-item" data-bs-toggle="modal" data-bs-target="#mobile-modules-modal" aria-label="Ver todos los módulos">
+    ${hayMas ? `<button type="button" id="mobile-more-btn" class="m-nav__item" data-bs-toggle="modal" data-bs-target="#mobile-modules-modal" aria-haspopup="dialog">
       <i class="ti ti-layout-grid" aria-hidden="true"></i><span>Más</span>
-    </button>
-  </nav>
-  <div class="modal fade" id="mobile-modules-modal" tabindex="-1" aria-labelledby="mobile-modules-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable erp-mobile-modules-dialog"><div class="modal-content">
-      <div class="modal-header"><h2 class="modal-title" id="mobile-modules-title">Tus módulos</h2>
+    </button>` : ''}
+  </nav>`;
+  if (!hayMas) return barra;
+
+  const grupos = SIDEBAR_SECTIONS.map(section => {
+    const items = section.hashes.map(hash => modulos.find(module => module.hash === hash)).filter((module): module is NavigationLink => module !== undefined);
+    return items.length ? `<section class="m-modules__group"><h3>${section.label}</h3><ul>${items.map(module => `
+      <li><a class="nav-link" href="${module.hash}" data-hash="${module.hash}"><i class="ti ${module.icon}" aria-hidden="true"></i><span>${module.name}</span></a></li>`).join('')}</ul></section>` : '';
+  }).join('');
+  return `${barra}
+  <div class="modal fade m-sheet" id="mobile-modules-modal" tabindex="-1" aria-labelledby="mobile-modules-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title" id="mobile-modules-title">Todos los módulos</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar módulos"></button>
       </div>
-      <div class="modal-body">
-        <label class="form-label" for="mobile-module-search">Buscar módulo</label>
-        <input id="mobile-module-search" type="search" class="form-control mb-3" placeholder="Nombre del módulo…" autocomplete="off">
+      <div class="modal-body m-modules">
+        <input id="mobile-module-search" type="search" class="form-control" placeholder="Buscar módulo…" aria-label="Buscar módulo" autocomplete="off">
         <p id="mobile-module-empty" class="text-secondary" role="status" hidden>No hay módulos con ese nombre.</p>
-        <ul class="erp-mobile-module-list">${buildSidebarMenuHtml(modulos)}</ul>
+        ${grupos}
       </div>
     </div></div>
   </div>`;
@@ -323,7 +332,6 @@ function updateTopbarContext(rawHash: string): void {
 let routerRunning = false;
 let routerPending = false;
 let activeMobileCleanup: (() => void) | null = null;
-let mobileNavigationCleanup: (() => void) | null = null;
 const closingDialogs = new Map<HTMLElement, Promise<void>>();
 document.addEventListener('hide.bs.modal', event => {
   if (!(event.target instanceof HTMLElement) || closingDialogs.has(event.target)) return;
@@ -376,7 +384,6 @@ async function renderRoute() {
   // Seguimiento público (QR del cliente) — sin login ni shell del ERP
   // Soporta /r/OR-xxx, /seguimiento/OR-xxx y #/seguimiento/OR-xxx
   if (isPublicSeguimientoLocation(rawHash)) {
-    mobileNavigationCleanup?.(); mobileNavigationCleanup = null;
     if (window.activeModuleCleanup) {
       window.activeModuleCleanup();
       window.activeModuleCleanup = null;
@@ -496,7 +503,6 @@ async function renderRoute() {
 
 // Vista de Login
 async function renderLoginView(container: HTMLElement): Promise<void> {
-  mobileNavigationCleanup?.(); mobileNavigationCleanup = null;
   const colorScheme = localStorage.getItem('theme') || 'light';
   document.body.setAttribute('data-bs-theme', colorScheme);
 
@@ -735,9 +741,6 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     <!-- Sidebar -->
     <aside id="sidebar-container" class="navbar navbar-vertical navbar-expand-lg d-print-none">
       <div class="container-fluid">
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Abrir menú de navegación">
-          <span class="navbar-toggler-icon"></span>
-        </button>
         <h1 class="navbar-brand navbar-brand-autodark">
           <a href="#/dashboard" class="text-reset text-decoration-none">
             ${logoHtml}
@@ -755,7 +758,6 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     <div class="page-wrapper">
       <header class="navbar erp-topbar d-flex d-print-none">
         <div class="container-xl erp-topbar-inner">
-          <a class="erp-mobile-brand" href="${modulos[0]?.hash || '#/pos'}" aria-label="${config.empresa}">${logoHtml}</a>
           <div class="erp-topbar-context" aria-live="polite">
             <span class="erp-topbar-accent" aria-hidden="true"></span>
             <div class="erp-topbar-context-text">
@@ -807,6 +809,10 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
                   </div>
                 </div>
                 <div class="dropdown-divider"></div>
+                <div class="m-theme" role="group" aria-label="Tema de la interfaz">
+                  <button type="button" class="erp-theme-btn" data-theme="light"><i class="ti ti-sun" aria-hidden="true"></i><span>Claro</span></button>
+                  <button type="button" class="erp-theme-btn" data-theme="dark"><i class="ti ti-moon" aria-hidden="true"></i><span>Oscuro</span></button>
+                </div>
                 <a href="#" id="logout-btn" class="dropdown-item text-danger">
                   <i class="ti ti-logout me-2" aria-hidden="true"></i>Cerrar sesión
                 </a>
@@ -819,7 +825,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
       <!-- Main Area -->
       <div id="main-content" class="page-body"></div>
     </div>
-    ${buildMobileNavigation(modulos)}
+    ${buildMobileNavigation(modulos, usuario.rol)}
   `;
 
   // Listener para logout
@@ -833,64 +839,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     const abrira = mas ? !mas.open : false;
     try { localStorage.setItem(MAS_MODULOS_KEY, abrira ? '1' : '0'); } catch { /* sin almacenamiento */ }
   });
-  document.querySelectorAll('#sidebar-menu .nav-link').forEach(link => {
-    if (link.tagName === 'SUMMARY') return; // desplegar "Más módulos" no cierra el menú móvil
-    link.addEventListener('click', () => {
-      if (window.matchMedia('(max-width: 991.98px)').matches) {
-        bootstrap.Collapse.getOrCreateInstance(requireElement('sidebar-menu', HTMLElement), { toggle: false }).hide();
-      }
-    });
-  });
-  const sidebarMenu = requireElement('sidebar-menu', HTMLElement);
-  const sidebarToggle = requireSelector('#sidebar-container .navbar-toggler', HTMLButtonElement);
-  const closeMobileMenu = () => {
-    if (window.matchMedia('(max-width: 991.98px)').matches && sidebarMenu.classList.contains('show')) {
-      bootstrap.Collapse.getOrCreateInstance(sidebarMenu, { toggle: false }).hide();
-    }
-  };
-  container.addEventListener('click', event => {
-    if (event.target instanceof Node && !sidebarMenu.contains(event.target) && !sidebarToggle.contains(event.target)) closeMobileMenu();
-  });
-  container.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && sidebarMenu.classList.contains('show') && window.matchMedia('(max-width: 991.98px)').matches) {
-      closeMobileMenu();
-      sidebarToggle.focus();
-    }
-  });
-  sidebarMenu.addEventListener('shown.bs.collapse', () => sidebarToggle.setAttribute('aria-label', 'Cerrar menú de navegación'));
-  sidebarMenu.addEventListener('hidden.bs.collapse', () => sidebarToggle.setAttribute('aria-label', 'Abrir menú de navegación'));
-  const mobileModules = requireElement('mobile-modules-modal', HTMLElement);
-  const moduleSearch = requireElement('mobile-module-search', HTMLInputElement);
-  const filterModules = () => {
-    const term = moduleSearch.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    let visible = 0;
-    let section: HTMLElement | null = null;
-    let sectionHasItems = false;
-    for (const item of mobileModules.querySelectorAll<HTMLElement>('.erp-mobile-module-list > li')) {
-      if (item.classList.contains('nav-section')) {
-        if (section) section.hidden = !sectionHasItems;
-        section = item; sectionHasItems = false;
-      } else {
-        item.hidden = !item.textContent?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(term);
-        if (!item.hidden) { visible++; sectionHasItems = true; }
-      }
-    }
-    if (section) section.hidden = !sectionHasItems;
-    requireElement('mobile-module-empty', HTMLElement).hidden = visible !== 0;
-  };
-  moduleSearch.addEventListener('input', filterModules);
-  mobileModules.addEventListener('hidden.bs.modal', () => {
-    moduleSearch.value = ''; filterModules();
-    if (window.matchMedia('(max-width: 991.98px)').matches) requireElement('mobile-more-btn', HTMLButtonElement).focus();
-  });
-  mobileModules.addEventListener('click', event => {
-    if (event.target instanceof Element && event.target.closest('a.nav-link')) {
-      bootstrap.Modal.getOrCreateInstance(mobileModules).hide();
-    }
-  });
-  document.querySelectorAll('.erp-mobile-nav a').forEach(link => link.addEventListener('click', closeMobileMenu));
-  mobileNavigationCleanup?.();
-  mobileNavigationCleanup = mountMobileNavigation(requireElement('mobile-nav-rail', HTMLElement));
+  setupMobileModules();
 
   // Dark/Light Theme Switcher nativo de Tabler
   document.querySelectorAll<HTMLButtonElement>('[data-quick-action]').forEach(button => {
@@ -910,6 +859,34 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
   setupThemeToggler();
 }
 
+/** Hoja "Más": búsqueda por nombre y cierre al elegir. Los roles con pocos módulos no la tienen. */
+function setupMobileModules(): void {
+  const sheet = document.getElementById('mobile-modules-modal');
+  if (!sheet) return;
+  const search = requireElement('mobile-module-search', HTMLInputElement);
+  const empty = requireElement('mobile-module-empty', HTMLElement);
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const filter = () => {
+    const term = normalize(search.value);
+    let visible = 0;
+    for (const group of sheet.querySelectorAll<HTMLElement>('.m-modules__group')) {
+      let matches = 0;
+      for (const item of group.querySelectorAll<HTMLElement>('li')) {
+        item.hidden = !normalize(item.textContent || '').includes(term);
+        if (!item.hidden) matches++;
+      }
+      group.hidden = matches === 0;
+      visible += matches;
+    }
+    empty.hidden = visible !== 0;
+  };
+  search.addEventListener('input', filter);
+  sheet.addEventListener('hidden.bs.modal', () => { search.value = ''; filter(); });
+  sheet.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('a.nav-link')) bootstrap.Modal.getOrCreateInstance(sheet).hide();
+  });
+}
+
 function updateActiveMenu(hash: string): void {
   const links = document.querySelectorAll('#sidebar-menu .nav-link, #mobile-modules-modal .nav-link');
   links.forEach(l => {
@@ -925,7 +902,7 @@ function updateActiveMenu(hash: string): void {
   const mas = document.getElementById('sidebar-mas-modulos');
   if (mas instanceof HTMLDetailsElement && mas.querySelector('.nav-item.active')) mas.open = true;
   let directActive = false;
-  document.querySelectorAll('.erp-mobile-nav a[data-hash]').forEach(link => {
+  document.querySelectorAll('.m-nav a[data-hash]').forEach(link => {
     const active = link.getAttribute('data-hash') === hash.split('?')[0];
     directActive ||= active;
     link.classList.toggle('is-active', active);
@@ -933,7 +910,6 @@ function updateActiveMenu(hash: string): void {
     else link.removeAttribute('aria-current');
   });
   document.getElementById('mobile-more-btn')?.classList.toggle('is-active', !directActive);
-  revealMobileModule(document.getElementById('mobile-nav-rail'));
 }
 
 function setupThemeToggler() {
@@ -988,6 +964,7 @@ applyThemeFromCache();
 applyDocumentBranding(getCachedBrand());
 // Campos numéricos con formato colombiano (100.000) en toda la aplicación.
 instalarFormatoNumerico(document.body);
+installActionSheets();
 void detectarModoUnaSede();
 
 (async () => {

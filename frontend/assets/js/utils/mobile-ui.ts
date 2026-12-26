@@ -1,5 +1,6 @@
 import type { ModuleRoute } from './module-registry.js';
-import { captureFormRequestOrigin } from '../api.js';
+import { mountFormGuard } from './form-guard.js';
+import { mountViewport } from './viewport.js';
 
 interface MobilePolicy { title: readonly string[]; metric: readonly string[]; analysis?: boolean; }
 /** Presentación por dominio; no contiene peticiones ni reglas comerciales. */
@@ -62,7 +63,11 @@ function actionMenu(actions: readonly HTMLElement[], owner: HTMLElement, moved: 
   return menu;
 }
 
-/** Una instancia por vista; se destruye antes de desmontar el módulo. */
+/**
+ * Una instancia por vista; se destruye antes de desmontar el módulo.
+ * La conversión automática de tablas, cabeceras y filtros es transitoria: solo atiende a los módulos
+ * que aún no declaran su tarjeta con data-m-cards (ver docs/movil.md).
+ */
 export function mountMobileUI(root: HTMLElement, route: string): () => void {
   const phone = window.matchMedia('(max-width: 767.98px)');
   const compact = window.matchMedia('(max-width: 991.98px)');
@@ -77,14 +82,11 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
   const tabs = new Map<HTMLElement, () => void>();
   const externalModals = new Set<HTMLElement>();
   const owns = (node: Node) => root.contains(node) || [...externalModals].some(modal => modal.isConnected && modal.contains(node));
-  const pendingForms = new Map<HTMLFormElement, { count: number; buttons: Map<HTMLButtonElement | HTMLInputElement, boolean> }>();
-  const pendingReads = new Map<string, number>();
-  const failedReads = new Map<string, string>();
-  let readStatus: HTMLElement | null = null;
   let frame = 0;
   let disposed = false;
-  let viewportBaseline = window.visualViewport?.height || window.innerHeight;
-  let viewportWidth = window.innerWidth;
+
+  const guard = mountFormGuard({ root, route, owns });
+  const disposeViewport = mountViewport();
 
   const listen = (target: EventTarget, type: string, listener: EventListener, capture = false) => target.addEventListener(type, listener, { signal: events.signal, capture });
   const findColumn = (labels: string[], keys: readonly string[], excluded: number[] = []) => {
@@ -97,6 +99,8 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
 
   function prepareTable(table: HTMLTableElement): void {
     if (table.closest('.cot-doc,.factura-print-host,.cotizacion-print-host,.pos-receipt-print-host,.d-print-block')) return;
+    // Estas tablas declaran su tarjeta con data-m y la dibuja mobile.css.
+    if (table.hasAttribute('data-m-cards')) return;
     const head = table.tHead?.rows[table.tHead.rows.length - 1];
     if (!head || head.cells.length < 2) return;
     const labels = Array.from(head.cells, cell => normalize(cell.textContent || ''));
@@ -140,7 +144,7 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
       const moved: MovedNode[] = [];
       let menu: HTMLDetailsElement | null = null;
       if (actionCell && !actionCell.querySelector('input,select,textarea,.dropdown') && !table.closest('.modal')) {
-        const buttons = Array.from(actionCell.querySelectorAll<HTMLElement>('button,a[href]'));
+        const buttons = Array.from(actionCell.querySelectorAll<HTMLElement>('button:not([data-m-more]),a[href]'));
         const primary = buttons.find(button => /\b(ver|detalle|abrir)\b/.test(normalize(button.textContent || button.title || button.getAttribute('aria-label') || '')));
         menu = actionMenu(buttons.filter(button => button !== primary), actionCell, moved);
       }
@@ -302,7 +306,7 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
     }
     const modals = [...(scope.matches('.modal') ? [scope] : []), ...Array.from(scope.querySelectorAll<HTMLElement>('.modal'))];
     for (const modal of modals) {
-      if (modal.classList.contains('erp-mobile-filter-modal')) continue;
+      if (modal.matches('.erp-mobile-filter-modal,.m-sheet')) continue;
       if (modal.querySelector('.modal-lg,.modal-xl') || modal.querySelectorAll('input:not([type="hidden"]),select,textarea').length > 4) modal.classList.add('erp-mobile-long-modal');
     }
   }
@@ -316,8 +320,7 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
     for (const [nav, dispose] of tabs) if (!nav.isConnected) { dispose(); tabs.delete(nav); }
     const scopes = [root, ...externalModals];
     for (const scope of scopes) prepareFields(scope);
-    const main = root.querySelector('#main-content');
-    if (main && readStatus && !main.contains(readStatus) && (pendingReads.size || failedReads.size)) main.prepend(readStatus);
+    guard.restoreStatus();
     if (compact.matches) for (const scope of scopes) for (const table of scope.querySelectorAll<HTMLTableElement>('table')) prepareTable(table);
     if (phone.matches) {
       for (const header of root.querySelectorAll<HTMLElement>('.erp-header__actions')) prepareHeader(header);
@@ -338,17 +341,6 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
     schedule();
   });
 
-  function viewport(): void {
-    if (disposed) return;
-    const view = window.visualViewport;
-    const focused = document.activeElement;
-    const editing = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement || focused instanceof HTMLSelectElement;
-    if (!editing || viewportWidth !== window.innerWidth) { viewportBaseline = window.innerHeight; viewportWidth = window.innerWidth; }
-    const keyboard = compact.matches && editing && Boolean(view && viewportBaseline - view.height > 140 && view.scale < 1.1);
-    document.body.classList.toggle('erp-keyboard-open', keyboard);
-    document.body.style.setProperty('--erp-visible-height', `${view?.height || window.innerHeight}px`);
-    if (keyboard && focused instanceof HTMLElement) focused.scrollIntoView({ block: 'nearest' });
-  }
   const changeSize = () => {
     if (!phone.matches) {
       observer.disconnect(); externalObserver.disconnect();
@@ -357,13 +349,11 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
       for (const cleanup of tabs.values()) cleanup(); tabs.clear();
     }
     if (!compact.matches) { for (const cleanup of rowCleanups) cleanup(); rowCleanups.clear(); }
-    viewport(); cancelAnimationFrame(frame); scan();
+    cancelAnimationFrame(frame); scan();
   };
-  listen(phone, 'change', changeSize); listen(compact, 'change', changeSize); listen(window, 'resize', viewport);
-  if (window.visualViewport) listen(window.visualViewport, 'resize', viewport);
-  listen(document, 'focusin', viewport); listen(document, 'focusout', () => requestAnimationFrame(viewport));
+  listen(phone, 'change', changeSize); listen(compact, 'change', changeSize);
   listen(document, 'shown.bs.modal', event => {
-    if (event.target instanceof HTMLElement && event.target.querySelector('.modal-body') && event.target.scrollHeight > window.innerHeight * .8) event.target.classList.add('erp-mobile-long-modal');
+    if (event.target instanceof HTMLElement && !event.target.matches('.m-sheet') && event.target.querySelector('.modal-body') && event.target.scrollHeight > window.innerHeight * .8) event.target.classList.add('erp-mobile-long-modal');
   });
   listen(document, 'keydown', event => {
     if (event instanceof KeyboardEvent && event.key === 'Escape') for (const menu of root.querySelectorAll<HTMLDetailsElement>('.erp-mobile-action-menu[open]')) { menu.open = false; menu.querySelector('summary')?.focus(); }
@@ -373,80 +363,14 @@ export function mountMobileUI(root: HTMLElement, route: string): () => void {
       if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
     }
   });
-  listen(document, 'invalid', event => {
-    const field = event.target;
-    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
-    if (!owns(field)) return;
-    field.setAttribute('aria-invalid', 'true');
-    let message = field.parentElement?.querySelector<HTMLElement>('.erp-mobile-field-error');
-    if (!message) { message = make('span', 'erp-mobile-field-error'); message.id = `mobile-field-error-${++sequence}`; field.after(message); }
-    message.textContent = field.validationMessage;
-    const describedBy = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean)); describedBy.add(message.id);
-    field.setAttribute('aria-describedby', [...describedBy].join(' '));
-  }, true);
-  listen(document, 'input', event => {
-    const field = event.target;
-    if ((field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) && owns(field) && field.validity.valid) {
-      field.removeAttribute('aria-invalid');
-      const message = field.parentElement?.querySelector('.erp-mobile-field-error');
-      if (message) { field.setAttribute('aria-describedby', (field.getAttribute('aria-describedby') || '').split(' ').filter(id => id !== message.id).join(' ')); message.remove(); }
-    }
-  });
-  listen(document, 'submit', event => {
-    if (event.target instanceof HTMLFormElement && pendingForms.has(event.target)) { event.preventDefault(); event.stopImmediatePropagation(); }
-    else if (event.target instanceof HTMLFormElement) captureFormRequestOrigin(event.target);
-  }, true);
-  listen(document, 'erp:read-state', event => {
-    if (!(event instanceof CustomEvent)) return;
-    const detail: unknown = event.detail;
-    if (!detail || typeof detail !== 'object' || !('endpoint' in detail) || typeof detail.endpoint !== 'string' || !('state' in detail) || !('sourceRoute' in detail) || detail.sourceRoute !== route) return;
-    const count = pendingReads.get(detail.endpoint) || 0;
-    if (detail.state === 'pending') pendingReads.set(detail.endpoint, count + 1);
-    else {
-      if (count <= 1) pendingReads.delete(detail.endpoint); else pendingReads.set(detail.endpoint, count - 1);
-      if (detail.state === 'success') failedReads.delete(detail.endpoint);
-      if (detail.state === 'error') failedReads.set(detail.endpoint, 'message' in detail && typeof detail.message === 'string' ? detail.message : 'No se pudo actualizar la información.');
-    }
-    const main = root.querySelector<HTMLElement>('#main-content');
-    if (!main) return;
-    main.setAttribute('aria-busy', String(pendingReads.size > 0));
-    if (!pendingReads.size && !failedReads.size) { readStatus?.remove(); readStatus = null; return; }
-    if (!readStatus) { readStatus = make('div', 'erp-mobile-load-state'); readStatus.setAttribute('role', 'status'); main.prepend(readStatus); }
-    const message = make('span', '', failedReads.size ? [...failedReads.values()][0] : 'Actualizando información…');
-    readStatus.replaceChildren(message);
-    readStatus.classList.toggle('erp-mobile-load-error', failedReads.size > 0);
-    if (failedReads.size && !pendingReads.size) {
-      const retry = make('button', 'btn btn-outline-primary', 'Reintentar'); retry.type = 'button';
-      retry.addEventListener('click', () => window.dispatchEvent(new Event('erp:retry-read')), { once: true }); readStatus.append(retry);
-    }
-  });
-  listen(document, 'erp:form-request', event => {
-    if (!(event instanceof CustomEvent)) return;
-    const detail: unknown = event.detail;
-    if (!detail || typeof detail !== 'object' || !('form' in detail) || !(detail.form instanceof HTMLFormElement) || !('pending' in detail)) return;
-    const form = detail.form;
-    if (!owns(form)) return;
-    if (detail.pending === true) {
-      let state = pendingForms.get(form);
-      if (!state) { state = { count: 0, buttons: new Map() }; pendingForms.set(form, state); }
-      state.count++;
-      for (const button of Array.from(form.elements)) if ((button instanceof HTMLButtonElement || button instanceof HTMLInputElement) && button.type === 'submit') { if (!state.buttons.has(button)) state.buttons.set(button, button.disabled); button.disabled = true; }
-      form.setAttribute('aria-busy', 'true');
-    } else {
-      const state = pendingForms.get(form);
-      if (state && --state.count <= 0) { for (const [button, disabled] of state.buttons) button.disabled = disabled; form.removeAttribute('aria-busy'); pendingForms.delete(form); }
-    }
-  });
-  scan(); viewport();
+  scan();
   return () => {
     disposed = true; observer.disconnect(); externalObserver.disconnect(); cancelAnimationFrame(frame); events.abort();
     for (const cleanup of filters.values()) cleanup();
     for (const cleanup of tabs.values()) cleanup();
     for (const cleanup of rowCleanups) cleanup();
     for (const cleanup of headerCleanups) cleanup();
-    for (const [form, state] of pendingForms) { for (const [button, disabled] of state.buttons) button.disabled = disabled; form.removeAttribute('aria-busy'); }
+    guard.destroy(); disposeViewport();
     for (const modal of externalModals) { bootstrap.Modal.getInstance(modal)?.dispose(); modal.remove(); }
-    document.body.classList.remove('erp-keyboard-open'); document.body.style.removeProperty('--erp-visible-height');
-    readStatus?.remove(); root.querySelector('#main-content')?.removeAttribute('aria-busy');
   };
 }

@@ -152,7 +152,7 @@ export async function initInventario(container: HTMLElement) {
 
       <div class="card erp-table-panel inv-ledger">
         <div class="table-responsive">
-          <table class="table table-vcenter card-table table-hover mb-0">
+          <table data-m-cards class="table table-vcenter card-table table-hover mb-0">
             <thead>
               <tr>
                 <th>SKU / código</th>
@@ -1979,7 +1979,7 @@ export async function initInventario(container: HTMLElement) {
 
       const imgHtml = prod.imagenUrl 
         ? `<img src="${escapeHtml(prod.imagenUrl)}" class="inv-thumb" loading="lazy" decoding="async" alt="" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'24\\' height=\\'24\\' fill=\\'none\\' stroke=\\'%23ccc\\' stroke-width=\\'2\\'><rect width=\\'20\\' height=\\'20\\' x=\\'2\\' y=\\'2\\' rx=\\'2\\'/><circle cx=\\'9\\' cy=\\'9\\' r=\\'2\\'/><path d=\\'m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\\'/></svg>';">` 
-        : `<span class="inv-thumb inv-thumb--letter">${prod.nombre.charAt(0).toUpperCase()}</span>`;
+        : `<span class="inv-thumb inv-thumb--letter" aria-hidden="true">${prod.nombre.charAt(0).toUpperCase()}</span>`;
 
       const codigoInterno = isInternalBarcode(prod.codigoBarras)
         ? '<span class="inv-sku__tag">Interno</span>'
@@ -1989,31 +1989,31 @@ export async function initInventario(container: HTMLElement) {
 
       return `
         <tr class="${rowInteractive ? 'inv-row is-clickable' : ''}" ${rowInteractive ? `data-id="${item.productoId}" tabindex="0" role="button" aria-label="Editar ${escapeHtml(prod.nombre)}"` : ''}>
-          <td>
+          <td data-m="meta">
             <div class="inv-sku">
               <code class="inv-sku__code">${escapeHtml(prod.codigoBarras)}</code>
               ${codigoInterno}
             </div>
           </td>
-          <td>
+          <td data-m="title">
             <div class="inv-product">
               ${imgHtml}
               <span class="inv-product__name" title="${escapeHtml(prod.nombre)}">${escapeHtml(prod.nombre)}${prod.esCombo ? ' <span class="inv-status inv-status--combo">Combo</span>' : ''}</span>
             </div>
             ${filtroCompletar ? `<div class="inv-problemas">${(problemas.get(item.productoId) || []).map((p) => `<span class="inv-status inv-status--low">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
           </td>
-          ${(() => { const catNombre = prod.categoria?.nombre || catNombres.get(String(prod.categoriaId)) || ''; return `<td class="inv-cat" title="${escapeHtml(catNombre)}">${escapeHtml(catNombre ? nombreCortoCategoria(catNombre, categoriasCache) : '—')}</td>`; })()}
-          <td class="text-end inv-money">${formatter.format(Number(prod.precioCosto))}</td>
-          <td class="text-end inv-money inv-money--sale">${formatter.format(Number(prod.precioVenta))}</td>
-          <td class="text-end"><span class="inv-qty ${statusClass}">${formatStockUnidad(stockQty, prod.unidadMedida)}</span></td>
-          <td class="text-center">${statusBadge}</td>
-          <td class="text-center">${prod.esCombo
+          ${(() => { const catNombre = prod.categoria?.nombre || catNombres.get(String(prod.categoriaId)) || ''; return `<td data-m="hide" class="inv-cat" title="${escapeHtml(catNombre)}">${escapeHtml(catNombre ? nombreCortoCategoria(catNombre, categoriasCache) : '—')}</td>`; })()}
+          <td data-m="hide" class="text-end inv-money">${formatter.format(Number(prod.precioCosto))}</td>
+          <td data-m="value" class="text-end inv-money inv-money--sale">${formatter.format(Number(prod.precioVenta))}</td>
+          <td data-m="status" class="text-end"><span class="inv-qty ${statusClass}">${formatStockUnidad(stockQty, prod.unidadMedida)}</span></td>
+          <td data-m="${stockQty <= stockMin ? 'flag' : 'hide'}" class="text-center">${statusBadge}</td>
+          <td data-m="hide" class="text-center">${prod.esCombo
             ? '<span class="inv-status inv-status--combo">Combo</span>'
             : prod.tieneNumeroSerie
               ? '<span class="inv-status inv-status--imei">IMEI</span>'
               : '<span class="text-secondary">—</span>'}</td>
           ${isAdminOrGerente ? `
-            <td class="erp-td-actions">
+            <td data-m="actions" class="erp-td-actions">
               ${erpActions(`
                 ${erpAction('label', { className: 'btn-etiqueta', attrs: { 'data-id': item.productoId } })}
                 ${erpAction('edit', { className: 'btn-editar', attrs: { 'data-id': item.productoId } })}

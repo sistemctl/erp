@@ -41,7 +41,7 @@ Todas las comprobaciones de interfaz usaron registros de una base temporal propi
 - [Comprobación dirigida final](mobile-ui-focused.json).
 - [Clientes móvil](chromium-clientes-390-light.png), [inventario móvil](chromium-inventario-390-light.png) y [taller móvil](chromium-reparaciones-390-light.png).
 - [Formulario de producto](chromium-form-inventario-320.png) y [carrito del POS](chromium-pos-carrito-320.png).
-- [Patrones y funcionamiento](../../docs/interfaz-movil.md).
+- Patrones y funcionamiento: sustituidos en diciembre de 2026 por [la interfaz móvil actual](../../docs/movil.md).
 
 Desde la raíz del proyecto:
 

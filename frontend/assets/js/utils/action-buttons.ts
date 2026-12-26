@@ -44,5 +44,5 @@ export function erpAction(variant: string, options: ActionOptions = {}): string 
 
 /** Contenedor vertical/horizontal para acciones en tablas */
 export function erpActions(buttonsHtml: string): string {
-  return `<div class="erp-actions">${buttonsHtml}</div>`;
+  return `<div class="erp-actions">${buttonsHtml}</div><button type="button" class="m-more" data-m-more aria-haspopup="dialog" aria-label="Más acciones"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>`;
 }
