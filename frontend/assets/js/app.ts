@@ -323,8 +323,9 @@ function updateTopbarContext(rawHash: string): void {
   const kickerEl = document.getElementById('topbar-module-kicker');
   if (!titleEl) return;
   const hash = (rawHash || '#/dashboard').split('?')[0] || '#/dashboard';
-  const label = getModuleLabel(rawHash, usuario.rol);
+  const label = hash === '#/dashboard' && window.matchMedia('(max-width: 991.98px)').matches ? 'Inicio' : getModuleLabel(rawHash, usuario.rol);
   titleEl.textContent = label;
+  document.getElementById('m-home')?.toggleAttribute('hidden', hash === '#/dashboard');
   if (kickerEl) {
     kickerEl.textContent = hash === '#/dashboard' ? 'Panel principal' : 'Módulo activo';
   }
@@ -760,6 +761,7 @@ async function renderBaseShell(container: HTMLElement): Promise<void> {
     <div class="page-wrapper">
       <header class="navbar erp-topbar d-flex d-print-none">
         <div class="container-xl erp-topbar-inner">
+          ${canAccessModule(usuario.rol, '#/dashboard') ? '<a class="m-home" id="m-home" href="#/dashboard" aria-label="Ir al inicio"><i class="ti ti-home" aria-hidden="true"></i></a>' : ''}
           <div class="erp-topbar-context" aria-live="polite">
             <span class="erp-topbar-accent" aria-hidden="true"></span>
             <div class="erp-topbar-context-text">

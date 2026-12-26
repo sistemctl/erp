@@ -28,6 +28,13 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móv
 - Filtros: `.erp-filter-card` o `data-m-filter` como contenedor, un botón `data-m-filters` y `data-m-keep` en lo que siempre se ve (la búsqueda). Ver `utils/filter-panel.ts`.
 - `focusOnDesktop()` evita abrir el teclado sin que la persona lo pida.
 
+## Panel (Inicio)
+
+- `modules/dashboard-movil.ts` dibuja el panel en teléfono y tableta; `dashboard.ts` pide los datos y conserva el diseño de escritorio. Los filtros del escritorio siguen siendo la fuente del período y la sede.
+- «Hoy» y «7 días» se comparan con el tramo anterior a partir de `/dashboard/graficas/ventas`; no hay cálculos nuevos en el servidor.
+- Colores de la gráfica: ventas `#2563eb` (oscuro `#3b82f6`) y gastos `#ea580c`, validados para daltonismo y contraste.
+- El icono de casa de la cabecera abre el panel a los roles que pueden verlo.
+
 ## Cámara
 
 - `cameraButton('id-del-campo', { then, continuous })` agrega el botón junto a un campo; solo se ve en teléfono y tableta. `then`: `enter`, `append` o el id del botón que consulta. Para otros casos, `openCameraScanner()` (así lo usa Venta).
@@ -52,6 +59,7 @@ Con un PostgreSQL de pruebas y el backend compilado, `node audits/2026-12-26/lab
 
 - `verify.base-movil.cjs chromium|webkit`: todos los módulos, anchos y roles. Falla si una tabla o celda queda sin declarar.
 - `flujos.cjs <carpeta> chromium|webkit`: recorridos en teléfono, sin guardar nada.
+- `verify.panel.cjs chromium|webkit`: panel con datos simulados.
 - `verify.camara.cjs chromium|webkit`: escáner con cámara simulada.
 - `shots.cjs` y `compare.cjs`: capturas y diferencia de píxeles contra otra versión (`SHOT_FRONT`).
 

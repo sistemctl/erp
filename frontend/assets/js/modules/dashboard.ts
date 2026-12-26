@@ -9,6 +9,7 @@ import { apiFetch } from '../api.js';
 import { requireUsuario } from '../auth.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { escapeHtml, safeHref } from '../utils/html.js';
+import { enMovil, montarPanelMovil, panelMovilHtml } from './dashboard-movil.js';
 
 // Gráfica viva del módulo: se destruye al salir para no dejar instancias y listeners huérfanos.
 let chartVentasInstance: InstanceType<typeof Chart> | null = null;
@@ -116,6 +117,7 @@ export async function initDashboard(container: HTMLElement) {
           : 'Resultado del período y lo que pide atención',
         actionsHtml: dashFiltersHtml
       })}
+      ${panelMovilHtml({ sedes, sede: initialSede, periodo: initialPeriodo, isAdmin, sedeNombre: usuario.sedeNombre || '' })}
 
       <div class="dash-stage d-print-none">
         <section class="dash-pulse dash-pulse--ticket" id="dash-pulse" aria-label="Resultado del período y efectivo en caja">
@@ -451,14 +453,17 @@ export async function initDashboard(container: HTMLElement) {
   }
 
   function showDashboardError(message: string) {
-    const pulse = requireElement('dash-pulse', HTMLElement);
-    if (pulse && !requireElement('dash-load-error', HTMLDivElement)) {
+    panel.error(message);
+    const pulse = document.getElementById('dash-pulse');
+    if (pulse && !document.getElementById('dash-load-error')) {
       pulse.insertAdjacentHTML('afterend', `
         <div id="dash-load-error" class="alert alert-danger d-print-none mb-3" role="alert">
           <div class="fw-semibold">No se pudieron cargar los datos del dashboard</div>
-          <div class="small">${message}</div>
+          <div class="small">${escapeHtml(message)}</div>
+          <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="dash-load-retry">Reintentar</button>
         </div>
       `);
+      document.getElementById('dash-load-retry')?.addEventListener('click', () => { void loadDashboardData(); });
     }
   }
 
@@ -469,9 +474,38 @@ export async function initDashboard(container: HTMLElement) {
   });
   let dashWindowModal: InstanceType<typeof bootstrap.Modal> | null = null;
   let lastKpis: KpisDashboard | null = null;
+  let cargaActual = 0;
+  const panel = montarPanelMovil(initialPeriodo, {
+    cambiar(periodo, sede) {
+      requireElement('filter-periodo', HTMLSelectElement).value = periodo;
+      if (isAdmin) requireElement('filter-sede', HTMLSelectElement).value = sede;
+      onFilterChange();
+    },
+    reintentar() { void loadDashboardData(); }
+  });
+
+  /** En el teléfono, «Hoy» se acompaña de la semana y «7 días» se compara con los 7 anteriores. */
+  async function graficaDelPanel(periodo: string, sedeId: string, base: GraficaFila[], bucket: string) {
+    const amplio = ({ hoy: 'semana', semana: 'mes' } as Record<string, string>)[periodo];
+    if (!amplio) return { grafica: base, bucket, anterior: null };
+    try {
+      const res = await apiRequired<GraficaDashboard>(`/dashboard/graficas/ventas?${buildDashboardQuery(amplio, sedeId)}`);
+      const data = Array.isArray(res) ? res : (res.data || []);
+      const previas = periodo === 'hoy' ? data.slice(-2, -1) : data.slice(-14, -7);
+      const valor = previas.reduce((suma, f) => suma + (f.ventas ?? f.total ?? 0) - (f.gastoTotal ?? f.egresos ?? 0), 0);
+      return { grafica: data.slice(-7), bucket: 'day', anterior: { etiqueta: periodo === 'hoy' ? 'Ayer' : '7 días anteriores', valor } };
+    } catch {
+      return { grafica: base, bucket, anterior: null };
+    }
+  }
+
   // Cargar datos del Dashboard
   const loadDashboardData = async () => {
+    const carga = ++cargaActual;
+    // Al salir de la pantalla o pedir otro período, la respuesta anterior ya no se dibuja.
+    const vigente = () => carga === cargaActual && document.getElementById('dash-pulse') !== null;
     document.getElementById('dash-load-error')?.remove();
+    panel.cargando();
 
     const sedeId = getDashboardSedeId();
     const periodo = requireElement('filter-periodo', HTMLSelectElement).value;
@@ -490,6 +524,7 @@ export async function initDashboard(container: HTMLElement) {
         apiRequired<GastoDashboard>(`/dashboard/gastos-por-categoria?${query}`),
         apiRequired<ActividadDashboard>(`/dashboard/actividad?${query}`)
       ]);
+      if (!vigente()) return;
 
       renderKPIs(kpis);
       renderBalance(kpis, periodo);
@@ -499,8 +534,16 @@ export async function initDashboard(container: HTMLElement) {
       const graficaData = Array.isArray(graficaRes) ? graficaRes : (graficaRes.data || []);
       requireElement('chart-ventas-title', HTMLElement).textContent =
         `Ingresos vs Gasto total (${PERIODO_LABELS[periodo] || periodo})`;
-      renderChart(graficaData, Array.isArray(graficaRes) ? 'day' : graficaRes.bucket);
+      const bucket = Array.isArray(graficaRes) ? 'day' : graficaRes.bucket;
+      renderChart(graficaData, bucket);
+      if (enMovil.matches) {
+        const extra = await graficaDelPanel(periodo, sedeId, graficaData, bucket);
+        if (!vigente()) return;
+        panel.datos({ kpis, gastos: gastosData, actividad, periodo, ...extra });
+        bindDashWindows();
+      }
     } catch (e) {
+      if (!vigente()) return;
       console.error('Error al cargar datos del dashboard:', e);
       showDashboardError(errorMessage(e) || 'Error de conexión con el servidor.');
     }
@@ -518,6 +561,11 @@ export async function initDashboard(container: HTMLElement) {
     requireElement('filter-sede', HTMLSelectElement).addEventListener('change', onFilterChange);
   }
   requireElement('filter-periodo', HTMLSelectElement).addEventListener('change', onFilterChange);
+  const alCambiarAncho = () => {
+    if (!document.getElementById('m-dash')) enMovil.removeEventListener('change', alCambiarAncho);
+    else void loadDashboardData();
+  };
+  enMovil.addEventListener('change', alCambiarAncho);
 
   // Primera carga (respeta filtros guardados)
   const scrollTarget = hashParamsInit.get('scroll');
@@ -527,7 +575,9 @@ export async function initDashboard(container: HTMLElement) {
   persistDashboardFilters(initialPeriodo, initialSede);
   await loadDashboardData();
 
-  if (scrollTarget && !isPageReload) {
+  if (scrollTarget && !isPageReload && enMovil.matches) {
+    panel.irA(scrollTarget === 'chart' ? 'grafica' : 'analisis');
+  } else if (scrollTarget && !isPageReload) {
     if (scrollTarget === 'chart') {
       document.getElementById('dashboard-chart')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (scrollTarget === 'gasto') {
@@ -565,6 +615,7 @@ export async function initDashboard(container: HTMLElement) {
     if (modalEl.parentElement !== document.body) {
       document.body.appendChild(modalEl);
     }
+    modalEl.classList.toggle('m-sheet', enMovil.matches);
     if (!dashWindowModal) dashWindowModal = new bootstrap.Modal(modalEl);
 
     const periodo = document.querySelector<HTMLSelectElement>('#filter-periodo')?.value || 'hoy';
@@ -638,6 +689,7 @@ export async function initDashboard(container: HTMLElement) {
         cta.onclick = (e) => {
           e.preventDefault();
           dashWindowModal?.hide();
+          if (enMovil.matches) { panel.irA(data.scrollTarget === 'dashboard-chart' ? 'grafica' : 'analisis'); return; }
           const el = document.getElementById(data.scrollTarget || '');
           if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -650,6 +702,7 @@ export async function initDashboard(container: HTMLElement) {
         cta.onclick = (e) => {
           e.preventDefault();
           dashWindowModal?.hide();
+          if (enMovil.matches) { panel.irA('analisis'); return; }
           document.querySelector('.dash-analisis')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
       } else {
