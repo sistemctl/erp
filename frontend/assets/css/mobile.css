@@ -626,7 +626,7 @@
 @media (prefers-reduced-motion: reduce) { .m-dash__grid, .m-dash__fold .ti { transition: none !important; } }
 
 /* ---------- 8. Colores legibles ----------
-   Las clases de color fijo de Tabler no se adaptan al tema; aquí se ajustan solo en teléfono y tableta. */
+   Las clases de color fijo de Tabler no se adaptan al tema; aquí se ajusta el tema claro en teléfono y tableta. El oscuro, para todos los tamaños, está al final de custom.css. */
 @media screen and (max-width: 991.98px) {
   :is(#app, .modal) .badge.bg-yellow.text-white { color: #2b1d00 !important; }
   [data-bs-theme="light"] :is(#app, .modal) .text-success { color: #18794e !important; }
@@ -634,10 +634,4 @@
   [data-bs-theme="light"] #app .table thead th { color: #526077 !important; }
   [data-bs-theme="light"] :is(#app, .modal) .badge.bg-orange-lt { color: #b04300 !important; }
   :is(#app, .modal) .btn-success:not(:disabled) { background-color: #18794e; border-color: #18794e; color: #fff; }
-  [data-bs-theme="dark"] :is(#app, .modal) .text-dark:not(.badge, [class*="bg-"]) { color: var(--ink) !important; }
-  [data-bs-theme="dark"] :is(#app, .modal) :is(.text-blue, .text-primary):not(.badge) { color: #7db0ff !important; }
-  [data-bs-theme="dark"] :is(#app, .modal) .badge:is(.bg-blue-lt, .bg-primary-lt) { color: #9cc3ff !important; }
-  [data-bs-theme="dark"] :is(#app, .modal) .badge.bg-secondary-lt { color: #c3cddb !important; }
-  [data-bs-theme="dark"] #app .rentab-ledger__hint { color: #b4c0d0 !important; }
-  [data-bs-theme="dark"] #app .bg-light { background-color: color-mix(in srgb, var(--ink) 8%, var(--surface)) !important; }
 }

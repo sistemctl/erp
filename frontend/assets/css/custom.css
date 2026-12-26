@@ -10340,7 +10340,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-bottom: 1px solid var(--rep-ticket-line);
   background:
     linear-gradient(90deg, var(--rep-ticket-accent) 0 4px, transparent 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--rep-ticket-mist) 85%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--rep-ticket-mist) 85%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #modal-orden-reparacion .rep-orden-modal__heading {
@@ -10383,7 +10383,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 1.15rem 1.35rem 1.35rem;
   background:
     radial-gradient(ellipse 80% 50% at 0% 0%, color-mix(in srgb, var(--accent-color) 5%, transparent), transparent 55%),
-    #fff;
+    var(--papel, #fff);
 }
 
 #modal-orden-reparacion .rep-orden-layout {
@@ -10430,7 +10430,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   color: var(--rep-ticket-accent);
-  background: color-mix(in srgb, var(--rep-ticket-accent) 10%, #fff);
+  background: color-mix(in srgb, var(--rep-ticket-accent) 10%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--rep-ticket-accent) 22%, transparent);
   line-height: 1;
 }
@@ -10481,7 +10481,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.75rem;
   padding: 0.9rem 0.95rem 1rem;
   border-radius: 12px;
-  background: linear-gradient(180deg, var(--rep-ticket-mist) 0%, color-mix(in srgb, var(--rep-ticket-mist) 55%, #fff) 100%);
+  background: linear-gradient(180deg, var(--rep-ticket-mist) 0%, color-mix(in srgb, var(--rep-ticket-mist) 55%, var(--papel, #fff)) 100%);
   border: 1px solid color-mix(in srgb, var(--rep-ticket-line) 85%, transparent);
 }
 
@@ -10516,7 +10516,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.45rem 0.65rem;
   border-radius: 10px;
   border: 1px solid var(--rep-ticket-line);
-  background: #fff;
+  background: var(--papel, #fff);
   color: var(--rep-ticket-muted);
   font-size: 0.8125rem;
   font-weight: 650;
@@ -10536,7 +10536,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 
 #modal-orden-reparacion .rep-orden-mode .btn-check:checked + .rep-orden-mode__btn {
   border-color: color-mix(in srgb, var(--rep-ticket-accent) 55%, transparent);
-  background: color-mix(in srgb, var(--rep-ticket-accent) 9%, #fff);
+  background: color-mix(in srgb, var(--rep-ticket-accent) 9%, var(--papel, #fff));
   color: var(--rep-ticket-accent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rep-ticket-accent) 18%, transparent);
 }
@@ -10551,7 +10551,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.95rem 1rem 1.05rem;
   border-radius: 12px;
   border: 1px solid var(--rep-ticket-line);
-  background: color-mix(in srgb, var(--rep-ticket-mist) 40%, #fff);
+  background: color-mix(in srgb, var(--rep-ticket-mist) 40%, var(--papel, #fff));
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -10564,7 +10564,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.65rem;
   padding: 0.85rem 1.35rem;
   border-top: 1px solid var(--rep-ticket-line);
-  background: color-mix(in srgb, var(--rep-ticket-mist) 55%, #fff);
+  background: color-mix(in srgb, var(--rep-ticket-mist) 55%, var(--papel, #fff));
 }
 
 /* Short laptop viewports: keep ticket look, free vertical space for fields */
@@ -10707,7 +10707,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-bottom: 1px solid var(--cli-line);
   background:
     linear-gradient(90deg, var(--cli-accent) 0 4px, transparent 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--cli-mist) 85%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--cli-mist) 85%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #modal-form-cliente .cli-modal__heading {
@@ -10746,7 +10746,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 1.15rem 1.35rem 1.35rem;
   background:
     radial-gradient(ellipse 80% 50% at 0% 0%, color-mix(in srgb, var(--accent-color) 5%, transparent), transparent 55%),
-    #fff;
+    var(--papel, #fff);
 }
 
 #modal-form-cliente .cli-field {
@@ -10790,7 +10790,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.5rem;
   padding: 0.85rem 1.35rem;
   border-top: 1px solid var(--cli-line);
-  background: color-mix(in srgb, var(--cli-mist) 30%, #fff);
+  background: color-mix(in srgb, var(--cli-mist) 30%, var(--papel, #fff));
 }
 
 #modal-form-cliente .cli-modal__footer .btn-primary {
@@ -10883,7 +10883,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-bottom: 1px solid var(--inst-line);
   background:
     linear-gradient(90deg, var(--inst-accent) 0 4px, transparent 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 85%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 85%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #modal-nueva-instalacion .inst-modal__heading {
@@ -10922,7 +10922,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 1.15rem 1.35rem 1.35rem;
   background:
     radial-gradient(ellipse 80% 50% at 0% 0%, color-mix(in srgb, var(--accent-color) 5%, transparent), transparent 55%),
-    #fff;
+    var(--papel, #fff);
 }
 
 #modal-nueva-instalacion .inst-section {
@@ -10958,7 +10958,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   color: var(--inst-accent);
-  background: color-mix(in srgb, var(--inst-accent) 10%, #fff);
+  background: color-mix(in srgb, var(--inst-accent) 10%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--inst-accent) 22%, transparent);
   line-height: 1;
 }
@@ -11028,7 +11028,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.5rem;
   padding: 0.85rem 1.35rem;
   border-top: 1px solid var(--inst-line);
-  background: color-mix(in srgb, var(--inst-mist) 30%, #fff);
+  background: color-mix(in srgb, var(--inst-mist) 30%, var(--papel, #fff));
 }
 
 #modal-nueva-instalacion .inst-modal__footer .btn-primary {
@@ -11088,7 +11088,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   overflow: hidden;
   border: 1px solid var(--inst-line);
   box-shadow: var(--shadow-lg);
-  background: #fff;
+  background: var(--papel, #fff);
 }
 
 #modal-detalle-instalacion .inst-detalle__header {
@@ -11100,7 +11100,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-bottom: 1px solid var(--inst-line);
   background:
     linear-gradient(90deg, var(--inst-accent) 0 4px, transparent 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 85%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 85%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #modal-detalle-instalacion .inst-detalle__heading {
@@ -11168,7 +11168,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 1.1rem 1.35rem 1.25rem;
   background:
     radial-gradient(ellipse 70% 40% at 0% 0%, color-mix(in srgb, var(--accent-color, #206bc4) 5%, transparent), transparent 55%),
-    #fff;
+    var(--papel, #fff);
 }
 
 #modal-detalle-instalacion .inst-detalle__meta {
@@ -11179,7 +11179,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--inst-line);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--inst-mist) 55%, #fff);
+  background: color-mix(in srgb, var(--inst-mist) 55%, var(--papel, #fff));
 }
 
 #modal-detalle-instalacion .inst-detalle__meta-label {
@@ -11207,7 +11207,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 1rem 1.05rem 1.05rem;
   border: 1px solid var(--inst-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--papel, #fff);
 }
 
 #modal-detalle-instalacion .inst-detalle__panel--mats {
@@ -11250,7 +11250,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   color: var(--inst-muted);
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--inst-mist) 80%, #fff);
+  background: color-mix(in srgb, var(--inst-mist) 80%, var(--papel, #fff));
   border: 1px solid var(--inst-line);
   white-space: nowrap;
 }
@@ -11309,7 +11309,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.75rem 0.95rem;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--inst-accent) 18%, var(--inst-line));
-  background: color-mix(in srgb, var(--inst-accent) 6%, #fff);
+  background: color-mix(in srgb, var(--inst-accent) 6%, var(--papel, #fff));
   font-size: 0.875rem;
   color: var(--inst-ink);
 }
@@ -11326,7 +11326,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--inst-muted);
-  background: color-mix(in srgb, var(--inst-mist) 70%, #fff);
+  background: color-mix(in srgb, var(--inst-mist) 70%, var(--papel, #fff));
   border-bottom-color: var(--inst-line);
   white-space: nowrap;
 }
@@ -11524,7 +11524,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border: 1px solid color-mix(in srgb, var(--inst-accent) 16%, var(--inst-line));
   border-radius: 12px;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 70%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 70%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
@@ -11604,7 +11604,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.85rem 1.35rem;
   border-top: 1px solid var(--inst-line);
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 40%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--inst-mist) 40%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #modal-detalle-instalacion .inst-detalle__settlement {
@@ -11766,7 +11766,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   margin: 0;
   border: 1px solid var(--oc-line);
   border-radius: var(--radius-xl, 12px);
-  background: #fff;
+  background: var(--papel, #fff);
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
   overflow: hidden;
 }
@@ -11785,7 +11785,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-bottom: 1px solid var(--oc-line);
   background:
     linear-gradient(90deg, var(--oc-accent) 0 4px, transparent 4px),
-    linear-gradient(180deg, color-mix(in srgb, var(--oc-mist) 85%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--oc-mist) 85%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 #tab-nueva-oc .oc-form__eyebrow {
@@ -11845,7 +11845,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   color: var(--oc-accent);
-  background: color-mix(in srgb, var(--oc-accent) 10%, #fff);
+  background: color-mix(in srgb, var(--oc-accent) 10%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--oc-accent) 22%, transparent);
   line-height: 1;
 }
@@ -11904,7 +11904,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.45rem;
   padding: 0.6rem 0.65rem;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--oc-mist) 55%, #fff);
+  background: color-mix(in srgb, var(--oc-mist) 55%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--oc-line) 80%, transparent);
   margin-bottom: 0.65rem;
 }
@@ -11946,7 +11946,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 #tab-nueva-oc .oc-product-picker__control .form-control {
   border-radius: 0;
   cursor: pointer;
-  background: #fff;
+  background: var(--papel, #fff);
 }
 
 #tab-nueva-oc .oc-product-picker__control .btn {
@@ -11993,7 +11993,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   background:
     linear-gradient(90deg, var(--ocm-accent-strong) 0 4px, transparent 4px),
     radial-gradient(ellipse 70% 120% at 12% -40%, color-mix(in srgb, var(--ocm-accent) 14%, transparent), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 88%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 88%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 .oc-product-modal .modal-title {
@@ -12020,7 +12020,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   overflow: hidden;
   background:
     radial-gradient(ellipse 60% 45% at 50% -10%, color-mix(in srgb, var(--ocm-accent) 9%, transparent), transparent 65%),
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-paper) 70%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-paper) 70%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 .oc-product-modal__rail-label,
@@ -12041,7 +12041,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-right: 1px solid color-mix(in srgb, var(--ocm-accent) 10%, var(--ocm-line));
   background:
     radial-gradient(ellipse 90% 50% at 0% 0%, color-mix(in srgb, var(--ocm-accent) 10%, transparent), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 95%, #fff), var(--ocm-rail));
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 95%, var(--papel, #fff)), var(--ocm-rail));
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -12080,12 +12080,12 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 }
 
 .oc-product-modal__cat:hover {
-  background: color-mix(in srgb, var(--ocm-accent) 8%, #fff);
+  background: color-mix(in srgb, var(--ocm-accent) 8%, var(--papel, #fff));
   color: var(--ocm-accent-strong);
 }
 
 .oc-product-modal__cat.is-active {
-  background: #fff;
+  background: var(--papel, #fff);
   color: var(--ocm-accent-strong);
   box-shadow:
     inset 3px 0 0 var(--ocm-accent-strong),
@@ -12100,12 +12100,12 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--papel, #fff);
 }
 
 .oc-product-modal__search .input-group-text {
   border-radius: 9px 0 0 9px;
-  background: color-mix(in srgb, var(--ocm-mist) 70%, #fff);
+  background: color-mix(in srgb, var(--ocm-mist) 70%, var(--papel, #fff));
   color: var(--ocm-accent-strong);
   border-color: var(--ocm-line);
 }
@@ -12130,7 +12130,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-radius: 11px;
   padding: 0.15rem;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 35%, #fff) 0%, #fff 48px);
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 35%, var(--papel, #fff)) 0%, var(--papel, #fff) 48px);
   scrollbar-width: thin;
 }
 
@@ -12143,7 +12143,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   background:
     linear-gradient(90deg, var(--ocm-accent-strong) 0 3px, transparent 3px),
     radial-gradient(ellipse 80% 40% at 100% 0%, color-mix(in srgb, var(--ocm-accent) 12%, transparent), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 92%, #fff), var(--ocm-rail));
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 92%, var(--papel, #fff)), var(--ocm-rail));
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -12169,7 +12169,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ocm-accent-strong);
-  background: color-mix(in srgb, var(--ocm-accent) 10%, #fff);
+  background: color-mix(in srgb, var(--ocm-accent) 10%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--ocm-accent) 22%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -12192,7 +12192,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-radius: 10px;
   background:
     radial-gradient(ellipse 80% 60% at 0% 0%, color-mix(in srgb, var(--ocm-accent) 10%, transparent), transparent 60%),
-    color-mix(in srgb, var(--ocm-accent) 6%, #fff);
+    color-mix(in srgb, var(--ocm-accent) 6%, var(--papel, #fff));
   animation: oc-compose-in 160ms ease-out;
 }
 
@@ -12283,7 +12283,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 .oc-product-modal__compose-fields .input-group-text {
   border-radius: 8px 0 0 8px;
   padding: 0.32rem 0.38rem;
-  background: color-mix(in srgb, var(--ocm-mist) 65%, #fff);
+  background: color-mix(in srgb, var(--ocm-mist) 65%, var(--papel, #fff));
   color: var(--ocm-accent-strong);
 }
 
@@ -12338,7 +12338,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   border-radius: 10px;
   background:
     radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in srgb, var(--ocm-accent) 8%, transparent), transparent 65%),
-    #fff;
+    var(--papel, #fff);
 }
 
 .oc-product-modal__added-empty-title {
@@ -12357,7 +12357,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.5rem 0.55rem;
   border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--ocm-accent) 14%, var(--ocm-line));
-  background: #fff;
+  background: var(--papel, #fff);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ocm-accent) 6%, transparent);
   animation: oc-compose-in 160ms ease-out;
 }
@@ -12404,7 +12404,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   padding: 0.7rem 1.15rem;
   border-top: 1px solid var(--ocm-line);
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 45%, #fff) 0%, #fff 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--ocm-mist) 45%, var(--papel, #fff)) 0%, var(--papel, #fff) 100%);
 }
 
 .oc-product-modal__cart-summary {
@@ -12459,7 +12459,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ocm-accent-strong);
-  background: color-mix(in srgb, var(--ocm-mist) 55%, #fff);
+  background: color-mix(in srgb, var(--ocm-mist) 55%, var(--papel, #fff));
   border-bottom: 1px solid color-mix(in srgb, var(--ocm-accent) 10%, var(--ocm-line));
 }
 
@@ -12529,7 +12529,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   max-width: 9rem;
   padding: 0.08rem 0.35rem;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--ocm-mist) 80%, #fff);
+  background: color-mix(in srgb, var(--ocm-mist) 80%, var(--papel, #fff));
   border: 1px solid color-mix(in srgb, var(--ocm-accent) 12%, var(--ocm-line));
   font-family: var(--ocm-mono);
   font-size: 0.66rem;
@@ -12620,7 +12620,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
     width: auto;
     max-width: 14rem;
     min-height: 2rem;
-    background: #fff;
+    background: var(--papel, #fff);
     border: 1px solid color-mix(in srgb, var(--ocm-accent) 14%, var(--ocm-line));
     white-space: nowrap;
     overflow: hidden;
@@ -12700,7 +12700,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--oc-muted);
-  background: color-mix(in srgb, var(--oc-mist) 70%, #fff);
+  background: color-mix(in srgb, var(--oc-mist) 70%, var(--papel, #fff));
 }
 
 #tab-nueva-oc .oc-cart-qty,
@@ -12727,7 +12727,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   gap: 0.5rem 1rem;
   padding: 0.6rem 1rem;
   border-top: 1px solid var(--oc-line);
-  background: color-mix(in srgb, var(--oc-mist) 35%, #fff);
+  background: color-mix(in srgb, var(--oc-mist) 35%, var(--papel, #fff));
 }
 
 #tab-nueva-oc .oc-form__total {
@@ -13415,7 +13415,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 .pos-client-search-body .input-icon-addon { color: #7550d9; }
 .pos-client-search-body .form-control { border-color: rgba(112, 72, 235, 0.3); box-shadow: none; }
 .pos-client-search-body .form-control:focus { border-color: #7048eb; box-shadow: 0 0 0 0.2rem rgba(112, 72, 235, 0.12); }
-.pos-client-results { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid rgba(112, 72, 235, 0.14); border-radius: 8px; background: #fff; }
+.pos-client-results { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid rgba(112, 72, 235, 0.14); border-radius: 8px; background: var(--papel, #fff); }
 .checkout-cliente-opcion { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 0.9rem; padding: 0.86rem 1rem; border: 0; border-bottom: 1px solid rgba(112, 72, 235, 0.1); background: transparent; text-align: left; transition: background-color 140ms ease; }
 .checkout-cliente-opcion:last-child { border-bottom: 0; }
 .checkout-cliente-opcion:hover, .checkout-cliente-opcion:focus-visible { background: rgba(112, 72, 235, 0.06); outline: 0; }
@@ -13937,3 +13937,37 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
 .cr-tabla .cr-cambiado { background-color: color-mix(in srgb, var(--accent-color) 8%, var(--surface)) !important; border-color: var(--accent-color) !important; }
 .cr-tabla .cr-alerta { border-color: var(--color-warning, #d97706) !important; background-color: color-mix(in srgb, #f59e0b 8%, var(--surface)) !important; }
 .cr-tabla .is-invalid { border-color: var(--color-danger, #dc2626) !important; }
+
+/* Ventanas con papel blanco propio: en oscuro usan la superficie del tema (en claro, --papel no existe y vale blanco) */
+@media screen {
+  [data-bs-theme="dark"] :is(#modal-orden-reparacion .modal-dialog, #modal-form-cliente .modal-dialog, #modal-nueva-instalacion .modal-dialog, #modal-detalle-instalacion .inst-detalle-dialog, #tab-nueva-oc .oc-form, .oc-product-modal, .pos-client-results) { --papel: var(--surface); }
+  [data-bs-theme="dark"] #modal-orden-reparacion .modal-dialog { --rep-ticket-mist: #1d2942; --rep-ticket-ink: #f1f5f9; --rep-ticket-muted: #a3b1c6; --rep-ticket-line: rgba(255, 255, 255, .12); --rep-ticket-accent: #7db0ff; }
+  [data-bs-theme="dark"] #modal-form-cliente .modal-dialog { --cli-mist: #1d2942; --cli-ink: #f1f5f9; --cli-muted: #a3b1c6; --cli-line: rgba(255, 255, 255, .12); --cli-accent: #7db0ff; }
+  [data-bs-theme="dark"] :is(#modal-nueva-instalacion .modal-dialog, #modal-detalle-instalacion .inst-detalle-dialog) { --inst-mist: #1d2942; --inst-ink: #f1f5f9; --inst-muted: #a3b1c6; --inst-line: rgba(255, 255, 255, .12); --inst-accent: #7db0ff; --inst-go: #4ade80; }
+  [data-bs-theme="dark"] #tab-nueva-oc .oc-form { --oc-mist: #1d2942; --oc-ink: #f1f5f9; --oc-muted: #a3b1c6; --oc-line: rgba(255, 255, 255, .12); --oc-accent: #7db0ff; }
+  [data-bs-theme="dark"] .modal .oc-product-modal, [data-bs-theme="dark"] .oc-product-modal { --ocm-mist: #1d2942; --ocm-ink: #f1f5f9; --ocm-muted: #a3b1c6; --ocm-line: rgba(255, 255, 255, .12); --ocm-accent: #7db0ff; --ocm-accent-strong: #7db0ff; --ocm-accent-soft: rgba(125, 176, 255, .14); --ocm-accent-glow: rgba(125, 176, 255, .16); }
+}
+@media screen {
+  [data-bs-theme="dark"] :is(.oc-product-modal__body, .oc-product-modal__cats, .oc-product-modal__added) { background: color-mix(in srgb, var(--ocm-mist) 60%, var(--surface)); }
+}
+/* Factura y cotización son papel blanco en cualquier tema, también al imprimir */
+[data-bs-theme="dark"] .cot-doc :is(h1, h3):not(.cot-doc__doc-id-inner *) { color: #1a1a1a; }
+
+/* Tema oscuro: clases de color fijo de Tabler que quedaban ilegibles. Solo en pantalla: la impresión no cambia. */
+@media screen {
+  [data-bs-theme="dark"] :is(#app, .modal) .text-dark:not(.badge, [class*="bg-"]) { color: var(--ink) !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) :is(.text-blue, .text-primary):not(.badge) { color: #7db0ff !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .badge:is(.bg-blue-lt, .bg-primary-lt) { color: #9cc3ff !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .badge.bg-secondary-lt { color: #c3cddb !important; }
+  [data-bs-theme="dark"] #app .rentab-ledger__hint { color: #b4c0d0 !important; }
+  [data-bs-theme="dark"] #app .bg-light { background-color: color-mix(in srgb, var(--ink) 8%, var(--surface)) !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .badge.bg-yellow.text-white { color: #2b1d00 !important; }
+  [data-bs-theme="dark"] :is(#app, .modal) .btn-success:not(:disabled) { background-color: #18794e; border-color: #18794e; color: #fff; }
+  [data-bs-theme="dark"] :is(#app, .modal) .btn-warning:not(:disabled) { color: #2b1d00; }
+  [data-bs-theme="dark"] :is(#app, .modal) :is(.btn-link, .btn-ghost-primary):not(:disabled, :hover, :active, [class*=" link-"]) { color: #7db0ff; }
+  [data-bs-theme="dark"] :is(#app, .modal) .btn-ghost-secondary:not(:disabled, :hover, :active) { color: #a3b1c6; }
+  [data-bs-theme="dark"] :is(#app, .modal) .btn-outline-dark:not(:disabled) { color: #dbe4f0; border-color: rgba(255, 255, 255, .24); }
+  [data-bs-theme="dark"] :is(#app, .modal) .btn-outline-primary:not(:disabled, :hover, :active, .active) { color: #7db0ff; border-color: rgba(125, 176, 255, .5); }
+  [data-bs-theme="dark"] :is(#app, .modal) kbd { background: #2a3852; color: #e2e8f0; }
+  [data-bs-theme="dark"] #app .inv-chip.is-active { color: #9cc3ff; }
+}

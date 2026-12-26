@@ -61,6 +61,7 @@ Con un PostgreSQL de pruebas y el backend compilado, `node audits/2026-12-26/lab
 - `verify.base-movil.cjs chromium|webkit`: todos los módulos, anchos y roles. Falla si una tabla o celda queda sin declarar.
 - `flujos.cjs <carpeta> chromium|webkit`: recorridos en teléfono, sin guardar nada.
 - `verify.panel.cjs chromium|webkit`: panel con datos simulados.
+- `ventanas.cjs <carpeta> light|dark`: capturas de las ventanas principales en escritorio.
 - `verify.contraste.cjs dark|light [ancho]`: textos ilegibles por color en cada pantalla.
 - `verify.camara.cjs chromium|webkit`: escáner con cámara simulada.
 - `shots.cjs` y `compare.cjs`: capturas y diferencia de píxeles contra otra versión (`SHOT_FRONT`).

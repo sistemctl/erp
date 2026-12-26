@@ -4,12 +4,12 @@ const { chromium } = require(path.resolve(__dirname, '../../backend/node_modules
 const [tema = 'dark', ancho = '390', minimo = '3'] = process.argv.slice(2);
 const lab = JSON.parse(fs.readFileSync(process.env.LAB_SESSION || path.join(os.tmpdir(), 'erp-movil-lab.json')));
 const mods = 'dashboard,pos,caja,reparaciones,inventario,ventas,cotizaciones,clientes,tradein,rma,instalaciones,facturacion,cartera,compras,proveedores,nomina,reportes,rentabilidad,series,config'.split(',');
-const medir = min => {
+const medir = ([min, raiz]) => {
   const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d', { willReadFrequently: true });
   const rgba = v => { g.clearRect(0, 0, 1, 1); g.fillStyle = v; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const sobre = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = k => { const [r, v, b] = k.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * v + .0722 * b; };
-  const out = new Map(); const w = document.createTreeWalker(document.querySelector('#main-content'), NodeFilter.SHOW_TEXT);
+  const out = new Map(); const w = document.createTreeWalker(document.querySelector(raiz), NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     if (!n.data.trim()) continue; const e = n.parentElement; if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('[disabled], .visually-hidden, svg, option')) continue;
     const cab = e.closest("thead"); if (cab && getComputedStyle(cab).clipPath !== "none") continue;
@@ -23,7 +23,11 @@ const medir = min => {
 (async () => {
   const b = await chromium.launch(); const cx = await b.newContext({ viewport: { width: Number(ancho), height: 844 }, locale: 'es-CO', reducedMotion: 'reduce' });
   await cx.addInitScript(([s, t]) => { localStorage.setItem('token', s.token); localStorage.setItem('usuario', JSON.stringify(s.usuario)); localStorage.setItem('theme', t); }, [lab.sesiones.superadmin, tema]);
-  let total = 0; const cola = [...mods];
-  await Promise.all(Array.from({ length: 3 }, async () => { const p = await cx.newPage(); for (let m; (m = cola.shift());) { await p.goto(`${lab.base}/#/${m}`); await p.waitForTimeout(1500); const f = await p.evaluate(medir, Number(minimo)); total += f.length; if (f.length) console.log(`${m}\n   ${f.join('\n   ')}`); } }));
-  await b.close(); console.log(`Contraste ${tema} ${ancho}: ${total} textos por debajo de ${minimo}:1`); process.exitCode = total ? 1 : 0;
+  await cx.route('**/api/**', r => (['GET', 'HEAD'].includes(r.request().method()) ? r.continue() : r.fulfill({ status: 503, json: { error: 'Prueba' } })));
+  let total = 0, ventanas = 0; const cola = [...mods];
+  await Promise.all(Array.from({ length: 3 }, async () => { const p = await cx.newPage(); for (let m; (m = cola.shift());) { await p.goto(`${lab.base}/#/${m}`); await p.waitForTimeout(1500); const f = await p.evaluate(medir, [Number(minimo), '#main-content']);
+    // Además, el primer formulario y el primer detalle de cada pantalla.
+    for (const [n, sel] of [['formulario', '#main-content .btn-primary:visible'], ['detalle', '#main-content td button:visible']]) { await p.goto('about:blank'); await p.goto(`${lab.base}/#/${m}`); await p.waitForTimeout(1200); await p.locator(sel).first().click({ timeout: 800 }).catch(() => {}); await p.waitForTimeout(700); if (await p.locator('.modal.show').count()) { ventanas++; f.push(...(await p.evaluate(medir, [Number(minimo), '.modal.show'])).map(x => `[${n}] ${x}`)); } }
+    total += f.length; if (f.length) console.log(`${m}\n   ${f.join('\n   ')}`); } }));
+  await b.close(); console.log(`Contraste ${tema} ${ancho}: ${total} textos por debajo de ${minimo}:1 (${mods.length} pantallas y ${ventanas} ventanas)`); process.exitCode = total ? 1 : 0;
 })();
