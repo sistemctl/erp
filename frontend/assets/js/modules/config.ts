@@ -107,7 +107,7 @@ export async function initConfig(container: HTMLElement) {
                 <div class="col-md-12">
                   <label class="form-label fw-bold">URL del Logo de la Empresa</label>
                   <input type="url" id="cfg-logourl" class="form-control" placeholder="https://ejemplo.com/logo.png">
-                  <small class="text-secondary">Si se proporciona una URL, se mostrará esta imagen en la barra lateral en lugar del texto del logo.</small>
+                  <small class="text-secondary">Si se proporciona una URL, se mostrará esta imagen en la barra lateral en lugar del texto del logo. También será el icono al añadir el ERP a la pantalla de inicio del celular: se ve mejor con una imagen cuadrada.</small>
                 </div>
                 
                 <h4 class="text-secondary border-bottom pb-2 mt-4 mb-2"><i class="ti ti-shield-alert me-1"></i> Políticas Financieras e Impuestos</h4>
@@ -1078,7 +1078,7 @@ export async function initConfig(container: HTMLElement) {
       if (result.requiereReinicio) {
         alert(result.mensajeReinicio || 'Puerto guardado. Reinicie el servidor para aplicar el cambio.');
       } else {
-        alert('Configuración corporativa y de límites actualizada correctamente.');
+        alert(result.avisoIcono || 'Configuración corporativa y de límites actualizada correctamente.');
       }
       loadConfig();
     } catch (err) {

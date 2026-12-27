@@ -4,7 +4,7 @@ import type { MedioPago } from './finance.js';
 export type ConfigSistema = Omit<ConfiguracionSistemaColumns, 'mediosPago' | 'temaInterfaz'> & {
   mediosPago: MedioPago[]; temaInterfaz: ThemeOverride | null;
   servidor?: { puertoActivo?: number; puertoConfigurado?: number; urlLocal?: string; urlPublica?: string | null; urlActiva?: string; requiereReinicio?: boolean };
-  requiereReinicio?: boolean; mensajeReinicio?: string;
+  requiereReinicio?: boolean; mensajeReinicio?: string; avisoIcono?: string;
 };
 export type SedeConfig = SedeColumns;
 export type UsuarioConfig = UsuarioColumns & { sede?: SedeColumns | null };

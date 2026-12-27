@@ -10,9 +10,12 @@ import type { HttpError } from '../utils/http-error';
 import { sanitizeTemaInterfaz } from '../utils/tema-interfaz';
 import { encryptBackup, decryptBackup, orderedBackupModels, validateBackup, getBackupModels, type BackupData } from '../utils/backup';
 import { initializeDocumentSequences } from '../utils/document-number';
+import { sincronizarIconos } from '../utils/iconos-generar';
+import runtimePaths = require('../utils/runtime-paths');
+const RUTAS_ICONOS = { uploadsRoot: runtimePaths.UPLOADS_ROOT, frontendRoot: runtimePaths.FRONTEND_ROOT };
 type Body = CreationAttributes<SedeModel> & CreationAttributes<UsuarioModel> & CreationAttributes<ConfiguracionModel> & { emailDestino?: string; backup?: unknown };
 type ConfigJson = Attributes<ConfiguracionModel>;
-type ConfigMeta = ConfigJson & { servidor: { puertoActivo: number; puertoConfigurado: number; urlActiva: string; urlLocal: string; urlPublica: string | null; urlConfigurada: string; requiereReinicio: boolean; tunelActivo: boolean }; requiereReinicio?: boolean; mensajeReinicio?: string };
+type ConfigMeta = ConfigJson & { servidor: { puertoActivo: number; puertoConfigurado: number; urlActiva: string; urlLocal: string; urlPublica: string | null; urlConfigurada: string; requiereReinicio: boolean; tunelActivo: boolean }; requiereReinicio?: boolean; mensajeReinicio?: string; avisoIcono?: string };
 // Interfaz interna de Sequelize 6 utilizada por el respaldo existente para citar tablas.
 function quoteBackupTable(queryInterface: QueryInterface, table: TableName) {
   const generator = (queryInterface as QueryInterface & { queryGenerator: { quoteTable(table: TableName): string } }).queryGenerator;
@@ -677,6 +680,11 @@ export const updateSistemaConfig: Handler<Body> = async (req, res, next) => {
       response.requiereReinicio = true;
       response.mensajeReinicio = `Reinicie el servidor para aplicar el puerto ${puertoNuevo}. Luego abra ${buildAppUrl(puertoNuevo || DEFAULT_PORT)}`;
     }
+    // El icono del celular sigue al logo; si no se puede crear, la configuración queda guardada igual.
+    if (payload.logoUrl !== undefined) {
+      const motivo = await sincronizarIconos(config.logoUrl, RUTAS_ICONOS);
+      if (motivo) response.avisoIcono = `La configuración se guardó, pero no se pudo crear el icono del celular con ese logo (${motivo}). Se conserva el icono anterior.`;
+    }
 
     return res.json(maskSecretFields(response));
   } catch (error) {
@@ -755,6 +763,8 @@ export const importarBackup: Handler<Body> = async (req, res, next) => {
     });
     if (req.logAudit) await req.logAudit({ accion: 'UPDATE', modulo: 'Sistema', registroId: 'backup_restore',
       valorNuevo: { info: 'Respaldo completo restaurado.' } });
+    const restaurada = await ConfiguracionSistema.findOne({ attributes: ['logoUrl'] });
+    void sincronizarIconos(restaurada?.logoUrl, RUTAS_ICONOS);
     return res.json({ message: 'Base de datos restaurada. Inicie sesión nuevamente.' });
   } catch (error) { next(error); }
 };

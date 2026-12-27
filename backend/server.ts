@@ -45,6 +45,7 @@ import { isAllowedCorsOrigin, getPublicOrigin } from './utils/public-url';
 import { bootstrapConsumidorFinal } from './utils/consumidor-final';
 import { difundirCambios, streamEventos } from './utils/eventos';
 import { crearRouterIconos } from './utils/iconos';
+import { sincronizarIconos } from './utils/iconos-generar';
 import authMiddleware = require('./middleware/auth.middleware');
 
 require('dotenv').config({ path: ENV_PATH });
@@ -217,6 +218,7 @@ const startServer = async () => {
       } else {
         console.log('Túnel Cloudflare: cloudflared tunnel --url http://127.0.0.1:' + PORT);
       }
+      void ConfiguracionSistema.findOne({ attributes: ['logoUrl'] }).then(c => sincronizarIconos(c?.logoUrl, { uploadsRoot: UPLOADS_ROOT, frontendRoot: FRONTEND_ROOT })).catch(error => console.warn('[Iconos]', error));
       void startScheduler().catch(error => console.error('[Scheduler] Error al iniciar:', error));
     });
   } catch (error) {
