@@ -15,6 +15,7 @@ import { printBarcodeLabels, renderBarcodePreview, isInternalBarcode } from '../
 import { formatStockUnidad, normalizeUnidadMedida } from '../utils/unidad-medida.js';
 import { getLocalDateStr } from '../utils/date.js';
 import { inversionPanelHtml, mountInventarioInversion } from '../utils/inventario-inversion.js';
+import { externoPanelHtml, externoTabHtml, mountInventarioExterno } from '../utils/inventario-externo.js';
 import { escapeHtml } from '../utils/html.js';
 import { nombreCortoCategoria } from '../utils/categoria-nombre.js';
 import { debounce } from '../utils/debounce.js';
@@ -23,11 +24,14 @@ import { abrirEdicionRapida, abrirCodigosInternos } from '../utils/catalogo-rapi
 let dataSedes: SedeDTO[] = [];
 let inventarioKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 let inversionCleanup: (() => void) | null = null;
+let externoCleanup: (() => void) | null = null;
 
 export async function initInventario(container: HTMLElement) {
   inversionCleanup?.(); inversionCleanup = null;
+  externoCleanup?.(); externoCleanup = null;
   const usuario = requireUsuario();
   const isAdminOrGerente = ['admin', 'superadmin', 'gerente_sede'].includes(usuario.rol);
+  const canViewExterno = ['admin', 'superadmin', 'gerente_sede', 'cajero'].includes(usuario.rol);
   const canViewMovementHistory = ['admin', 'superadmin', 'gerente_sede', 'contador'].includes(usuario.rol);
 
   const parseStockInput = (val: unknown) => {
@@ -100,6 +104,7 @@ export async function initInventario(container: HTMLElement) {
           </li>
         ` : ''}
         ${isAdminOrGerente ? `<li class="nav-item" role="presentation"><a id="inv-inversion-tab" href="#tab-inventario-inversion" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1"><i class="ti ti-coins me-1" aria-hidden="true"></i>Inversión</a></li>` : ''}
+        ${canViewExterno ? externoTabHtml() : ''}
       </ul>
       <div class="tab-content">
       <div class="tab-pane active show" id="tab-inventario-catalogo" role="tabpanel">
@@ -179,6 +184,7 @@ export async function initInventario(container: HTMLElement) {
       </div>
 
       ${isAdminOrGerente ? inversionPanelHtml(dataSedes, usuario) : ''}
+      ${canViewExterno ? externoPanelHtml() : ''}
       ${canViewMovementHistory ? `
         <div class="tab-pane" id="tab-inventario-movimientos" role="tabpanel">
           <div class="erp-list-workspace movimiento-workspace">
@@ -2773,6 +2779,7 @@ export async function initInventario(container: HTMLElement) {
 
   // Primera carga
   inversionCleanup = mountInventarioInversion(container, usuario);
+  externoCleanup = mountInventarioExterno(container);
   await loadInventario();
   watchDataChanges(container, ["productos","inventario","series","compras","ventas","instalaciones","reparaciones","rma"], async () => {
     await loadInventario({ force: true });
@@ -2781,6 +2788,7 @@ export async function initInventario(container: HTMLElement) {
 }
 
 export function destroyInventario() {
+  externoCleanup?.(); externoCleanup = null;
   inversionCleanup?.(); inversionCleanup = null;
   if (inventarioKeydownHandler) {
     document.removeEventListener('keydown', inventarioKeydownHandler);

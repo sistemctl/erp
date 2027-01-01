@@ -46,6 +46,13 @@ export interface InversionInventarioDTO extends Paginated<InversionInventarioIte
   resumen: { inversionTotal: DecimalText; productosConExistencias: number; productosSinCosto: number };
   sedes: { sedeId: UUID; nombre: string; inversionTotal: DecimalText; productosConExistencias: number }[];
 }
+/** Producto de otra instancia del ERP (solo lectura). `cantidad` es null en servicios y combos. */
+export interface InventarioExternoItem {
+  id: UUID; nombre: string; codigo: string; categoria: string | null; tipo: 'producto' | 'servicio' | 'combo';
+  precioVenta: DecimalText; unidadMedida: string; cantidad: number | null;
+}
+export interface InventarioExternoDTO extends Paginated<InventarioExternoItem> { origen: string; consultadoEn: IsoDateTime; }
+export interface InventarioExternoEstado { configurado: boolean; nombre: string | null; }
 /** Los métodos de pago pueden ser personalizados en configuración. */
 export interface PagoInput { metodo: string; monto: number; }
 export interface PagoDTO { id: UUID; ventaId: UUID; metodo: string; monto: DecimalText; }
@@ -81,5 +88,7 @@ export interface ApiResponses {
   '/inventario/stock': StockDTO[];
   '/inventario/movimientos': Paginated<MovimientoDTO>;
   '/inventario/inversion': InversionInventarioDTO;
+  '/inventario/externo': InventarioExternoDTO;
+  '/inventario/externo/estado': InventarioExternoEstado;
   '/caja/reporte': CajaReporte;
 }
