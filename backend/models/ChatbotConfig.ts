@@ -1,6 +1,6 @@
 import { DataTypes, type Model, type Optional } from 'sequelize';
 import sequelize = require('../config/database');
-import type { ChatbotPregunta } from '../../shared/contracts';
+import type { ChatbotPregunta, PoliticaPrivacidad } from '../../shared/contracts';
 
 interface ChatbotConfigAttributes {
   id: string;
@@ -30,6 +30,9 @@ interface ChatbotConfigAttributes {
   modoPrueba: boolean;
   numerosPrueba: string[];
   avisoDatos: string;
+  /** null: se proponen los datos de la empresa. */
+  privacidad: PoliticaPrivacidad | null;
+  privacidadEn: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,7 +60,9 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   waError: { type: DataTypes.STRING, allowNull: true },
   modoPrueba: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   numerosPrueba: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
-  avisoDatos: texto()
+  avisoDatos: texto(),
+  privacidad: { type: DataTypes.JSONB, allowNull: true },
+  privacidadEn: { type: DataTypes.DATE, allowNull: true }
 }, { tableName: 'ChatbotConfig' });
 
 export = ChatbotConfig;

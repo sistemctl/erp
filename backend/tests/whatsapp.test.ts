@@ -3,6 +3,7 @@ import assert = require('node:assert/strict');
 import crypto = require('crypto');
 import { describirCodigo, descargarArchivo, enviarTexto, ErrorWhatsapp, firmaValida, tokenVerificacion } from '../services/whatsapp-api';
 import { formatoWhatsapp, leerMensaje, motivoSinBot } from '../services/chatbot-whatsapp.service';
+import { paginaPrivacidad, TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { normalizarNumero } from '../controllers/whatsapp.controller';
 
 const fetchReal = globalThis.fetch;
@@ -63,4 +64,11 @@ test('números y formato', () => {
   assert.equal(normalizarNumero('300 123-4567'), '573001234567'); assert.equal(normalizarNumero('+57 300 1234567'), '573001234567');
   assert.throws(() => normalizarNumero('123')); assert.throws(() => normalizarNumero(null));
   assert.equal(formatoWhatsapp('## Hola\n**Control** a $ 1'), 'Hola\n*Control* a $ 1'); assert.equal(formatoWhatsapp('a'.repeat(9000)).length, 4000);
+});
+
+test('política de privacidad: escapa los datos y separa las secciones', () => {
+  const base = { publicada: true, nombre: 'Tienda <script>x</script>', direccion: 'Calle "1"', telefono: '300', correo: 'a@b.co', texto: 'Título\nUno\nDos\n\nSuelto <b>' };
+  const html = paginaPrivacidad(base, new Date('2027-01-02T03:00:00Z'));
+  assert.ok(!html.includes('<script>x') && !html.includes('<b>')); assert.ok(html.includes('<h2>Título</h2><p>Uno<br>Dos</p>') && html.includes('<p>Suelto &lt;b&gt;</p>')); assert.match(html, /1 de enero de 2027/);
+  assert.equal((paginaPrivacidad({ ...base, texto: TEXTO_PRIVACIDAD }, new Date()).match(/<h2>/g) ?? []).length, 7);
 });

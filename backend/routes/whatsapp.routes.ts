@@ -21,6 +21,7 @@ router.post('/chats/:id/mensajes', equipo, whatsapp.responderChat);
 router.delete('/chats/:id', administradores, whatsapp.eliminarChat);
 router.get('/archivos/:id', equipo, whatsapp.verArchivo);
 router.put('/ajustes', administradores, whatsapp.guardarAjustes);
+router.put('/privacidad', administradores, whatsapp.guardarPrivacidad);
 router.put('/conexion', soloSuperadmin, whatsapp.guardarConexion);
 router.delete('/conexion', soloSuperadmin, whatsapp.borrarConexion);
 router.post('/conexion/probar', soloSuperadmin, limiteMeta, whatsapp.probarConexion);

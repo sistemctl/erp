@@ -25,6 +25,7 @@ import geminiRoutes = require('./routes/gemini.routes');
 import analyticsRoutes = require('./routes/analytics.routes');
 import chatbotRoutes = require('./routes/chatbot.routes');
 import whatsappRoutes = require('./routes/whatsapp.routes');
+import privacidadRoutes = require('./routes/privacidad.routes');
 import whatsappWebhook = require('./routes/whatsapp-webhook.routes');
 import { iniciarWhatsapp } from './services/chatbot-whatsapp.service';
 import { migrateChatbotWhatsapp } from './migrations/chatbot-whatsapp-2027-01';
@@ -151,6 +152,8 @@ app.use('/api/gemini', geminiRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
+
+app.use('/privacidad', privacidadRoutes);
 
 // Uploads estáticos: nombres de archivo opacos (UUID/random); sin listado de directorio
 app.use('/uploads', express.static(UPLOADS_ROOT, {

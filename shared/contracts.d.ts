@@ -62,11 +62,13 @@ export interface ChatbotConfigDTO {
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>;
   deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }
+export interface PoliticaPrivacidad { publicada: boolean; nombre: string; direccion: string; telefono: string; correo: string; texto: string; }
 export interface WhatsappEstadoDTO {
   conectado: boolean; numero: string | null; error: string | null; phoneId: string; wabaId: string; token: boolean; appSecret: boolean;
   /** Datos para configurar el webhook en Meta; solo para el superadministrador. */
   webhookUrl: string | null; tokenVerificacion: string | null;
   modoPrueba: boolean; numerosPrueba: string[]; avisoDatos: string; enviadosMes: number;
+  privacidad: PoliticaPrivacidad; privacidadUrl: string | null;
 }
 export interface WhatsappChat {
   id: UUID; nombre: string; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: UUID | null; asignadoNombre: string | null;

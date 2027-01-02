@@ -3,9 +3,10 @@ import models = require('../models');
 import type ConfigModel = require('../models/ChatbotConfig');
 import type ConversacionModel = require('../models/ChatbotConversacion');
 import type MensajeModel = require('../models/ChatbotMensaje');
-import type { WhatsappEstadoDTO } from '../../shared/contracts';
+import type { PoliticaPrivacidad, WhatsappEstadoDTO } from '../../shared/contracts';
 import { descifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
+import { TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { getPublicOrigin } from '../utils/public-url';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 import { TEXTO_PERSONA } from './chatbot-motor';
@@ -32,6 +33,12 @@ export const secretoApp = (config: ConfigModel) => descifrar(config.waAppSecret,
 export const ventanaHasta = (c: ConversacionModel) => c.ultimoClienteEn ? new Date(c.ultimoClienteEn.getTime() + DIA_MS) : null;
 const avisar = () => emitirCambio('whatsapp', null);
 
+export async function politicaPrivacidad(config: ConfigModel): Promise<PoliticaPrivacidad> {
+  if (config.privacidad) return config.privacidad;
+  const empresa = await ConfiguracionSistema.findOne({ attributes: ['empresa', 'direccion', 'telefono'] });
+  return { publicada: false, nombre: empresa?.empresa ?? '', direccion: empresa?.direccion ? `Sede principal: ${empresa.direccion}` : '', telefono: empresa?.telefono ?? '', correo: '', texto: TEXTO_PRIVACIDAD };
+}
+
 export async function estadoWhatsapp(config: ConfigModel, completo: boolean): Promise<WhatsappEstadoDTO> {
   const origen = getPublicOrigin();
   const enviadosMes = await ChatbotMensaje.count({ where: { rol: { [Op.in]: ['bot', 'asesor'] }, waId: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(`${hoyBogota().slice(0, 7)}-01`) } } });
@@ -39,7 +46,8 @@ export async function estadoWhatsapp(config: ConfigModel, completo: boolean): Pr
     conectado: !!(credenciales(config) && secretoApp(config) && config.waNumero), numero: config.waNumero, error: config.waError,
     phoneId: config.waPhoneId ?? '', wabaId: config.waWabaId ?? '', token: !!descifrar(config.waToken, USO_TOKEN), appSecret: !!secretoApp(config),
     webhookUrl: completo && origen ? `${origen}/api/whatsapp/webhook` : null, tokenVerificacion: completo ? tokenVerificacion() : null,
-    modoPrueba: config.modoPrueba, numerosPrueba: config.numerosPrueba, avisoDatos: config.avisoDatos || AVISO_DATOS, enviadosMes
+    modoPrueba: config.modoPrueba, numerosPrueba: config.numerosPrueba, avisoDatos: config.avisoDatos || AVISO_DATOS, enviadosMes,
+    privacidad: await politicaPrivacidad(config), privacidadUrl: origen ? `${origen}/privacidad` : null
   };
 }
 
@@ -203,7 +211,8 @@ async function atenderPendientes(id: string): Promise<boolean> {
   if (turno.motivo && config.horario.trim()) texto += `\n\nHorario de atención: ${config.horario.trim()}`;
   if (!conversacion.avisoEn) {
     const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
-    texto = [config.bienvenida.trim(), texto, `_${(config.avisoDatos || AVISO_DATOS).replaceAll('{empresa}', empresa)}_`].filter(Boolean).join('\n\n');
+    const enlace = config.privacidad?.publicada && getPublicOrigin() ? `\nPolítica de privacidad: ${getPublicOrigin()}/privacidad` : '';
+    texto = [config.bienvenida.trim(), texto, `_${(config.avisoDatos || AVISO_DATOS).replaceAll('{empresa}', empresa)}_${enlace}`].filter(Boolean).join('\n\n');
     turno.aviso = true;
   }
   turno.texto = formatoWhatsapp(texto);

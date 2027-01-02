@@ -128,6 +128,22 @@ export const guardarAjustes: Handler<Body> = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+export const guardarPrivacidad: Handler<Body> = async (req, res, next) => {
+  try {
+    const { publicada, nombre, direccion, telefono, correo, texto } = req.body ?? {};
+    if (typeof publicada !== 'boolean') throw httpError(400, 'Los datos de la política no son válidos.');
+    const privacidad = {
+      publicada, nombre: leerTexto(nombre, 150, 'nombre'), direccion: leerTexto(direccion, 250, 'dirección'), telefono: leerTexto(telefono, 60, 'teléfono'),
+      correo: leerTexto(correo, 150, 'correo'), texto: leerTexto(texto, 12_000, 'texto').replace(/\r\n/g, '\n')
+    };
+    if (privacidad.correo && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(privacidad.correo)) throw httpError(400, 'El correo de contacto no es válido.');
+    if (publicada && Object.values(privacidad).some(valor => valor === '')) throw httpError(400, 'Para publicar la página complete nombre, dirección, teléfono, correo y texto.');
+    await (await obtenerConfig()).update({ privacidad, privacidadEn: new Date() });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'WhatsApp', registroId: 'privacidad', valorNuevo: { publicada } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+
 // ── Bandeja ──
 interface FilaChat {
   id: string; nombre: string | null; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: string | null; asignadoNombre: string | null;
