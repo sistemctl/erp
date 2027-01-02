@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { ErrorIA, pedirJson, type AdaptadorIA, type Llamada, type MensajeIA } from './tipos';
+import { ErrorIA, pedirJson, type AdaptadorIA, type Llamada, type MensajeIA, type UsoIA } from './tipos';
 
 interface Parte { text?: string; thought?: boolean; functionCall?: { id?: string; name?: string; args?: Record<string, unknown> }; }
 interface Contenido { role: string; parts: unknown[]; }
@@ -8,6 +8,15 @@ interface RespuestaGemini {
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; toolUsePromptTokenCount?: number; cachedContentTokenCount?: number };
 }
 const MODELO = 'gemini-3.5-flash-lite';
+interface DatosModelo { nombre: string; entrada: number; salida: number; /** Modelos que razonan antes de responder. */ razona?: 'low'; }
+/** Modelos probados con el bot. Precios en US$ por millón de tokens, plan de pago (enero de 2027). */
+export const MODELOS_GEMINI: Record<string, DatosModelo> = {
+  [MODELO]: { nombre: 'Gemini 3.5 Flash-Lite', entrada: 0.30, salida: 2.50 },
+  'gemini-3.8-flash': { nombre: 'Gemini 3.8 Flash', entrada: 1.50, salida: 7.50, razona: 'low' }
+};
+export const esModeloGemini = (valor: unknown): valor is string => typeof valor === 'string' && Object.hasOwn(MODELOS_GEMINI, valor);
+/** Lo que gasta el razonamiento cuenta como salida: se suma aparte para no cortar la respuesta. */
+const TOKENS_RAZONAR = 2000;
 
 function aContenido(mensaje: MensajeIA): Contenido {
   if (mensaje.rol === 'nativo') return mensaje.nativo as Contenido;
@@ -26,11 +35,12 @@ export const gemini: AdaptadorIA = {
   modelo: MODELO,
   async generar({ clave, modelo = MODELO, sistema, mensajes, herramientas, maxTokens = 1500, signal }) {
     if (!/^[\w.-]{1,80}$/.test(modelo)) throw new ErrorIA('modelo');
+    const razona = esModeloGemini(modelo) ? MODELOS_GEMINI[modelo].razona : undefined;
     const datos = await pedirJson(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { 'x-goog-api-key': clave }, {
       ...(sistema ? { systemInstruction: { parts: [{ text: sistema }] } } : {}),
       contents: mensajes.map(aContenido),
       ...(herramientas?.length ? { tools: [{ functionDeclarations: herramientas.map(h => ({ name: h.nombre, description: h.descripcion, parametersJsonSchema: h.parametros })) }] } : {}),
-      generationConfig: { maxOutputTokens: maxTokens }
+      generationConfig: razona ? { maxOutputTokens: maxTokens + TOKENS_RAZONAR, thinkingConfig: { thinkingLevel: razona } } : { maxOutputTokens: maxTokens }
     }, signal) as RespuestaGemini;
     const candidato = datos.candidates?.[0];
     const partes = candidato?.content?.parts ?? [];
@@ -48,6 +58,14 @@ export const gemini: AdaptadorIA = {
       }
     };
   },
-  // US$ por millón de tokens, plan de pago (enero de 2027).
-  costo: ({ entrada, salida }) => (entrada * 0.30 + salida * 2.50) / 1e6
+  costo: uso => costoDe(MODELO, uso)
 };
+const costoDe = (modelo: string, { entrada, salida }: UsoIA) => (entrada * MODELOS_GEMINI[modelo].entrada + salida * MODELOS_GEMINI[modelo].salida) / 1e6;
+
+/** Gemini con el modelo elegido; si ya no está en la lista, usa el recomendado. */
+export function geminiCon(elegido: string): AdaptadorIA {
+  const modelo = esModeloGemini(elegido) ? elegido : MODELO;
+  // Con respaldo disponible no conviene esperar tanto al modelo elegido.
+  const limite = (signal?: AbortSignal) => modelo === MODELO ? signal : AbortSignal.any([AbortSignal.timeout(12_000), ...(signal ? [signal] : [])]);
+  return { ...gemini, modelo, generar: peticion => gemini.generar({ ...peticion, modelo, signal: limite(peticion.signal) }), costo: uso => costoDe(modelo, uso) };
+}

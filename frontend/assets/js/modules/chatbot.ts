@@ -14,6 +14,11 @@ const AVISO_DEEPSEEK = 'DeepSeek guarda los datos en China y puede usarlos para 
 const HERRAMIENTAS: Record<string, string> = {
   buscar_productos: 'Buscó productos', estado_reparacion: 'Consultó una reparación', info_negocio: 'Leyó los datos del negocio', pasar_a_persona: 'Pasó a un asesor'
 };
+/** Costos medidos con preguntas reales; dólar a $ 4.000. */
+const DETALLE_MODELO: Record<string, string> = {
+  'gemini-3.5-flash-lite': 'Recomendado. Rápido y económico: unos 4 pesos colombianos por respuesta.',
+  'gemini-3.8-flash': 'Más elaborado, pero tarda más: unos 20 pesos colombianos por respuesta. Si está saturado, responde Flash-Lite.'
+};
 const usd = (valor: number) => `US$ ${valor.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: valor < 0.1 ? 5 : 2 })}`;
 /** Texto seguro con enlaces http(s) activos. */
 const textoMensaje = (texto: string) => escapeHtml(texto).replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
@@ -219,7 +224,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   const pintarIA = () => {
     const editable = config.puedeEditarIA;
     const datos: Record<ChatbotProveedor, { detalle: string; enlace: string }> = {
-      gemini: { detalle: 'Unos US$ 3 por cada 1.000 respuestas. Con facturación activa, Google no usa los chats para mejorar sus productos; en el plan gratuito sí puede.', enlace: 'https://aistudio.google.com' },
+      gemini: { detalle: 'Con facturación activa, Google no usa los chats para mejorar sus productos; en el plan gratuito sí puede.', enlace: 'https://aistudio.google.com' },
       deepseek: { detalle: 'Unos US$ 1,20 por cada 1.000 respuestas. Guarda los datos en China y puede usarlos para entrenar sus modelos.', enlace: 'https://platform.deepseek.com' }
     };
     panelIA.innerHTML = `
@@ -229,7 +234,10 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
         const clave = config.claves[p], esActiva = config.proveedor === p;
         const estado = clave === 'guardada' ? '<span class="badge bg-success-lt">Clave guardada</span>' : clave === 'ilegible' ? '<span class="badge bg-danger-lt">Hay que escribir la clave de nuevo</span>' : '<span class="badge bg-secondary-lt">Sin clave</span>';
         return `<div class="col-lg-6"><div class="card chatbot-ia${esActiva ? ' is-activa' : ''}"><div class="card-header"><h2 class="card-title">${NOMBRES[p]}</h2><div class="ms-auto d-flex gap-2">${esActiva ? '<span class="badge bg-primary-lt">Activa</span>' : ''}${estado}</div></div>
-          <div class="card-body"><p>${datos[p].detalle}</p><p class="text-secondary small">Modelo: ${escapeHtml(config.modelos[p])} · <a href="${datos[p].enlace}" target="_blank" rel="noopener noreferrer">Obtener la clave</a></p>
+          <div class="card-body"><p>${datos[p].detalle}</p>${p === 'gemini' ? `<div class="mb-3"><label class="form-label" for="chatbot-modelo">Modelo</label>
+            <select id="chatbot-modelo" class="form-select" ${editable ? '' : 'disabled'}>${config.modelosGemini.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === config.modelos.gemini ? 'selected' : ''}>${escapeHtml(m.nombre)}</option>`).join('')}</select>
+            <div class="form-hint">${escapeHtml(DETALLE_MODELO[config.modelos.gemini] ?? '')}</div></div>` : ''}
+          <p class="text-secondary small">${p === 'gemini' ? '' : `Modelo: ${escapeHtml(config.modelos[p])} · `}<a href="${datos[p].enlace}" target="_blank" rel="noopener noreferrer">Obtener la clave</a></p>
           ${editable ? `<form data-clave="${p}" class="d-flex gap-2 mb-3"><input type="password" class="form-control" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Clave de ${NOMBRES[p]}" placeholder="${clave === 'guardada' ? 'Pegar una clave nueva para reemplazarla' : 'Pegar la clave de API'}"><button type="submit" class="btn btn-outline-primary">Guardar</button></form>
             <div class="btn-list"><button type="button" class="btn btn-primary" data-activar="${p}" ${esActiva ? 'disabled' : ''}>${esActiva ? 'En uso' : `Usar ${NOMBRES[p]}`}</button>
               ${p === 'deepseek' && !config.deepseekAceptado ? '<button type="button" class="btn btn-outline-secondary" data-aceptar>Permitir en el simulador</button>' : ''}
@@ -243,7 +251,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       config = await apiRequired<ChatbotConfigDTO>(ruta, { method, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
       if (eventos.signal.aborted) return;
       pintarIA(); pintarSelector(); showToast('Listo', mensaje);
-    } catch (error) { showToast('No se pudo completar', errorMessage(error), 'error'); }
+    } catch (error) { if (!eventos.signal.aborted) pintarIA(); showToast('No se pudo completar', errorMessage(error), 'error'); }
   };
   panelIA.addEventListener('submit', event => {
     event.preventDefault();
@@ -252,6 +260,12 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     if (!form || !campo?.value.trim()) return;
     const clave = campo.value.trim(); campo.value = '';
     void guardarIA(`/chatbot/claves/${form.dataset.clave}`, 'PUT', { clave }, 'La clave quedó guardada y cifrada. Usa «Probar conexión» para comprobarla.');
+  }, opciones);
+  panelIA.addEventListener('change', event => {
+    const lista = eventElement(event).closest<HTMLSelectElement>('#chatbot-modelo');
+    if (!lista) return;
+    lista.disabled = true;
+    void guardarIA('/chatbot/modelo', 'PUT', { modelo: lista.value }, `El bot ahora usa ${lista.selectedOptions[0]?.textContent ?? 'el modelo elegido'}.`);
   }, opciones);
   panelIA.addEventListener('click', async event => {
     const boton = eventElement(event).closest<HTMLButtonElement>('button[data-activar], button[data-probar], button[data-borrar], button[data-aceptar]');

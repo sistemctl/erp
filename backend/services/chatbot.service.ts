@@ -6,8 +6,8 @@ import { cifrar, descifrar } from '../utils/cifrado';
 import { httpError } from '../utils/http-error';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 import { ejecutarHerramienta, type ContextoHerramientas } from './chatbot-herramientas';
-import { conversar, TEXTO_PERSONA, type TurnoPrevio } from './chatbot-motor';
-import { ADAPTADORES } from './ia';
+import { conRespaldo, conversar, TEXTO_PERSONA, type TurnoPrevio } from './chatbot-motor';
+import { ADAPTADORES, adaptadorDe, respaldoDe } from './ia';
 import type { Proveedor } from './ia/tipos';
 
 const { ChatbotConfig, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
@@ -42,11 +42,15 @@ export async function consultarIA(entrada: {
 }) {
   const { config, proveedor } = entrada;
   const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
-  const contexto: ContextoHerramientas = { config, urlPublica: entrada.urlPublica, intentosReparacion: entrada.intentosReparacion };
+  const nuevoContexto = (): ContextoHerramientas => ({ config, urlPublica: entrada.urlPublica, intentosReparacion: entrada.intentosReparacion });
+  let contexto = nuevoContexto();
   const inicio = Date.now();
-  const r = await conversar({
-    adaptador: ADAPTADORES[proveedor], clave: entrada.clave, empresa, mensaje: entrada.mensaje, historial: entrada.historial, estilo: config.estiloHabla, expresiones: config.expresiones,
-    ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
+  const r = await conRespaldo(adaptadorDe(proveedor, config), respaldoDe(proveedor, config), adaptador => {
+    contexto = nuevoContexto();
+    return conversar({
+      adaptador, clave: entrada.clave, empresa, mensaje: entrada.mensaje, historial: entrada.historial, estilo: config.estiloHabla, expresiones: config.expresiones,
+      ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
+    });
   });
   if (r.resultado === 'error') console.error(`[Chatbot] ${proveedor}: ${r.errorIA}`);
   return { r, duracionMs: Date.now() - inicio, intentosReparacion: contexto.intentosReparacion, empresa };

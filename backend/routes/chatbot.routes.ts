@@ -14,6 +14,7 @@ router.get('/config', administradores, chatbot.getConfig);
 router.put('/config', administradores, chatbot.updateConfig);
 router.post('/simulador', administradores, limiteIA, chatbot.simular);
 router.put('/proveedor', soloSuperadmin, chatbot.updateProveedor);
+router.put('/modelo', soloSuperadmin, chatbot.updateModelo);
 router.post('/aviso-deepseek', soloSuperadmin, chatbot.aceptarDeepseek);
 router.put('/claves/:proveedor', soloSuperadmin, chatbot.putClave);
 router.delete('/claves/:proveedor', soloSuperadmin, chatbot.deleteClave);

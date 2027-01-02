@@ -59,7 +59,7 @@ export interface ChatbotTraza { herramienta: string; args: Record<string, unknow
 export interface ChatbotConfigDTO {
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
   mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
-  claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>;
+  claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; modelosGemini: { id: string; nombre: string }[];
   deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }
 export type ChatbotEstilo = 'neutral' | 'costeno' | 'costeno_marcado';

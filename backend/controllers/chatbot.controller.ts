@@ -3,7 +3,8 @@ import type { ChatbotConfigDTO, ChatbotEstilo, ChatbotPregunta } from '../../sha
 import models = require('../models');
 import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, responder, usoActual } from '../services/chatbot.service';
 import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
-import { ADAPTADORES } from '../services/ia';
+import { adaptadorDe } from '../services/ia';
+import { esModeloGemini, MODELOS_GEMINI } from '../services/ia/gemini';
 import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
 import { httpError } from '../utils/http-error';
 import { getPublicOrigin } from '../utils/public-url';
@@ -20,7 +21,8 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
     horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
     bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
     claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
-    modelos: { gemini: ADAPTADORES.gemini.modelo, deepseek: ADAPTADORES.deepseek.modelo },
+    modelos: { gemini: adaptadorDe('gemini', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo },
+    modelosGemini: Object.entries(MODELOS_GEMINI).map(([id, { nombre }]) => ({ id, nombre })),
     deepseekAceptado: !!config.deepseekAceptadoEn, whatsapp: await estadoWhatsapp(config, rol === 'superadmin'), uso, puedeEditarIA: rol === 'superadmin'
   };
 }
@@ -79,6 +81,16 @@ export const updateProveedor: Handler<Body> = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+export const updateModelo: Handler<Body> = async (req, res, next) => {
+  try {
+    const modelo = req.body?.modelo;
+    if (!esModeloGemini(modelo)) throw httpError(400, 'El modelo de Gemini no es válido.');
+    await (await obtenerConfig()).update({ modeloGemini: modelo });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'modelo', valorNuevo: { modelo } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+
 function proveedorDeRuta(valor: string): Proveedor {
   if (!esProveedor(valor)) throw httpError(404, 'El proveedor de IA no existe.');
   return valor;
@@ -106,12 +118,12 @@ export const deleteClave: Handler<Body> = async (req, res, next) => {
 export const probarProveedor: Handler<Body> = async (req, res, next) => {
   try {
     const proveedor = proveedorDeRuta(req.params.proveedor);
-    const clave = leerClave(await obtenerConfig(), proveedor);
+    const config = await obtenerConfig(), clave = leerClave(config, proveedor), adaptador = adaptadorDe(proveedor, config);
     if (!clave) throw httpError(409, 'Guarde primero la clave.', 'CHATBOT_SIN_CLAVE');
     const inicio = Date.now();
     try {
-      await ADAPTADORES[proveedor].generar({ clave, mensajes: [{ rol: 'usuario', texto: 'Responde solo: listo' }], maxTokens: 200 });
-      return res.json({ ok: true, mensaje: `${ADAPTADORES[proveedor].nombre} respondió en ${((Date.now() - inicio) / 1000).toFixed(1)} s.` });
+      await adaptador.generar({ clave, mensajes: [{ rol: 'usuario', texto: 'Responde solo: listo' }], maxTokens: 200 });
+      return res.json({ ok: true, mensaje: `${adaptador.nombre} respondió en ${((Date.now() - inicio) / 1000).toFixed(1)} s.` });
     } catch (error) {
       if (!(error instanceof ErrorIA)) throw error;
       return res.json({ ok: false, mensaje: error.message });

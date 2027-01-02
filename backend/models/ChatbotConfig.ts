@@ -8,6 +8,7 @@ interface ChatbotConfigAttributes {
   nombre: string;
   activo: boolean;
   proveedor: 'gemini' | 'deepseek';
+  modeloGemini: string;
   /** Claves cifradas (utils/cifrado.ts); nunca salen por la API. */
   claveGemini: string | null;
   claveDeepseek: string | null;
@@ -49,6 +50,7 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   nombre: { type: DataTypes.STRING(20), allowNull: false, unique: true, defaultValue: 'principal' },
   activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'deepseek']] } },
+  modeloGemini: { type: DataTypes.STRING(60), allowNull: false, defaultValue: 'gemini-3.5-flash-lite' },
   claveGemini: { type: DataTypes.TEXT, allowNull: true },
   claveDeepseek: { type: DataTypes.TEXT, allowNull: true },
   deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },

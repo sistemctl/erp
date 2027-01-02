@@ -3,8 +3,8 @@ import assert = require('node:assert/strict');
 import { cifrar, descifrar } from '../utils/cifrado';
 import { montosEnTexto, ocultarDatosPersonales, palabrasBusqueda, quitarEnlacesAjenos, valorNoRespaldado } from '../utils/chatbot-texto';
 import { BUSCAR_SQL, HERRAMIENTAS, datosNegocio, ejecutarHerramienta, ultimosCuatro, type ContextoHerramientas, type ResultadoHerramienta } from '../services/chatbot-herramientas';
-import { conversar, instrucciones, TEXTO_PERSONA, type EntradaMotor } from '../services/chatbot-motor';
-import { ADAPTADORES } from '../services/ia';
+import { conRespaldo, conversar, instrucciones, TEXTO_PERSONA, type EntradaMotor } from '../services/chatbot-motor';
+import { ADAPTADORES, adaptadorDe, respaldoDe } from '../services/ia';
 import { esHoraPico } from '../services/ia/deepseek';
 import { ErrorIA, PROVEEDORES, type Proveedor } from '../services/ia/tipos';
 import models = require('../models');
@@ -208,4 +208,24 @@ test('forma de hablar: cambia el tono sin tocar las reglas', async () => {
   pasos = [{ texto: '¡Ajá, a la orden!' }];
   await charla('gemini', 'hola', { estilo: 'costeno', expresiones: 'de una' });
   const enviado = JSON.stringify(peticiones[0].cuerpo); assert.ok(enviado.includes('costa Caribe') && enviado.includes('de una'));
+});
+
+test('modelo de Gemini: usa el elegido, con su costo, y vuelve al recomendado si no existe', async () => {
+  const uso = { entrada: 1e6, salida: 1e6, cache: 0 };
+  for (const [elegido, real, costo, razona] of [['gemini-3.8-flash', 'gemini-3.8-flash', 9, true], ['gemini-retirado', 'gemini-3.5-flash-lite', 2.8, false], ['toString', 'gemini-3.5-flash-lite', 2.8, false]] as const) {
+    const adaptador = adaptadorDe('gemini', { modeloGemini: elegido }); pasos = [{ texto: 'Hola' }]; peticiones = [];
+    await charla('gemini', 'hola', { adaptador });
+    assert.equal(adaptador.modelo, real); assert.ok(Math.abs(adaptador.costo(uso) - costo) < 1e-9); assert.ok(peticiones[0].url.includes(`/${real}:`));
+    assert.equal(JSON.stringify(peticiones[0].cuerpo).includes('"thinkingLevel":"low"'), razona);
+  }
+  assert.equal(adaptadorDe('deepseek', { modeloGemini: 'gemini-3.8-flash' }).nombre, 'DeepSeek');
+});
+
+test('modelo saturado: responde el recomendado de Gemini, nunca otro proveedor', async () => {
+  const config = { modeloGemini: 'gemini-3.8-flash' }, turno = () => conRespaldo(adaptadorDe('gemini', config), respaldoDe('gemini', config), adaptador => charla('gemini', 'hola', { adaptador }));
+  pasos = [{ estado: 503 }, { estado: 503 }, { texto: 'Hola' }];
+  const r = await turno(); assert.equal(r.resultado, 'ok'); assert.equal(r.texto, 'Hola');
+  assert.ok(peticiones.at(-1)?.url.includes('/gemini-3.5-flash-lite:')); assert.ok(peticiones.every(p => p.url.includes('googleapis')));
+  pasos = [{ estado: 403 }]; peticiones = []; assert.equal((await turno()).errorIA, 'clave'); assert.equal(peticiones.length, 1);
+  assert.equal(respaldoDe('gemini', { modeloGemini: 'gemini-3.5-flash-lite' }), null); assert.equal(respaldoDe('deepseek', config), null);
 });
