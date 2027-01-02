@@ -3,8 +3,9 @@ import models = require('../models');
 import { ESTADO_LABELS } from '../controllers/public.controller';
 import { palabrasBusqueda } from '../utils/chatbot-texto';
 import { estadoAtencion } from '../utils/horario-atencion';
+import { esFotoPropia } from '../utils/foto-producto';
 import { contiene } from '../utils/like';
-import type { HorarioAtencion } from '../../shared/contracts';
+import type { ChatbotFoto, HorarioAtencion } from '../../shared/contracts';
 import type { Herramienta } from './ia/tipos';
 import type ConfigModel = require('../models/ChatbotConfig');
 
@@ -16,8 +17,13 @@ const objeto = (properties: Record<string, unknown>, required: string[]) => ({ t
 export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: 'buscar_productos',
-    descripcion: 'Busca productos y servicios de la tienda. Devuelve nombre, precio y si hay disponibilidad. Úsala siempre antes de hablar de un precio o de si hay un producto.',
+    descripcion: 'Busca productos y servicios de la tienda. Devuelve nombre, precio, descripción si la hay y si hay disponibilidad. Úsala siempre antes de hablar de un precio o de si hay un producto.',
     parametros: objeto({ consulta: { type: 'string', description: 'Palabras clave del producto, por ejemplo "control ps4" o "cargador tipo c". Si pregunta por la consola misma ("un play 5", "una ps4 slim"), escribe "consola play 5" o "consola play 4 slim".' } }, ['consulta'])
+  },
+  {
+    nombre: 'enviar_foto',
+    descripcion: 'Envía al cliente la foto de uno o dos productos. Úsala cuando pida ver el producto o una foto. Necesita el código "foto" que entrega buscar_productos; si el producto no trae ese código, no hay foto.',
+    parametros: objeto({ codigos: { type: 'array', items: { type: 'string' }, description: 'Códigos "foto" de buscar_productos, máximo 2.' } }, ['codigos'])
   },
   {
     nombre: 'estado_reparacion',
@@ -41,14 +47,14 @@ export const HERRAMIENTAS: Herramienta[] = [
 
 export const MAX_INTENTOS_REPARACION = 5;
 export interface ContextoHerramientas { config: ConfigModel; urlPublica: string; intentosReparacion: number; }
-export interface ResultadoHerramienta { resultado: Record<string, unknown>; enlace?: string; pasarAPersona?: string; }
+export interface ResultadoHerramienta { resultado: Record<string, unknown>; enlace?: string; pasarAPersona?: string; fotos?: ChatbotFoto[]; }
 
 const pesos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-interface FilaProducto { nombre: string; precio: string; unidad: string; servicio: boolean; combo: boolean; disponible: boolean; puntaje: number; total: number; }
+interface FilaProducto { id: string; descripcion: string | null; imagenUrl: string | null; nombre: string; precio: string; unidad: string; servicio: boolean; combo: boolean; disponible: boolean; puntaje: number; total: number; }
 /** translate() evita depender de la configuración regional de PostgreSQL para las tildes. */
 const CATALOGO_SQL = `
 WITH base AS (
-  SELECT p.id, btrim(p.nombre) AS nombre, p."precioVenta", p."unidadMedida", p."esServicio" IS TRUE AS servicio, p."esCombo" IS TRUE AS combo,
+  SELECT p.id, btrim(p.nombre) AS nombre, p.descripcion, p."imagenUrl", p."precioVenta", p."unidadMedida", p."esServicio" IS TRUE AS servicio, p."esCombo" IS TRUE AS combo,
     lower(translate(concat_ws(' ', btrim(p.nombre), p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS original
   FROM "Productos" p LEFT JOIN "Categorias" c ON c.id = p."categoriaId" WHERE p.activo IS TRUE
 ), catalogo AS (
@@ -66,7 +72,7 @@ ${CATALOGO_SQL}, puntuado AS (
 ), turnos AS (
   SELECT *, row_number() OVER (PARTITION BY disponible OR servicio ORDER BY length(nombre), nombre) AS turno FROM con_stock
 )
-SELECT nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad, servicio, combo, disponible, puntaje, count(*) OVER ()::int AS total
+SELECT id, descripcion, "imagenUrl", nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad, servicio, combo, disponible, puntaje, count(*) OVER ()::int AS total
 FROM turnos ORDER BY CASE WHEN turno <= CASE WHEN disponible OR servicio THEN 6 ELSE 2 END THEN 0 ELSE 1 END, disponible DESC, length(nombre), nombre LIMIT 8`;
 
 /** Mismo tipo de producto (primera palabra del nombre), con existencias y precio; primero el que más se parece. */
@@ -75,19 +81,33 @@ ${CATALOGO_SQL}, parecidos AS (
   SELECT m.*, (SELECT count(*) FROM unnest($patrones::text[]) AS t(patron) WHERE m.texto LIKE t.patron)::int AS puntaje
   FROM catalogo m WHERE m.original LIKE $tipo AND NOT m.servicio AND NOT m.combo AND m."precioVenta" > 1 AND ${CON_EXISTENCIAS}
 )
-SELECT nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad FROM parecidos
+SELECT id, descripcion, "imagenUrl", nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad FROM parecidos
 ORDER BY puntaje DESC, abs("precioVenta" - $precio::numeric), nombre LIMIT 4`;
 const tipoDe = (nombre: string) => palabrasBusqueda(nombre)[0] ?? '';
 const precioTexto = (f: { precio: string; unidad: string }) => Number(f.precio) > 1 ? `$ ${pesos.format(Number(f.precio))}${f.unidad === 'm' ? ' por metro' : ''}` : 'consultar con un asesor';
 
+/** El código identifica la foto sin mostrar direcciones ni datos internos completos. */
+const extras = (f: Pick<FilaProducto, 'id' | 'descripcion' | 'imagenUrl'>): Record<string, string> => ({
+  ...(f.descripcion?.trim() ? { descripcion: f.descripcion.trim().slice(0, 400) } : {}), ...(esFotoPropia(f.imagenUrl) ? { foto: f.id.slice(0, 8) } : {})
+});
+const MAX_FOTOS = 2;
+async function enviarFoto(args: Record<string, unknown>): Promise<ResultadoHerramienta> {
+  const codigos = (Array.isArray(args.codigos) ? args.codigos : []).map(c => String(c).toLowerCase()).filter(c => /^[0-9a-f]{8}$/.test(c)).slice(0, MAX_FOTOS);
+  const filas = codigos.length ? await models.sequelize.query<Pick<FilaProducto, 'nombre' | 'precio' | 'unidad' | 'imagenUrl'>>(
+    `SELECT btrim(nombre) AS nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad, "imagenUrl" FROM "Productos" WHERE activo IS TRUE AND left(id::text, 8) = ANY($codigos::text[]) LIMIT ${MAX_FOTOS}`, { type: QueryTypes.SELECT, bind: { codigos } }) : [];
+  const fotos = filas.flatMap(f => esFotoPropia(f.imagenUrl) ? [{ nombre: f.nombre, texto: `*${f.nombre}*${Number(f.precio) > 1 ? `\n${precioTexto(f)}` : ''}`, url: f.imagenUrl }] : []);
+  if (!fotos.length) return { resultado: { error: 'No hay foto de ese producto. Dilo y ofrece que un asesor se la envíe.' } };
+  return { resultado: { enviadas: fotos.map(f => f.nombre), nota: 'Las fotos llegan junto a tu mensaje: preséntalas en una frase, sin escribir enlaces ni códigos.' }, fotos: fotos.map(({ texto, url }) => ({ texto, url })) };
+}
+
 /** Si lo que pidió está agotado y entre lo disponible no hay nada de ese tipo, busca lo más parecido. */
-async function alternativas(filas: FilaProducto[]): Promise<{ nombre: string; precio: string }[]> {
+async function alternativas(filas: FilaProducto[]): Promise<Record<string, string>[]> {
   const conExistencias = new Set(filas.filter(f => f.disponible || f.servicio).map(f => tipoDe(f.nombre)));
   const agotado = filas.find(f => !f.disponible && !f.servicio && !f.combo && tipoDe(f.nombre) && !conExistencias.has(tipoDe(f.nombre)));
   if (!agotado) return [];
   const [tipo, ...resto] = palabrasBusqueda(agotado.nombre);
-  const parecidos = await models.sequelize.query<Pick<FilaProducto, 'nombre' | 'precio' | 'unidad'>>(ALTERNATIVAS_SQL, { type: QueryTypes.SELECT, bind: { tipo: `${tipo}%`, patrones: resto.map(contiene), precio: Number(agotado.precio) || 0 } });
-  return parecidos.map(f => ({ nombre: f.nombre, precio: precioTexto(f) }));
+  const parecidos = await models.sequelize.query<Pick<FilaProducto, 'id' | 'descripcion' | 'imagenUrl' | 'nombre' | 'precio' | 'unidad'>>(ALTERNATIVAS_SQL, { type: QueryTypes.SELECT, bind: { tipo: `${tipo}%`, patrones: resto.map(contiene), precio: Number(agotado.precio) || 0 } });
+  return parecidos.map(f => ({ nombre: f.nombre, precio: precioTexto(f), ...extras(f) }));
 }
 
 async function buscarProductos(args: Record<string, unknown>): Promise<ResultadoHerramienta> {
@@ -101,7 +121,8 @@ async function buscarProductos(args: Record<string, unknown>): Promise<Resultado
     productos: filas.map(f => ({
       nombre: f.nombre,
       precio: precioTexto(f),
-      disponibilidad: f.servicio ? 'servicio' : f.combo ? 'consultar con un asesor' : f.disponible ? 'disponible' : 'agotado'
+      disponibilidad: f.servicio ? 'servicio' : f.combo ? 'consultar con un asesor' : f.disponible ? 'disponible' : 'agotado',
+      ...extras(f)
     })),
     ...(parecidos.length ? { alternativas_disponibles: parecidos, nota_alternativas: 'Lo que pidió está agotado: dilo y ofrece estas opciones con su precio.' } : {}),
     ...(filas[0].puntaje < palabras.length ? { nota: 'Coincidencia parcial: aclara que son opciones parecidas.' } : {}),
@@ -159,6 +180,7 @@ export function datosNegocio(config: Pick<ConfigModel, 'horario' | 'direccion' |
 export async function ejecutarHerramienta(nombre: string, args: Record<string, unknown>, contexto: ContextoHerramientas): Promise<ResultadoHerramienta> {
   switch (nombre) {
     case 'buscar_productos': return buscarProductos(args);
+    case 'enviar_foto': return enviarFoto(args);
     case 'estado_reparacion': return estadoReparacion(args, contexto);
     case 'info_negocio': return { resultado: datosNegocio(contexto.config) };
     case 'pasar_a_persona': return { resultado: { ok: true }, pasarAPersona: String(args.motivo ?? '').trim().slice(0, 200) || 'El cliente pidió un asesor' };

@@ -6,14 +6,17 @@ import { errorMessage } from '../utils/errors.js';
 import { escapeHtml } from '../utils/html.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { showConfirm, showToast } from '../utils/toast.js';
+import { montarProductos } from './chatbot-productos.js';
 import { montarWhatsapp } from './chatbot-whatsapp.js';
 
 const DIAS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']] as const;
+/** Preguntas habituales en tiendas de videojuegos; las que queden sin respuesta no se guardan. */
+const SUGERIDAS = ['¿Hacen envíos o domicilios? ¿Cuánto cuestan?', '¿Reciben consolas o juegos en parte de pago?', '¿Venden a crédito o permiten separar?', '¿Qué trae la consola al comprarla?', '¿Las consolas usadas tienen garantía?', '¿Cuánto cuesta la revisión y cuánto se demora?', '¿Instalan juegos? ¿Qué precio tiene?'];
 const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', deepseek: 'DeepSeek' };
 const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'deepseek'];
 const AVISO_DEEPSEEK = 'DeepSeek guarda los datos en China y puede usarlos para entrenar sus modelos. El sistema oculta teléfonos, documentos y correos, pero el resto de lo que escriba el cliente sí se envía. ¿Confirma que conoce este aviso?';
 const HERRAMIENTAS: Record<string, string> = {
-  buscar_productos: 'Buscó productos', estado_reparacion: 'Consultó una reparación', info_negocio: 'Leyó los datos del negocio', pasar_a_persona: 'Pasó a un asesor'
+  buscar_productos: 'Buscó productos', enviar_foto: 'Envió fotos', estado_reparacion: 'Consultó una reparación', info_negocio: 'Leyó los datos del negocio', pasar_a_persona: 'Pasó a un asesor'
 };
 /** Costos medidos con preguntas reales; dólar a $ 4.000. */
 const DETALLE_MODELO: Record<string, string> = {
@@ -60,6 +63,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       <ul class="nav nav-tabs mb-3" data-bs-toggle="tabs" role="tablist">
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-simulador" class="nav-link active" data-bs-toggle="tab" role="tab" aria-selected="true"><i class="ti ti-messages me-1" aria-hidden="true"></i>Simulador</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ajustes" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-building-store me-1" aria-hidden="true"></i>Negocio</a></li>
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-productos" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-package me-1" aria-hidden="true"></i>Productos</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ia" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-cpu me-1" aria-hidden="true"></i>IA</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-whatsapp" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-brand-whatsapp me-1" aria-hidden="true"></i>WhatsApp</a></li>
       </ul>
@@ -98,7 +102,8 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
               ${area('chatbot-bienvenida', 'Mensaje de bienvenida', 'Se agrega a la primera respuesta (opcional)', 2, 500)}
             </div></div></div>
             <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h2 class="card-title">Preguntas frecuentes</h2>
-                <button type="button" id="chatbot-agregar" class="btn btn-sm btn-outline-primary ms-auto"><i class="ti ti-plus me-1" aria-hidden="true"></i>Agregar</button></div>
+                <button type="button" id="chatbot-sugerir" class="btn btn-sm btn-ghost-primary ms-auto me-2">Ver sugeridas</button>
+                <button type="button" id="chatbot-agregar" class="btn btn-sm btn-outline-primary"><i class="ti ti-plus me-1" aria-hidden="true"></i>Agregar</button></div>
               <div id="chatbot-preguntas" class="card-body"></div></div>
               <div class="card mb-3"><div class="card-header"><h2 class="card-title">Cómo habla</h2></div><div class="card-body">
                 <div class="mb-3"><label class="form-label" for="chatbot-estilo">Forma de hablar</label>
@@ -113,6 +118,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
               </div></div></div>
           </div><div class="mt-3 text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></form>
         </div>
+        <div class="tab-pane" id="tab-chatbot-productos" role="tabpanel"><div id="chatbot-productos"></div></div>
         <div class="tab-pane" id="tab-chatbot-ia" role="tabpanel"><div id="chatbot-ia"></div></div>
         <div class="tab-pane" id="tab-chatbot-whatsapp" role="tabpanel"><div id="chatbot-whatsapp"></div></div>
       </div>
@@ -178,6 +184,11 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       if (eventos.signal.aborted || actual !== turno) return;
       conversacionId = r.conversacionId;
       espera.remove(); agregar('bot', r.texto); pintarDetalle(r);
+      for (const foto of r.fotos) {
+        const burbuja = agregar('bot', foto.texto.replaceAll('*', '')), imagen = Object.assign(new Image(), { src: foto.url, alt: 'Foto del producto' });
+        imagen.addEventListener('load', () => { mensajes.scrollTop = mensajes.scrollHeight; }, opciones);
+        burbuja.classList.add('chatbot-msj--foto'); burbuja.prepend(imagen);
+      }
       if (r.resultado !== 'ok') agregar('nota', 'La conversación quedó en manos de un asesor. Inicia una nueva para seguir probando.');
     } catch (error) {
       if (eventos.signal.aborted || actual !== turno) return;
@@ -220,6 +231,11 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     estilo.value = config.estiloHabla;
     preguntas = config.preguntas.map(p => ({ ...p })); pintarPreguntas();
   };
+  requireElement('chatbot-sugerir', HTMLButtonElement).addEventListener('click', () => {
+    const actuales = leerPreguntas(), faltan = SUGERIDAS.filter(s => !actuales.some(p => p.pregunta === s));
+    if (!faltan.length) { showToast('Ya están todas', 'Escribe las respuestas y guarda los cambios.'); return; }
+    preguntas = [...actuales.filter(p => p.pregunta || p.respuesta), ...faltan.map(pregunta => ({ pregunta, respuesta: '' }))]; pintarPreguntas();
+  }, opciones);
   requireElement('chatbot-agregar', HTMLButtonElement).addEventListener('click', () => {
     preguntas = [...leerPreguntas(), { pregunta: '', respuesta: '' }]; pintarPreguntas();
     listaPreguntas.querySelector<HTMLInputElement>('.chatbot-pregunta:last-child input')?.focus();
@@ -234,7 +250,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
         ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
-        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), horarioAtencion: leerAtencion(), limiteDiario: Number(limite.value), estiloHabla: estilo.value
+        preguntas: leerPreguntas().filter(p => p.respuesta || (p.pregunta && !SUGERIDAS.includes(p.pregunta))), horarioAtencion: leerAtencion(), limiteDiario: Number(limite.value), estiloHabla: estilo.value
       }) });
       if (eventos.signal.aborted) return;
       pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');
@@ -310,6 +326,8 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   }, opciones);
 
   montarWhatsapp(requireElement('chatbot-whatsapp', HTMLElement), () => config, nueva_ => { config = nueva_; }, eventos.signal);
+  const productos = montarProductos(requireElement('chatbot-productos', HTMLElement), eventos.signal);
+  container.querySelector('a[href="#tab-chatbot-productos"]')?.addEventListener('click', () => productos.abrir(), opciones);
   nueva(); pintarAjustes(); pintarIA();
 }
 

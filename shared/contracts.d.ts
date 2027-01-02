@@ -81,7 +81,7 @@ export interface WhatsappChat {
   consentimiento: 'aceptado' | 'rechazado' | null; consentimientoEn: string | null;
 }
 export interface WhatsappMensaje {
-  id: UUID; rol: 'cliente' | 'bot' | 'asesor'; tipo: string; contenido: string; archivo: { mime: string; nombre: string | null } | null; autor: string | null;
+  id: UUID; rol: 'cliente' | 'bot' | 'asesor'; tipo: string; contenido: string; archivo: { mime: string; nombre: string | null; /** Foto del catálogo enviada por el bot. */ url?: string } | null; autor: string | null;
   envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null; errorEnvio: string | null; createdAt: string;
   /** Se envió con los botones Acepto y No acepto. */
   permiso: boolean;
@@ -89,7 +89,13 @@ export interface WhatsappMensaje {
   lectura: string | null;
 }
 export interface WhatsappResumen { esperando: number; }
+/** Lo que le falta a un producto para que el bot lo pueda ofrecer. `vendidos`: últimos 180 días. */
+export interface CompletarProducto { id: UUID; nombre: string; precioVenta: number; descripcion: string | null; imagenUrl: string | null; vendidos: number; disponible: boolean; }
+export interface CompletarProductosDTO { totales: { productos: number; precio: number; foto: number; descripcion: number }; hayMas: boolean; productos: CompletarProducto[]; }
+/** Foto del catálogo que acompaña una respuesta del bot. */
+export interface ChatbotFoto { texto: string; url: string; }
 export interface ChatbotRespuesta {
+  fotos: ChatbotFoto[];
   conversacionId: UUID; texto: string; resultado: 'ok' | 'persona' | 'error'; motivo: string | null; proveedor: ChatbotProveedor;
   trazas: ChatbotTraza[]; tokensEntrada: number; tokensSalida: number; costoUsd: number; duracionMs: number;
 }

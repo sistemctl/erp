@@ -79,7 +79,7 @@ export async function responder(entrada: {
     const responderSinIA = async (texto: string, resultado: ChatbotRespuesta['resultado'], motivo: string): Promise<ChatbotRespuesta> => {
       await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'bot', contenido: texto, resultado });
       if (conversacion.estado !== 'persona') await conversacion.update({ estado: 'persona', motivo });
-      return { conversacionId: conversacion.id, texto, resultado, motivo, proveedor, trazas: [], tokensEntrada: 0, tokensSalida: 0, costoUsd: 0, duracionMs: 0 };
+      return { conversacionId: conversacion.id, texto, resultado, motivo, proveedor, trazas: [], fotos: [], tokensEntrada: 0, tokensSalida: 0, costoUsd: 0, duracionMs: 0 };
     };
     if (conversacion.estado === 'persona') return await responderSinIA('Un asesor continuará con esta conversación.', 'persona', conversacion.motivo || 'La conversación ya está con un asesor');
     if (await respuestasDeHoy() >= config.limiteDiario) return await responderSinIA(TEXTO_PERSONA, 'persona', 'Se alcanzó el límite diario de respuestas');
@@ -95,7 +95,7 @@ export async function responder(entrada: {
       ...(r.resultado === 'ok' ? {} : { estado: 'persona' as const, motivo: (r.motivo ?? '').slice(0, 255) })
     });
     return {
-      conversacionId: conversacion.id, texto, resultado: r.resultado, motivo: r.motivo, proveedor, trazas: r.trazas,
+      conversacionId: conversacion.id, texto, resultado: r.resultado, motivo: r.motivo, proveedor, trazas: r.trazas, fotos: r.fotos,
       tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida, costoUsd: r.costoUsd, duracionMs
     };
   } finally { enCurso.delete(conversacion.id); }

@@ -169,7 +169,7 @@ test('las herramientas no exponen costos ni cantidades y son de solo lectura', (
   assert.doesNotMatch(BUSCAR_SQL, /costo|insert|update|delete/i);
   const salida = BUSCAR_SQL.slice(BUSCAR_SQL.lastIndexOf('SELECT'));
   assert.doesNotMatch(salida, /cantidad/);
-  assert.deepEqual(HERRAMIENTAS.map(h => h.nombre), ['buscar_productos', 'estado_reparacion', 'info_negocio', 'pasar_a_persona']);
+  assert.deepEqual(HERRAMIENTAS.map(h => h.nombre), ['buscar_productos', 'enviar_foto', 'estado_reparacion', 'info_negocio', 'pasar_a_persona']);
   assert.match(instrucciones('Demo'), /SOLO de las herramientas/);
   const datos = datosNegocio({ horario: '8 a 6', direccion: '', garantia: ' ', mediosPago: '', preguntas: [] });
   assert.deepEqual(Object.keys(datos), ['horario', 'nota']);

@@ -17,7 +17,8 @@ interface ChatbotMensajeAttributes {
   /** Identificador de Meta: evita procesar dos veces el mismo mensaje. */
   waId: string | null;
   tipo: string;
-  archivo: { id: string; mime: string; nombre: string | null } | null;
+  /** url: foto del catálogo enviada por el bot; los demás archivos están en Meta. */
+  archivo: { id: string; mime: string; nombre: string | null; url?: string } | null;
   /** Transcripción del audio o descripción de la foto, hecha por la IA. */
   lectura: string | null;
   /** Asesor que lo escribió. */

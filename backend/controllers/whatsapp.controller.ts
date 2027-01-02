@@ -191,7 +191,7 @@ async function detalle(id: string): Promise<{ chat: WhatsappChat; mensajes: What
   if (!fila) throw httpError(404, 'El chat no existe.');
   const autores = new Map((await Usuario.findAll({ attributes: ['id', 'nombre'], where: { id: [...new Set(mensajes.flatMap(m => m.usuarioId ?? []))] } })).map(u => [u.id, u.nombre]));
   const aMensaje = (m: MensajeModel): WhatsappMensaje => ({
-    id: m.id, rol: m.rol, tipo: m.tipo, contenido: m.contenido, archivo: m.archivo ? { mime: m.archivo.mime, nombre: m.archivo.nombre } : null,
+    id: m.id, rol: m.rol, tipo: m.tipo, contenido: m.contenido, archivo: m.archivo ? { mime: m.archivo.mime, nombre: m.archivo.nombre, ...(m.archivo.url ? { url: m.archivo.url } : {}) } : null,
     autor: m.usuarioId ? autores.get(m.usuarioId) ?? 'Asesor' : null, envio: m.envio, errorEnvio: m.errorEnvio, permiso: m.resultado === PERMISO, lectura: m.lectura, createdAt: m.createdAt.toISOString()
   });
   return { chat: aChat(fila), mensajes: mensajes.reverse().map(aMensaje) };
@@ -279,7 +279,7 @@ const MIME_SEGURO = /^(?:image\/(?:jpeg|png|webp|gif)|audio\/(?:ogg|mpeg|mp4|aac
 export const verArchivo: Handler<Body> = async (req, res, next) => {
   try {
     const mensaje = UUID.test(req.params.id) ? await ChatbotMensaje.findByPk(req.params.id) : null;
-    if (!mensaje?.archivo) throw httpError(404, 'El archivo no existe.');
+    if (!mensaje?.archivo?.id) throw httpError(404, 'El archivo no existe.');
     const cred = credenciales(await obtenerConfig());
     if (!cred) throw httpError(409, 'WhatsApp no está conectado.');
     const datos = await descargarArchivo(cred.token, mensaje.archivo.id);

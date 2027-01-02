@@ -12318,6 +12318,23 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
 /* El navegador decide si la etiqueta va en su línea: siempre bajo la foto o el audio. */
 .wa-msj__lectura { display: block; margin-top: 6px; font-size: var(--type-caption); font-style: italic; opacity: .85; }
 .wa-horario { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.chatbot-msj--foto img { display: block; max-width: 100%; max-height: 260px; margin-bottom: 6px; border-radius: var(--radius-md); }
+.cp-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-busqueda { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.cp-busqueda input[type=search] { flex: 1 1 220px; }
+.cp-item { display: flex; gap: 16px; padding: 16px; border-top: 1px solid var(--tblr-border-color); }
+.cp-item__foto { flex: 0 0 88px; text-align: center; }
+.cp-item__datos { flex: 1; min-width: 0; }
+.cp-item__campos { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 8px 0; }
+.cp-precio { flex: 0 1 180px; }
+.cp-descripcion { flex: 1 1 280px; }
+.cp-foto { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 88px; height: 88px; overflow: hidden; border: 1px dashed var(--ink-secondary); border-radius: var(--radius-md); color: var(--ink-secondary); font-size: var(--type-caption); cursor: pointer; }
+.cp-foto:has(img) { border-style: solid; border-color: var(--tblr-border-color); }
+.cp-foto:focus-within { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.cp-foto img { width: 100%; height: 100%; object-fit: cover; }
+.cp-foto .ti { font-size: 1.5rem; }
+.cp-foto.is-subiendo { opacity: .5; pointer-events: none; }
+@media (max-width: 575.98px) { .cp-item { gap: 12px; padding: 14px 12px; } .cp-item__foto { flex-basis: 64px; } .cp-foto { width: 64px; height: 64px; } .cp-precio { flex: 1 1 100%; } }
 .wa-msj__botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .wa-msj__botones span { padding: 3px 12px; border: 1px solid currentColor; border-radius: 999px; font-size: var(--type-caption); }
 .wa-msj__pie .ti { color: inherit !important; }

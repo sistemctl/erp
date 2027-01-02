@@ -74,7 +74,7 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
 
   const burbuja = (m: WhatsappMensaje) => {
     const envio = m.envio ? ENVIOS[m.envio] : null;
-    const archivo = m.archivo ? `<div class="wa-archivo" data-archivo="${m.id}"><button type="button" class="btn btn-sm btn-outline-secondary">${ARCHIVOS[m.tipo] ?? 'Abrir archivo'}</button></div>` : '';
+    const archivo = m.archivo?.url ? `<div class="wa-archivo"><img src="${escapeHtml(m.archivo.url)}" alt="Foto del producto" loading="lazy"></div>` : m.archivo ? `<div class="wa-archivo" data-archivo="${m.id}"><button type="button" class="btn btn-sm btn-outline-secondary">${ARCHIVOS[m.tipo] ?? 'Abrir archivo'}</button></div>` : '';
     const texto = m.contenido ? conFormato(m.contenido) : m.archivo || m.lectura ? '' : '<em>Mensaje que no se puede mostrar. Revísalo con el cliente.</em>';
     return `<div class="chatbot-msj chatbot-msj--${m.rol === 'cliente' ? 'bot' : 'cliente'}${m.rol === 'bot' ? ' wa-msj--bot' : ''}">${m.rol === 'cliente' ? '' : `<span class="wa-msj__autor">${m.rol === 'bot' ? 'Bot' : escapeHtml(m.autor ?? 'Asesor')}</span>`}${archivo}${texto}${m.lectura ? `<span class="wa-msj__lectura">${m.tipo === 'audio' ? 'Transcripción' : 'En la foto'}: ${escapeHtml(m.lectura)}</span>` : ''}${m.permiso ? '<span class="wa-msj__botones"><span>Acepto</span><span>No acepto</span></span>' : ''}<span class="wa-msj__pie">${hora(m.createdAt)}${envio ? ` <i class="ti ${envio.icono}" title="${envio.texto}" aria-label="${envio.texto}"></i>` : ''}</span>${m.errorEnvio ? `<span class="wa-msj__error">${escapeHtml(m.errorEnvio)}</span>` : ''}</div>`;
   };

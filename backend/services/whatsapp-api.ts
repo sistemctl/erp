@@ -35,8 +35,8 @@ async function graph(token: string, ruta: string, cuerpo?: unknown): Promise<Rec
   try {
     respuesta = await fetch(`${BASE}/${ruta}`, {
       method: cuerpo === undefined ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(15_000),
-      headers: { Authorization: `Bearer ${token}`, ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) })
+      headers: { Authorization: `Bearer ${token}`, ...(cuerpo === undefined || cuerpo instanceof FormData ? {} : { 'Content-Type': 'application/json' }) },
+      ...(cuerpo === undefined ? {} : { body: cuerpo instanceof FormData ? cuerpo : JSON.stringify(cuerpo) })
     });
   } catch { throw new ErrorWhatsapp(0, 'WhatsApp no respondió. Intente de nuevo en un momento.'); }
   const datos = await respuesta.json().catch(() => ({})) as Record<string, unknown>;
@@ -58,6 +58,20 @@ export async function enviarTexto({ phoneId, token }: CredencialesWhatsapp, dest
       type: 'interactive',
       interactive: { type: 'button', body: { text: texto.slice(0, MAX_TEXTO_BOTONES) }, action: { buttons: botones.map(b => ({ type: 'reply', reply: { id: b.id, title: b.titulo } })) } }
     } : { type: 'text', text: { preview_url: false, body: texto } })
+  });
+  return (datos.messages as { id?: string }[] | undefined)?.[0]?.id ?? null;
+}
+
+/** Sube la foto a Meta y la envía: así no depende de que Meta pueda abrir la página. */
+export async function enviarImagen({ phoneId, token }: CredencialesWhatsapp, destino: DestinoWhatsapp, jpeg: Buffer, pie: string): Promise<string | null> {
+  const formulario = new FormData();
+  formulario.append('messaging_product', 'whatsapp'); formulario.append('type', 'image/jpeg');
+  formulario.append('file', new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }), 'producto.jpg');
+  const subida = await graph(token, `${id(phoneId)}/media`, formulario);
+  if (typeof subida.id !== 'string') throw new ErrorWhatsapp(0, 'Meta no recibió la foto.');
+  const datos = await graph(token, `${id(phoneId)}/messages`, {
+    messaging_product: 'whatsapp', recipient_type: 'individual', ...(destino.telefono ? { to: destino.telefono } : { recipient: destino.contacto }),
+    type: 'image', image: { id: subida.id, caption: pie.slice(0, 1024) }
   });
   return (datos.messages as { id?: string }[] | undefined)?.[0]?.id ?? null;
 }

@@ -1,4 +1,4 @@
-import type { ChatbotEstilo, ChatbotTraza } from '../../shared/contracts';
+import type { ChatbotEstilo, ChatbotFoto, ChatbotTraza } from '../../shared/contracts';
 import { ocultarDatosPersonales, quitarEnlacesAjenos, valorNoRespaldado } from '../utils/chatbot-texto';
 import { HERRAMIENTAS, type ResultadoHerramienta } from './chatbot-herramientas';
 import { ErrorIA, type AdaptadorIA, type MensajeIA, type TipoErrorIA, type UsoIA } from './ia/tipos';
@@ -10,7 +10,7 @@ export interface EntradaMotor {
 }
 export interface SalidaMotor {
   texto: string; resultado: 'ok' | 'persona' | 'error'; motivo: string | null; errorIA: TipoErrorIA | null;
-  trazas: ChatbotTraza[]; uso: UsoIA; costoUsd: number;
+  trazas: ChatbotTraza[]; uso: UsoIA; costoUsd: number; fotos: ChatbotFoto[];
 }
 const MAX_PASOS = 5;
 const TIEMPO_TOTAL_MS = 45_000;
@@ -45,10 +45,14 @@ Cómo respondes:
 
 Reglas:
 - Precios, disponibilidad, reparaciones y datos del negocio salen SOLO de las herramientas. Consulta antes de responder, aunque creas saberlo. Nunca inventes ni supongas.
-- Copia los precios tal como los entrega la herramienta. No calcules totales, no conviertas monedas y no ofrezcas descuentos, apartados ni plazos.
+- Copia los precios tal como los entrega la herramienta. No calcules totales, no conviertas monedas y no ofrezcas descuentos ni plazos.
 - Di solo si un producto está disponible o agotado; no conoces las cantidades.
 - Si lo que pide está agotado, dilo y ofrece en el mismo mensaje una o dos alternativas disponibles con su precio, si la herramienta las entrega. No te quedes solo en "está agotado" ni ofrezcas repuestos a quien busca una consola.
 - "[Foto del cliente: …]" y "[Nota de voz del cliente]" son lo que el cliente envió, ya leído por el sistema: responde como si lo hubieras visto u oído. Si la foto muestra un producto, búscalo y di que "parece" ese modelo. Si muestra un daño, no diagnostiques ni des un precio de arreglo que no entregue la herramienta: ofrece la revisión o pasa con un asesor. Si la nota de voz no se entiende, pide que escriba o la repita.
+- Si preguntan qué trae un producto o cómo es, usa su descripción. Si no la tiene o no lo dice, no lo supongas: ofrece que un asesor lo confirme.
+- Si pide una foto o ver el producto, búscalo y usa enviar_foto. Nunca digas que enviaste una foto sin usar esa herramienta.
+- No ofrezcas apartar, separar, reservar ni guardar un producto, tampoco a través de un asesor. Si el cliente lo pide, responde con lo que digan los datos del negocio o, si no lo dicen, usa pasar_a_persona.
+- Para pasar el chat usa pasar_a_persona; nunca digas que lo pasas o que le van a escribir sin usarla.
 - Nunca confirmes que un pago llegó: pasa con un asesor.
 - Para una reparación pide el número de orden y SOLO los últimos 4 dígitos del teléfono o documento. Nunca pidas el número completo, contraseñas ni datos de tarjetas.
 - Pasa con un asesor si el cliente lo pide, tiene un reclamo, quiere comprar, negociar o agendar, o si no encuentras la información.
@@ -69,14 +73,32 @@ export async function conRespaldo(principal: AdaptadorIA, respaldo: AdaptadorIA 
 }
 
 /** Lleva una conversación con cualquier proveedor. No guarda nada: eso lo hace chatbot.service. */
+const PROMESA = /\b(?:te|le|lo|la)\s+(?:v(?:oy|amos)\s+a\s+)?(?:pas(?:o|amos|ar)|comuni(?:co|camos|car)|conect(?:o|amos|ar)|transf(?:iero|erimos|erir))\s+(?:\S+\s+){0,3}?con\s+(?:(?:un|una|el|la|nuestro|alg[uú]n|uno\s+de)\s+\S*\s*(?:asesor|equipo|compañer|persona|t[eé]cnic)|(?:un|una|el|la|nuestro|alg[uú]n)\s+(?:asesor|equipo|compañer|persona|t[eé]cnic)|asesor|él|ella|ellos|alguien)|\bv(?:oy|amos)\s+a\s+(?:pasar|comunicar|conectar|transferir)te\b/i;
+/** El bot afirma que pasa el chat. Ofrecerlo («¿te paso con un asesor?», «si quieres, te paso…») no cuenta. */
+export const prometeAsesor = (texto: string) => texto.replace(/¿[^?]*\?/g, ' ').split(/[.!?\n]+/).some(frase => !/\bsi\s/i.test(frase) && PROMESA.test(frase));
+
+const APARTAR = /\b(?:te|se|le)\s+l[oa]s?\s+(?:apart|separ|reserv|guard)(?:o|amos)\b|\b(?:apart|separ|reserv)[aá]r(?:l[oa]s?|te|tel[oa]s?)\b|\b(?:apart|reserv)ar\b/i;
+const ofreceApartar = (frase: string) => APARTAR.test(frase) && !/\bno\b/i.test(frase);
+/** La IA a veces ofrece apartar aunque se le prohíba: la pregunta se cambia por pasar con un asesor. `ofrece`: quedó afirmado en otra frase. */
+export function sinApartar(texto: string): { texto: string; ofrece: boolean } {
+  let cambiada = false;
+  const frases = texto.split(/(?<=[.!?])(?=\s|$)|(?<=\n)|(?=¿)/).map(frase => {
+    if (!frase.trimStart().startsWith('¿') || !ofreceApartar(frase)) return frase;
+    const nueva = cambiada ? '' : `${/^\s*/.exec(frase)?.[0] ?? ''}¿Quieres que te comunique con un asesor?`;
+    cambiada = true; return nueva;
+  });
+  return { texto: frases.join('').trim(), ofrece: frases.some(ofreceApartar) };
+}
+
 export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
   const { adaptador, clave, empresa, ejecutar } = entrada;
   const uso: UsoIA = { entrada: 0, salida: 0, cache: 0 };
   const trazas: ChatbotTraza[] = [];
   const enlaces = new Set<string>();
+  const fotos = new Map<string, ChatbotFoto>();
   let costoUsd = 0;
   const salida = (texto: string, resultado: SalidaMotor['resultado'], motivo: string | null = null, errorIA: TipoErrorIA | null = null): SalidaMotor =>
-    ({ texto, resultado, motivo, errorIA, trazas, uso, costoUsd });
+    ({ texto, resultado, motivo, errorIA, trazas, uso, costoUsd, fotos: texto === TEXTO_PERSONA ? [] : [...fotos.values()].slice(0, 2) });
 
   const previos = entrada.historial.slice(-12);
   while (previos.length && previos[0].rol !== 'cliente') previos.shift();
@@ -100,6 +122,7 @@ export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
           const r: ResultadoHerramienta = i < 4 ? await ejecutar(llamada.nombre, llamada.args) : { resultado: { error: 'Demasiadas consultas a la vez.' } };
           trazas.push({ herramienta: llamada.nombre, args: llamada.args, resultado: r.resultado });
           if (r.enlace) enlaces.add(r.enlace);
+          for (const foto of r.fotos ?? []) fotos.set(foto.url, foto);
           if (r.pasarAPersona) return salida(TEXTO_PERSONA, 'persona', r.pasarAPersona);
           resultados.push({ llamada, resultado: r.resultado });
         }
@@ -110,8 +133,11 @@ export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
       const datos = datosPrevios + JSON.stringify(trazas.map(t => t.resultado));
       const inventado = valorNoRespaldado(respuesta.texto, datos);
       if (!inventado) {
-        const texto = quitarEnlacesAjenos(respuesta.texto, datos);
-        return texto ? salida([texto, ...[...enlaces].map(e => `Seguimiento: ${e}`)].join('\n\n'), 'ok') : salida(TEXTO_PERSONA, 'persona', 'La IA no dio una respuesta útil');
+        // Si el negocio explica cómo apartar en sus datos, el bot sí puede contarlo.
+        const explicaApartar = /\b(?:apart|separ|reserv)[aáo]/i.test(JSON.stringify([...previos.flatMap(t => t.trazas), ...trazas].filter(t => t.herramienta === 'info_negocio').map(t => t.resultado)));
+        const limpio = quitarEnlacesAjenos(respuesta.texto, datos), { texto, ofrece } = explicaApartar ? { texto: limpio, ofrece: false } : sinApartar(limpio);
+        const pasa = ofrece || prometeAsesor(texto); // si lo dijo, el equipo debe enterarse
+        return texto ? salida([texto, ...[...enlaces].map(e => `Seguimiento: ${e}`)].join('\n\n'), pasa ? 'persona' : 'ok', ofrece ? 'El bot habló de apartar un producto: confírmalo con el cliente' : pasa ? 'El bot le dijo al cliente que lo atenderá un asesor' : null) : salida(TEXTO_PERSONA, 'persona', 'La IA no dio una respuesta útil');
       }
       if (corregido) return salida(TEXTO_PERSONA, 'persona', `Respuesta detenida: la IA mencionó un valor que no está en el sistema (${inventado})`);
       corregido = true;

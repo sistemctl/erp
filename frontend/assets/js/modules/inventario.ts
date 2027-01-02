@@ -349,7 +349,7 @@ export async function initInventario(container: HTMLElement) {
                         <label class="form-label" for="prod-imagen-url">Foto (URL)</label>
                         <div class="input-group">
                           <span class="input-group-text"><i class="ti ti-photo" aria-hidden="true"></i></span>
-                          <input type="url" id="prod-imagen-url" class="form-control" placeholder="https://…">
+                          <input type="text" inputmode="url" id="prod-imagen-url" class="form-control" placeholder="https://…">
                         </div>
                       </div>
                     </div>

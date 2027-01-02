@@ -3,10 +3,11 @@ import models = require('../models');
 import type ConfigModel = require('../models/ChatbotConfig');
 import type ConversacionModel = require('../models/ChatbotConversacion');
 import type MensajeModel = require('../models/ChatbotMensaje');
-import type { PoliticaPrivacidad, WhatsappEstadoDTO } from '../../shared/contracts';
+import type { ChatbotFoto, PoliticaPrivacidad, WhatsappEstadoDTO } from '../../shared/contracts';
 import { descifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
 import { TEXTO_PRIVACIDAD } from '../utils/privacidad';
+import { leerFoto } from '../utils/foto-producto';
 import { lineaAtencion } from '../utils/horario-atencion';
 import { getPublicOrigin } from '../utils/public-url';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
@@ -20,7 +21,7 @@ import {
 import { consultarIA, leerClave, MAX_CARACTERES, obtenerConfig, respuestasDeHoy } from './chatbot.service';
 import { gemini } from './ia/gemini';
 import { ErrorIA } from './ia/tipos';
-import { descargarArchivo, enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
+import { descargarArchivo, enviarImagen, enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
 
 const { sequelize, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
 const DIA_MS = 24 * 3600_000;
@@ -255,6 +256,7 @@ async function atenderPendientes(id: string): Promise<boolean> {
     if (turno.texto && atencion) turno.texto += `\n\n${atencion}`;
     const mensaje = await cerrarTurno(id, ids, turno);
     if (mensaje) await entregar(config, cred, conversacion, mensaje);
+    if (mensaje && mensaje.envio !== 'fallido') await enviarFotos(config, cred, conversacion, turno.fotos ?? [], turno.motivo ? 'persona' : 'bot');
     return !!mensaje;
   };
   if (conversacion.consentimiento !== 'aceptado') return responder(await turnoPermiso(config, conversacion, pendientes));
@@ -281,7 +283,7 @@ async function atenderPendientes(id: string): Promise<boolean> {
     if (lectura.entrada) turno.ia = { proveedor: 'gemini', tokensEntrada: lectura.entrada, tokensSalida: lectura.salida, costoUsd: lectura.costoUsd.toFixed(6), duracionMs: 0, trazas: [], resultado: 'persona' };
   }
   else {
-    const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: [...ids, ...preguntas.map(m => m.id)] }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()
+    const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: [...ids, ...preguntas.map(m => m.id)] }, [Op.not]: { rol: 'bot', tipo: 'imagen' }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()
       .filter(m => m.rol === 'cliente' || m.envio !== 'fallido').map(m => ({ rol: m.rol, contenido: aTexto(m), trazas: m.trazas }));
     const { r, duracionMs, intentosReparacion } = await consultarIA({
       config, proveedor: config.proveedor, clave, mensaje: preguntas.map(aTexto).join('\n').slice(-MAX_LEIDO), historial,
@@ -290,6 +292,7 @@ async function atenderPendientes(id: string): Promise<boolean> {
     texto = r.texto;
     turno.motivo = r.resultado === 'ok' ? null : r.motivo ?? 'El bot no pudo responder';
     turno.intentosReparacion = intentosReparacion;
+    turno.fotos = r.fotos;
     turno.ia = { proveedor: config.proveedor, tokensEntrada: r.uso.entrada + lectura.entrada, tokensSalida: r.uso.salida + lectura.salida, costoUsd: (r.costoUsd + lectura.costoUsd).toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado };
   }
   turno.texto = formatoWhatsapp(texto);
@@ -297,7 +300,7 @@ async function atenderPendientes(id: string): Promise<boolean> {
 }
 
 interface Turno {
-  motivo: string | null; texto?: string; intentosReparacion?: number; resultado?: string;
+  motivo: string | null; texto?: string; intentosReparacion?: number; resultado?: string; fotos?: ChatbotFoto[];
   /** Preguntas del permiso que siguen sin respuesta; si falta, ya no hay ninguna pendiente. */
   permisoVeces?: number;
   ia?: Pick<MensajeModel, 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado'>;
@@ -338,7 +341,9 @@ async function marcarFallido(mensaje: MensajeModel, error: ErrorWhatsapp): Promi
 /** Envía un mensaje ya registrado. No se reintenta: repetirlo podría duplicarlo. */
 export async function entregar(config: ConfigModel, cred: CredencialesWhatsapp, conversacion: ConversacionModel, mensaje: MensajeModel): Promise<void> {
   try {
-    const waId = await enviarTexto(cred, conversacion, mensaje.contenido, mensaje.resultado === PERMISO ? BOTONES_PERMISO : []);
+    const foto = mensaje.archivo?.url ? await leerFoto(mensaje.archivo.url) : null;
+    if (mensaje.archivo?.url && !foto) throw new ErrorWhatsapp(0, 'La foto del producto ya no está.');
+    const waId = foto ? await enviarImagen(cred, conversacion, foto, mensaje.contenido) : await enviarTexto(cred, conversacion, mensaje.contenido, mensaje.resultado === PERMISO ? BOTONES_PERMISO : []);
     await mensaje.update({ waId, envio: 'enviado' });
     if (config.waError) await config.update({ waError: null });
   } catch (error) {
@@ -347,6 +352,17 @@ export async function entregar(config: ConfigModel, cred: CredencialesWhatsapp, 
     await marcarFallido(mensaje, error);
   }
   avisar();
+}
+
+/** Las fotos salen después del texto, en orden, y cada una cuenta como un mensaje. */
+async function enviarFotos(config: ConfigModel, cred: CredencialesWhatsapp, conversacion: ConversacionModel, fotos: ChatbotFoto[], estado: 'bot' | 'persona'): Promise<void> {
+  for (const { texto, url } of fotos) {
+    // Si alguien tomó el chat mientras tanto, el bot no envía nada más.
+    if ((await ChatbotConversacion.findByPk(conversacion.id, { attributes: ['estado'] }))?.estado !== estado) return;
+    const mensaje = await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'bot', tipo: 'imagen', contenido: texto, archivo: { id: '', mime: 'image/jpeg', nombre: null, url }, envio: 'enviando', resultado: 'ok' });
+    await entregar(config, cred, conversacion, mensaje);
+    if (mensaje.envio === 'fallido') return;
+  }
 }
 
 /** Retoma lo que quedó a medias si el servidor se reinició. */
