@@ -81,8 +81,8 @@ export async function initInstalaciones(container: HTMLElement) {
         ` : ''
       })}
 
-      <div class="card mb-3" data-m-filter>
-        <div class="card-body py-3"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
+      <div class="card mb-3 erp-filter-card d-print-none" data-m-filter data-plegable>
+        <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <div class="row g-2 align-items-end">
             <div data-m-keep class="col-md-5">
               <label class="form-label">Buscar</label>

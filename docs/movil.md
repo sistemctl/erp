@@ -1,6 +1,18 @@
 # Interfaz
 
-Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Lo móvil vive en `assets/css/mobile.css`, el panel izquierdo del computador y los filtros en `menu.css`, e Inicio en `panel.css`. Nada se convierte solo: cada módulo declara sus piezas.
+Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Las medidas y piezas comunes están en `assets/css/base.css`, lo móvil en `mobile.css`, el panel izquierdo del computador y los filtros en `menu.css`, e Inicio en `panel.css`. Nada se convierte solo: cada módulo declara sus piezas.
+
+## Estilo
+
+- Seis tamaños de letra (`--type-caption`, `small`, `body`, `title`, `page`, `display`) y tres redondeos (`--radius-sm`, `md`, `lg`). No se escriben medidas sueltas.
+- Sombra (`--shadow-overlay`) solo en lo que flota: ventanas, menús y avisos. Lo demás se separa con borde o espacio.
+- El azul es `--accent-color`, también para Tabler (`--tblr-primary`, `--tblr-blue`). Verde, naranja y rojo solo indican estado.
+- Sin mayúsculas sostenidas ni franjas de color al borde.
+- En computador, `data-plegable` en la tarjeta de filtros deja a la vista el buscador (`data-m-keep`) y pliega el resto en «Filtros». El buscador se aplica solo al dejar de escribir.
+- Los estados guardados se muestran con `etiqueta()` (`utils/etiquetas.ts`), nunca en crudo ni en mayúsculas.
+- En formularios, lo obligatorio va arriba y lo demás en «Más datos» (`<details>`).
+- Los documentos impresos (`.cot-doc`, `.pos-receipt`, etiquetas, `@media print`) tienen sus propias medidas y no siguen estas reglas.
+- Tabler, iconos, letra, Chart.js y JsBarcode se sirven desde `assets/vendor/`. Otra letra elegida en Apariencia sí viene de Google Fonts.
 
 ## Tarjetas
 

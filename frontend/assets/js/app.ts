@@ -520,9 +520,6 @@ async function renderLoginView(container: HTMLElement): Promise<void> {
   const logoInner = brand.logoUrl
     ? `<img src="${brand.logoUrl}" alt="${brand.empresa}" class="login-panel__logo-img">`
     : `<i class="ti ti-building-warehouse" aria-hidden="true"></i>`;
-  const stageLogo = brand.logoUrl
-    ? `<div class="login-panel__stage-brand"><img src="${brand.logoUrl}" alt="" class="login-panel__stage-logo"></div>`
-    : '';
 
   container.className = 'login-page-wrap';
   container.innerHTML = `
@@ -540,9 +537,8 @@ async function renderLoginView(container: HTMLElement): Promise<void> {
           </header>
 
           <div class="login-panel__welcome">
-            <p class="login-panel__eyebrow">Acceso al sistema</p>
-            <h1 class="login-panel__title">Bienvenido</h1>
-            <p class="login-panel__subtitle">Ingresa con tu usuario corporativo para continuar.</p>
+            <h1 class="login-panel__title">Inicia sesión</h1>
+            <p class="login-panel__subtitle">Escribe tu usuario y tu contraseña para entrar.</p>
           </div>
 
           <div id="login-error" class="login-panel__error d-none" role="alert"></div>
@@ -573,71 +569,6 @@ async function renderLoginView(container: HTMLElement): Promise<void> {
 
           <footer class="login-panel__footer">Acceso restringido a personal autorizado</footer>
         </div>
-
-        <aside class="login-panel__stage" aria-label="Vista de inventario">
-          ${stageLogo}
-          <div class="login-panel__stage-bg" aria-hidden="true"></div>
-          <div class="login-panel__stage-glow" aria-hidden="true"></div>
-
-          <div class="login-inv" aria-hidden="true">
-            <div class="login-inv__badge">
-              <span class="login-inv__live-dot"></span>
-              Inventario en tiempo real
-            </div>
-
-            <div class="login-inv__warehouse">
-              <div class="login-inv__rack">
-                <div class="login-inv__shelf">
-                  ${[1, 2, 3].map((row) => `
-                    <div class="login-inv__row">
-                      ${[1, 2, 3].map((col) => `
-                        <div class="login-inv__slot login-inv__slot--r${row}c${col}">
-                          <span class="login-inv__box"></span>
-                          <span class="login-inv__qty"></span>
-                        </div>
-                      `).join('')}
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="login-inv__scanner"></div>
-                <div class="login-inv__beam"></div>
-              </div>
-
-              <div class="login-inv__float login-inv__float--sku">
-                <i class="ti ti-barcode"></i>
-                <span>SKU escaneado</span>
-              </div>
-              <div class="login-inv__float login-inv__float--stock">
-                <i class="ti ti-package"></i>
-                <span>+12 uds</span>
-              </div>
-              <div class="login-inv__float login-inv__float--imei">
-                <i class="ti ti-qrcode"></i>
-                <span>IMEI validado</span>
-              </div>
-            </div>
-
-            <div class="login-inv__ticker" aria-hidden="true">
-              <div class="login-inv__ticker-track">
-                <span>Entrada de mercancía · Bodega principal</span>
-                <span>Traslado confirmado · Sede Centro → Norte</span>
-                <span>Alerta stock bajo · Audífonos Pro</span>
-                <span>Serie registrada · Control PS5</span>
-                <span>Entrada de mercancía · Bodega principal</span>
-                <span>Traslado confirmado · Sede Centro → Norte</span>
-                <span>Alerta stock bajo · Audífonos Pro</span>
-                <span>Serie registrada · Control PS5</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="login-panel__stage-copy">
-            <h2 class="login-panel__stage-title">Tu almacén, siempre bajo control</h2>
-            <p class="login-panel__stage-text">
-              Stock por sede, series e IMEI, movimientos y alertas de mínimo — todo sincronizado mientras operas ventas y taller.
-            </p>
-          </div>
-        </aside>
       </div>
     </div>
   `;

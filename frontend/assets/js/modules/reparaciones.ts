@@ -897,7 +897,7 @@ export async function initReparaciones(container: HTMLElement) {
                   <div class="col-md-6 mb-3">
                     <label class="form-label">Técnico Asignado</label>
                     <select id="det-tecnico" class="form-select">
-                      <option value="">-- Por asignar --</option>
+                      <option value="">Por asignar</option>
                       ${tecnicos.map(t => `<option value="${t.id}" ${orden.tecnicoId === t.id ? 'selected' : ''}>${escapeHtml(t.nombre)}</option>`).join('')}
                     </select>
                   </div>

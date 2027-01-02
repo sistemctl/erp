@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { SedeDTO } from '../../../../shared/contracts.js';
 import type { ConfigSistema } from '../types/config.js';
@@ -73,17 +74,17 @@ export async function initCaja(container: HTMLElement) {
           <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs" role="tablist">
             <li class="nav-item" role="presentation">
               <a href="#tab-caja-activa" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
-                <i class="ti ti-lock-open me-1"></i> Caja Activa
+                <i class="ti ti-lock-open me-1"></i> Caja activa
               </a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-historial-cajas" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-history me-1"></i> Historial de Cierres
+                <i class="ti ti-history me-1"></i> Cierres
               </a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-analisis-gastos" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-chart-donut me-1"></i> Análisis de Gastos
+                <i class="ti ti-chart-donut me-1"></i> Gastos
               </a>
             </li>
             <li class="nav-item" role="presentation">
@@ -133,7 +134,7 @@ export async function initCaja(container: HTMLElement) {
                       <div class="col-md-4">
                         <label class="form-label">Sede</label>
                         <select id="hist-caja-sede" class="form-select">
-                          <option value="">-- Todas las Sedes --</option>
+                          <option value="">Todas las sedes</option>
                           ${sedes.map(s => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('')}
                         </select>
                       </div>
@@ -357,7 +358,7 @@ export async function initCaja(container: HTMLElement) {
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn btn-primary ms-auto">Abrir Caja de la Sede</button>
+              <button type="submit" class="btn btn-primary ms-auto">Abrir caja</button>
             </div>
           </form>
         </div>
@@ -425,7 +426,7 @@ export async function initCaja(container: HTMLElement) {
                 <div class="text-secondary small">Efectivo esperado en caja</div>
                 <div id="cierre-efectivo-esperado" class="h2 mb-3"></div>
                 <div class="d-flex flex-wrap gap-2">
-                  <button type="button" id="btn-cierre-confirmar-efectivo" class="btn btn-primary">Conté y tengo ese monto</button>
+                  <button type="button" id="btn-cierre-confirmar-efectivo" class="btn btn-primary">Conté y está completo</button>
                   <button type="button" id="btn-cierre-otro-efectivo" class="btn btn-outline-secondary">Tengo otro monto</button>
                 </div>
               </div>
@@ -433,7 +434,7 @@ export async function initCaja(container: HTMLElement) {
                 <div class="col-md-6">
                   <h4 class="mb-3">Valores en Caja</h4>
                   <div class="mb-3">
-                    <label class="form-label" for="cierre-efectivo">Efectivo Físico Contado</label>
+                    <label class="form-label" for="cierre-efectivo">Efectivo contado</label>
                     <input type="number" id="cierre-efectivo" class="form-control" required min="0" step="0.01" aria-describedby="cierre-efectivo-diferencia">
                     <div id="cierre-efectivo-diferencia" class="small text-secondary mt-2" role="status" aria-live="polite"></div>
                   </div>
@@ -466,7 +467,7 @@ export async function initCaja(container: HTMLElement) {
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn btn-primary ms-auto">Proceder con el Cierre</button>
+              <button type="submit" class="btn btn-primary ms-auto">Cerrar caja</button>
             </div>
           </form>
         </div>
@@ -681,7 +682,7 @@ export async function initCaja(container: HTMLElement) {
             <h3>Caja Cerrada o Inactiva</h3>
             <p class="text-secondary">Para comenzar a operar y registrar transacciones en el Punto de Venta, debe realizar la apertura base de la caja hoy.</p>
             <div class="mt-4">
-              <button id="btn-abrir-caja-inicio" class="btn btn-primary">Hacer Apertura de Caja</button>
+              <button id="btn-abrir-caja-inicio" class="btn btn-primary">Abrir caja</button>
             </div>
           </div>
         `;
@@ -704,68 +705,23 @@ export async function initCaja(container: HTMLElement) {
             Abrió: ${escapeHtml(data.usuarioApertura?.nombre || 'Sin nombre')}. Las ventas están bloqueadas hasta cerrar esta caja y abrir la de hoy. Cuenta el efectivo y registra el motivo del cierre tardío.</div>
           </div>
         ` : ''}
-        <div class="row row-cards mb-4 caja-kpis">
-          <div class="col-md-4">
-            <div class="card card-sm">
-              <div class="card-body">
-                <div class="d-flex align-items-center">
-                  <span class="avatar bg-green-lt me-3"><i class="ti ti-lock-open fs-2"></i></span>
-                  <div>
-                    <h3 class="mb-0">Estado: ABIERTA</h3>
-                    <div class="text-secondary small">Abierta el ${new Date(data.createdAt).toLocaleDateString()} a las ${new Date(data.createdAt).toLocaleTimeString()}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section class="card caja-estado">
+          <div class="caja-estado__main">
+            <span class="caja-estado__label" title="Efectivo físico teórico en caja: apertura + ventas en efectivo − retiros">Efectivo esperado en caja</span>
+            <strong class="caja-estado__monto">${formatter.format(Number(saldoEfectivoTeorico))}</strong>
+            <span class="caja-estado__meta"><span class="badge bg-green-lt">Caja abierta</span> desde ${new Date(data.createdAt).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })} · Retiros: ${formatter.format(Number(data.totalEgresos))}</span>
           </div>
-
-          <div class="col-md-4">
-            <div class="card card-sm">
-              <div class="card-body">
-                <div class="d-flex align-items-center">
-                  <span class="avatar bg-blue-lt me-3"><i class="ti ti-cash fs-2"></i></span>
-                  <div>
-                    <h3 class="mb-0">${formatter.format(Number(saldoEfectivoTeorico))}</h3>
-                    <div class="text-secondary small" title="Efectivo físico teórico en caja: apertura + ventas en efectivo − retiros">Efectivo esperado en caja</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div class="caja-acciones">
+            <button id="btn-pos-cierre" class="btn btn-primary"><i class="ti ti-lock me-2" aria-hidden="true"></i>Cerrar caja</button>
+            <button id="btn-pos-egreso" class="btn btn-outline-secondary" ${data.cierrePendiente ? 'disabled' : ''}>Registrar retiro</button>
+            ${['admin', 'superadmin'].includes(usuario.rol) ? '<button id="btn-pos-liberar" class="btn btn-outline-secondary">Cierre administrativo</button>' : ''}
           </div>
-
-          <div class="col-md-4">
-            <div class="card card-sm">
-              <div class="card-body">
-                <div class="d-flex align-items-center">
-                  <span class="avatar bg-red-lt me-3"><i class="ti ti-upload fs-2"></i></span>
-                  <div>
-                    <h3 class="mb-0">${formatter.format(Number(data.totalEgresos))}</h3>
-                    <div class="text-secondary small" title="Total de retiros de caja (egresos) de esta sesión">Retiros de la sesión</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
 
         ${buildDesglosePagosHtml(data)}
 
-        <div class="mb-4 btn-list text-start caja-acciones">
-          <button id="btn-pos-egreso" class="btn btn-outline-danger" ${data.cierrePendiente ? 'disabled' : ''}>
-            <i class="ti ti-plus me-2"></i> Registrar Egreso / Retiro
-          </button>
-          <button id="btn-pos-cierre" class="btn btn-primary">
-            <i class="ti ti-lock me-2"></i> Hacer Cierre de Caja
-          </button>
-          ${['admin', 'superadmin'].includes(usuario.rol) ? `
-            <button id="btn-pos-liberar" class="btn btn-outline-warning">
-              <i class="ti ti-key me-2"></i> Cierre administrativo
-            </button>
-          ` : ''}
-        </div>
-
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Historial de Retiros de Caja (Egresos del Día)</h3></div>
+          <div class="card-header"><h3 class="card-title">Retiros del día</h3></div>
           <div class="table-responsive">
             <table data-m-cards class="table table-vcenter card-table table-hover">
               <thead>
@@ -795,7 +751,7 @@ export async function initCaja(container: HTMLElement) {
       const abrirCierre = (administrativo = false) => {
         cierreAdministrativo = administrativo;
         requireElement('form-cierre', HTMLFormElement).reset();
-        requireSelector('#modal-cierre .modal-title', HTMLElement).textContent = administrativo ? 'Cierre administrativo con arqueo' : 'Cierre y Cuadre de Caja Diaria';
+        requireSelector('#modal-cierre .modal-title', HTMLElement).textContent = administrativo ? 'Cierre administrativo con arqueo' : 'Cerrar caja';
         requireElement('cierre-efectivo', HTMLInputElement).value = String('');
         efectivoEsperadoCierre = Math.round(saldoEfectivoTeorico * 100) / 100;
         requireElement('cierre-efectivo-esperado', HTMLDivElement).textContent = formatter.format(Number(efectivoEsperadoCierre));
@@ -1134,7 +1090,7 @@ export async function initCaja(container: HTMLElement) {
           <td data-m="value" class="text-end fw-bold text-primary text-nowrap">${formatter.format(Number(totalCobrado))}</td>
           <td data-m="hide" class="text-end text-danger text-nowrap small">${formatter.format(Number(c.totalEgresos))}</td>
           <td data-m="flag" data-m-label="Diferencia" class="text-end fw-bold text-nowrap ${Number(c.diferencia) >= 0 ? 'text-success' : 'text-danger'}">${formatter.format(Number(c.diferencia))}</td>
-          <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
+          <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${escapeHtml(etiqueta(c.estado))}</span></td>
           <td data-m="actions" class="text-end erp-td-actions">
             ${erpAction('chart', { className: 'btn-ver-past-caja', attrs: { 'data-id': c.id, 'data-m-open': 'true' }, label: 'Ver' })}
           </td>
@@ -1430,7 +1386,7 @@ export async function initCaja(container: HTMLElement) {
           </div>
           <div class="col-sm-6 col-md-3">
             <span class="text-secondary small">Estado</span>
-            <div><span class="badge bg-green-lt px-2 py-1">${c.estado.toUpperCase()}</span></div>
+            <div><span class="badge bg-green-lt px-2 py-1">${escapeHtml(etiqueta(c.estado))}</span></div>
           </div>
         </div>
 

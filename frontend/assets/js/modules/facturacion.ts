@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import type { SedeDTO } from '../../../../shared/contracts';
 import type { FacturaDocumento, EmpresaDocumento } from '../types/documents.js';
 import { requireField } from '../utils/dom.js';
@@ -39,7 +40,7 @@ export async function initFacturacion(container: HTMLElement) {
       })}
 
       <div class="erp-list-workspace">
-      <div class="card erp-filter-card d-print-none">
+      <div class="card erp-filter-card d-print-none" data-plegable>
         <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <form id="form-filtros-facturacion" class="row g-2 align-items-end">
             <div data-m-keep class="col-md-3">
@@ -49,7 +50,7 @@ export async function initFacturacion(container: HTMLElement) {
             <div class="col-md-2">
               <label class="form-label">Estado</label>
               <select id="filtro-estado" class="form-select">
-                <option value="">-- Todos --</option>
+                <option value="">Todos</option>
                 <option value="pagada">Pagada</option>
                 <option value="pendiente">Pendiente</option>
                 <option value="abono_parcial">Abono Parcial</option>
@@ -61,7 +62,7 @@ export async function initFacturacion(container: HTMLElement) {
               <div class="col-md-2">
                 <label class="form-label">Sede</label>
                 <select id="filtro-sede" class="form-select">
-                  <option value="">-- Todas --</option>
+                  <option value="">Todas</option>
                   ${sedes.map(s => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('')}
                 </select>
               </div>
@@ -150,7 +151,7 @@ export async function initFacturacion(container: HTMLElement) {
           <td data-m="flag">${origen}</td>
           <td data-m="value" class="text-end fw-bold">${formatter.format(Number(f.total))}</td>
           <td data-m="status" class="text-center">
-            <span class="badge ${badgeClass} px-2 py-1">${f.estado.toUpperCase()}</span>
+            <span class="badge ${badgeClass} px-2 py-1">${escapeHtml(etiqueta(f.estado))}</span>
           </td>
           <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`

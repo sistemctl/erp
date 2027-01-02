@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { requireField } from '../utils/dom.js';
 import type { VentaDetalleDTO, DevolucionDTO, ComisionesDTO, DescuentoDTO, ReparacionVentaDTO } from '../types/sales.js';
 import type { SedeDTO, SessionUser } from '../../../../shared/contracts';
@@ -58,22 +59,22 @@ export async function initVentas(container: HTMLElement) {
           <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs" role="tablist">
             <li class="nav-item" role="presentation">
               <a href="#tab-historial" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
-                <i class="ti ti-history me-1"></i> Historial de Ventas
+                <i class="ti ti-history me-1"></i> Ventas
               </a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-comisiones" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-percentage me-1"></i> Comisiones de Vendedores
+                <i class="ti ti-percentage me-1"></i> Comisiones
               </a>
             </li>
              <li class="nav-item" role="presentation">
               <a href="#tab-descuentos" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-discount-2 me-1"></i> Reporte de Descuentos (Price Override)
+                <i class="ti ti-discount-2 me-1"></i> Descuentos
               </a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-reparaciones" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-tools me-1"></i> Historial de Reparaciones
+                <i class="ti ti-tools me-1"></i> Reparaciones
               </a>
             </li>
           </ul>
@@ -82,7 +83,7 @@ export async function initVentas(container: HTMLElement) {
           <div class="tab-content">
             <div class="tab-pane active show" id="tab-historial" role="tabpanel">
               <div class="erp-list-workspace">
-              <div class="card erp-filter-card">
+              <div class="card erp-filter-card d-print-none" data-plegable>
                 <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-ventas" class="row g-2 align-items-end">
                     <div data-m-keep class="col-md-3">
@@ -92,7 +93,7 @@ export async function initVentas(container: HTMLElement) {
                     <div class="col-md-2">
                       <label class="form-label">Vendedor</label>
                       <select id="filtro-vendedor-venta" class="form-select">
-                        <option value="">-- Todos --</option>
+                        <option value="">Todos</option>
                         ${vendedores.map(v => `<option value="${v.id}">${escapeHtml(v.nombre)}</option>`).join('')}
                       </select>
                     </div>
@@ -100,7 +101,7 @@ export async function initVentas(container: HTMLElement) {
                       <div class="col-md-2">
                         <label class="form-label">Sede</label>
                         <select id="filtro-sede-venta" class="form-select">
-                          <option value="">-- Todas --</option>
+                          <option value="">Todas</option>
                           ${sedes.map(s => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('')}
                         </select>
                       </div>
@@ -150,7 +151,7 @@ export async function initVentas(container: HTMLElement) {
                     <div class="col-md-3">
                       <label class="form-label">Vendedor / Cajero</label>
                       <select id="filtro-vendedor-comision" class="form-select">
-                        <option value="">-- Todos --</option>
+                        <option value="">Todos</option>
                         ${vendedores.map(v => `<option value="${v.id}">${escapeHtml(v.nombre)}</option>`).join('')}
                       </select>
                     </div>
@@ -219,7 +220,7 @@ export async function initVentas(container: HTMLElement) {
 
             <div class="tab-pane" id="tab-reparaciones" role="tabpanel">
               <div class="erp-list-workspace">
-              <div class="card erp-filter-card">
+              <div class="card erp-filter-card d-print-none" data-plegable>
                 <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <form id="form-filtros-reparaciones" class="row g-2 align-items-end">
                     <div data-m-keep class="col-md-3">
@@ -229,7 +230,7 @@ export async function initVentas(container: HTMLElement) {
                     <div class="col-md-2">
                       <label class="form-label">Estado</label>
                       <select id="filtro-estado-reparacion" class="form-select">
-                        <option value="">-- Todos --</option>
+                        <option value="">Todos</option>
                         <option value="recibido">Recibido</option>
                         <option value="diagnostico">Diagnóstico</option>
                         <option value="en_reparacion">En Reparación</option>
@@ -242,7 +243,7 @@ export async function initVentas(container: HTMLElement) {
                       <div class="col-md-2">
                         <label class="form-label">Sede</label>
                         <select id="filtro-sede-reparacion" class="form-select">
-                          <option value="">-- Todas --</option>
+                          <option value="">Todas</option>
                           ${sedes.map(s => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('')}
                         </select>
                       </div>
@@ -425,7 +426,7 @@ export async function initVentas(container: HTMLElement) {
 
     tbodyVentas.innerHTML = data.map((v) => {
       const itemsStr = formatItemsCell(v);
-      const pagosStr = v.pagos ? v.pagos.map((p) => p.metodo.toUpperCase()).join('/') : 'Efectivo';
+      const pagosStr = v.pagos ? v.pagos.map((p) => etiqueta(p.metodo)).join(' + ') : 'Efectivo';
       const ticketBtn = v.factura?.id
         ? erpAction('ticket', { className: 'btn-ticket-venta', title: 'Reimprimir ticket POS', attrs: { 'data-factura': v.factura.id } })
         : '';
@@ -775,7 +776,7 @@ export async function initVentas(container: HTMLElement) {
         <td data-m="title">${escapeHtml(o.cliente ? o.cliente.nombre : 'Cliente General')}</td>
         <td data-m="detail" data-m-label="Técnico">${escapeHtml(o.tecnico ? o.tecnico.nombre : 'Sin Técnico')}</td>
         <td data-m="detail" data-m-label="Sede">${escapeHtml(o.sede ? o.sede.nombre : 'N/A')}</td>
-        <td data-m="status"><span class="badge ${badgeClasses[o.estado] || 'bg-secondary text-white'}">${o.estado.toUpperCase()}</span></td>
+        <td data-m="status"><span class="badge ${badgeClasses[o.estado] || 'bg-secondary text-white'}">${escapeHtml(etiqueta(o.estado))}</span></td>
         <td data-m="detail" data-m-label="Mano de obra" class="text-end text-secondary">${formatter.format(parseFloat(String(o.costoManoObra || 0)))}</td>
         <td data-m="detail" data-m-label="Repuestos" class="text-end text-danger">${formatter.format(parseFloat(String(o.costoRepuestos || 0)))}</td>
         <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(parseFloat(String(o.totalCobrado || 0)))}</td>

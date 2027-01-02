@@ -219,9 +219,7 @@ export async function initPos(container: HTMLElement) {
           <section class="pos-panel pos-panel--catalog" aria-labelledby="pos-catalog-heading">
             <div class="pos-panel__head">
               <div class="pos-panel__heading">
-                <span class="pos-step-badge" aria-hidden="true">1</span>
                 <div class="pos-panel__heading-text">
-                  <p class="pos-panel__step">Paso 1</p>
                   <h2 class="pos-panel__title" id="pos-catalog-heading">Agregar productos</h2>
                 </div>
               </div>
@@ -251,10 +249,8 @@ export async function initPos(container: HTMLElement) {
           <section class="pos-panel pos-panel--sale" aria-labelledby="pos-sale-heading">
             <div class="pos-panel__head pos-panel__head--sale">
               <div class="pos-panel__heading">
-                <span class="pos-step-badge pos-step-badge--sale" aria-hidden="true">2</span>
                 <div class="pos-panel__heading-text">
-                  <p class="pos-panel__step">Paso 2</p>
-                  <h2 class="pos-panel__title" id="pos-sale-heading">Productos</h2>
+                  <h2 class="pos-panel__title" id="pos-sale-heading">Venta</h2>
                 </div>
               </div>
               <span class="pos-cart-count" id="pos-cart-count" aria-live="polite">0 productos</span>
@@ -288,7 +284,7 @@ export async function initPos(container: HTMLElement) {
                   <span id="pos-total" class="pos-totals__grand-val">$ 0</span>
                 </div>
                 <button type="button" id="pos-checkout-btn" class="btn btn-primary btn-lg w-100 pos-checkout-btn" disabled>
-                  <span>Continuar al pago</span><i class="ti ti-arrow-right" aria-hidden="true"></i>
+                  <span>Cobrar</span><i class="ti ti-arrow-right" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -374,7 +370,7 @@ export async function initPos(container: HTMLElement) {
         <div class="pos-payment-content">
           <div class="pos-payment-header">
             <button type="button" id="pos-back-to-cart" class="btn btn-icon btn-outline-secondary" aria-label="Volver a productos"><i class="ti ti-arrow-left"></i></button>
-            <h2 class="pos-panel__title">Datos del pago</h2>
+            <h2 class="pos-panel__title">Cobrar</h2>
           </div>
           <form id="form-checkout">
             <div class="modal-body">
@@ -411,7 +407,7 @@ export async function initPos(container: HTMLElement) {
 
                 <!-- Columna de métodos de pago mixto -->
                 <div class="col-md-6">
-                  <h3 class="mb-3 text-secondary">Métodos de Pago combinados</h3>
+                  <h3 class="mb-3">¿Cómo paga?</h3>
                   <div id="checkout-payment-methods"></div>
                   <div class="mb-3 d-none" id="trade-in-payment-wrapper">
                     <label class="form-label text-success fw-bold">Saldo a favor por Trade-In (COP)</label>
@@ -875,7 +871,7 @@ export async function initPos(container: HTMLElement) {
     requireElement('pos-mobile-count', HTMLElement).textContent = badge.textContent;
     requireElement('pos-mobile-total', HTMLElement).textContent = requireElement('pos-total', HTMLElement).textContent;
     requireElement('pos-clear-cart', HTMLButtonElement).disabled = !cart.length;
-    requireSelector('span', HTMLSpanElement, requireElement('pos-checkout-btn', HTMLButtonElement)).textContent = `Continuar · ${requireElement('pos-total', HTMLElement).textContent}`;
+    requireSelector('span', HTMLSpanElement, requireElement('pos-checkout-btn', HTMLButtonElement)).textContent = `Cobrar · ${requireElement('pos-total', HTMLElement).textContent}`;
   }
 
   function renderCart() {
@@ -1181,7 +1177,10 @@ export async function initPos(container: HTMLElement) {
         <button type="button" class="pos-payment-choice" data-payment="${escapeHtml(medio.id)}" aria-pressed="${medio.id === 'efectivo'}" aria-controls="pay-${escapeHtml(medio.id)}"><i class="ti ${medio.id === 'efectivo' ? 'ti-cash' : medio.id === 'tarjeta' ? 'ti-credit-card' : 'ti-wallet'}" aria-hidden="true"></i><span class="pos-payment-label">${escapeHtml(medio.nombre)}</span><i class="ti ti-check pos-payment-check" aria-hidden="true"></i></button>
         <div class="pos-payment-amount" ${medio.id === 'efectivo' ? '' : 'hidden'}>
         <label class="form-label" for="pay-${escapeHtml(medio.id)}">${medio.id === 'efectivo' ? 'Efectivo recibido' : 'Monto'} (COP)</label>
+        <div class="pos-payment-row">
         <input type="number" id="pay-${escapeHtml(medio.id)}" class="form-control pay-metodo" data-metodo="${escapeHtml(medio.id)}" min="0" step="0.01" value="0">
+        <button type="button" class="btn btn-outline-secondary" data-pago-completo title="Poner lo que falta por pagar">Pago completo</button>
+        </div>
         ${medio.id === 'sistecredito' || medio.recaudoDiferido ? '<div class="form-hint">Sistecredito liquida este valor después; no entra a Caja hoy.</div>' : ''}
         </div>
       </div>
@@ -1189,6 +1188,14 @@ export async function initPos(container: HTMLElement) {
     wrapper.querySelectorAll('.pay-metodo').forEach((input) => {
       input.addEventListener('input', updateChangeCalculations);
     });
+    wrapper.querySelectorAll('[data-pago-completo]').forEach(button => button.addEventListener('click', () => {
+      const propio = requireSelector('input', HTMLInputElement, button.closest('.pos-payment-method') ?? wrapper);
+      // Completa solo lo que falta: respeta lo escrito en los otros medios y el saldo por Trade-In.
+      const otros = [...document.querySelectorAll<HTMLInputElement>('.pay-metodo')].filter(input => input !== propio)
+        .reduce((suma, input) => suma + parseFloat(input.value || '0'), parseFloat(requireElement('pay-trade-in', HTMLInputElement).value || '0'));
+      propio.value = String(Math.max(0, Math.round((saleTotals.total - otros) * 100) / 100));
+      updateChangeCalculations();
+    }));
     wrapper.querySelectorAll('[data-payment]').forEach(button => button.addEventListener('click', () => {
       const method = button.closest('.pos-payment-method');
       if (!(method instanceof HTMLElement)) return;

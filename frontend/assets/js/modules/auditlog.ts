@@ -1,4 +1,5 @@
 interface AuditLogDTO { createdAt: string; accion: string; modulo: string; registroId: string | null; ip: string | null; usuario?: { nombre: string; email: string } | null; sede?: { nombre: string } | null; valorAnterior?: Record<string, unknown> | null; valorNuevo?: Record<string, unknown> | null; }
+import { etiqueta } from '../utils/etiquetas.js';
 import { requireElement } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { apiFetch } from '../api.js';
@@ -27,7 +28,7 @@ export function renderAuditLogTabHtml() {
       </div>
 
       <div class="erp-list-workspace">
-      <div class="card erp-filter-card d-print-none">
+      <div class="card erp-filter-card d-print-none" data-plegable>
         <div class="card-body py-2"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <form id="form-audit-filter" class="row g-2 align-items-end">
             <div data-m-keep class="col-md-3">
@@ -59,12 +60,12 @@ export function renderAuditLogTabHtml() {
               <label class="form-label">Acción</label>
               <select id="filter-accion" class="form-select form-select-sm">
                 <option value="">Todas las acciones</option>
-                <option value="CREATE">CREATE</option>
-                <option value="UPDATE">UPDATE</option>
-                <option value="DELETE">DELETE</option>
-                <option value="LOGIN">LOGIN</option>
-                <option value="PRICE_OVERRIDE">PRICE_OVERRIDE</option>
-                <option value="EGRESO_CAJA">EGRESO_CAJA</option>
+                <option value="CREATE">Creó</option>
+                <option value="UPDATE">Modificó</option>
+                <option value="DELETE">Eliminó</option>
+                <option value="LOGIN">Ingresó</option>
+                <option value="PRICE_OVERRIDE">Cambió un precio</option>
+                <option value="EGRESO_CAJA">Retiró de caja</option>
               </select>
             </div>
             <div class="col-md-2">
@@ -197,7 +198,7 @@ async function loadAuditLogs() {
             <span class="fw-bold">${escapeHtml(log.usuario ? log.usuario.nombre : 'Sistema / Externo')}</span><br>
             <span class="text-secondary small">${escapeHtml(log.usuario ? log.usuario.email : '')}</span>
           </td>
-          <td data-m="value"><span class="badge ${actionBadge} text-uppercase px-2 py-1">${escapeHtml(log.accion)}</span></td>
+          <td data-m="value"><span class="badge ${actionBadge} text-uppercase px-2 py-1">${escapeHtml(etiqueta(log.accion))}</span></td>
           <td data-m="status"><strong class="text-muted">${escapeHtml(log.modulo)}</strong></td>
           <td data-m="hide"><code class="text-secondary">${log.registroId || 'N/A'}</code></td>
           <td data-m="note">
@@ -227,7 +228,7 @@ function showAuditDetail(log: AuditLogDTO) {
   requireElement('audit-det-modulo', HTMLElement).textContent = log.modulo;
 
   const badge = requireElement('audit-det-accion', HTMLElement);
-  badge.textContent = log.accion;
+  badge.textContent = etiqueta(log.accion);
   badge.className = 'badge ';
   if (log.accion === 'CREATE') badge.classList.add('bg-success');
   else if (log.accion === 'UPDATE') badge.classList.add('bg-warning');

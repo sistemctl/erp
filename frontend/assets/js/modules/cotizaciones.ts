@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import type { ClienteDTO, ProductoDTO, SedeDTO } from '../../../../shared/contracts';
 import type { CotizacionDocumento, EmpresaDocumento } from '../types/documents.js';
 import { apiRequired } from '../utils/api-required.js';
@@ -56,7 +57,7 @@ export async function initCotizaciones(container: HTMLElement) {
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-nueva-cot" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <span id="cot-tab-titulo"><i class="ti ti-plus me-1"></i> Nueva Cotización</span>
+                <span id="cot-tab-titulo"><i class="ti ti-plus me-1"></i> Nueva cotización</span>
               </a>
             </li>
           </ul>
@@ -66,7 +67,7 @@ export async function initCotizaciones(container: HTMLElement) {
             <!-- TAB 1: HISTORIAL -->
             <div class="tab-pane active show" id="tab-historial-cot" role="tabpanel">
               <div class="erp-list-workspace">
-              <div class="card erp-filter-card">
+              <div class="card erp-filter-card d-print-none" data-plegable>
                 <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                   <div class="row g-2 align-items-end">
                     <div data-m-keep class="col-md-4">
@@ -76,7 +77,7 @@ export async function initCotizaciones(container: HTMLElement) {
                     <div class="col-md-3">
                       <label class="form-label" for="filtro-cot-estado">Estado</label>
                       <select id="filtro-cot-estado" class="form-select">
-                        <option value="">-- Todos los Estados --</option>
+                        <option value="">Todos los estados</option>
                         <option value="borrador">Borrador</option>
                         <option value="enviada">Enviada</option>
                         <option value="aprobada">Aprobada</option>
@@ -125,14 +126,14 @@ export async function initCotizaciones(container: HTMLElement) {
                     <div class="col-md-4 mb-3">
                       <label class="form-label">Sede</label>
                       <select id="cot-sede" class="form-select" required>
-                        <option value="">-- Seleccionar Sede --</option>
+                        <option value="">Seleccionar sede</option>
                         ${sedes.map(s => `<option value="${s.id}" ${s.id === defaultSedeId ? 'selected' : ''}>${escapeHtml(s.nombre)}</option>`).join('')}
                       </select>
                     </div>
                     <div class="col-md-4 mb-3">
                       <label class="form-label">Cliente</label>
                       <select id="cot-cliente" class="form-select" required>
-                        <option value="">-- Seleccionar Cliente --</option>
+                        <option value="">Seleccionar cliente</option>
                         ${clientes.map(c => `<option value="${c.id}">${escapeHtml(c.nombre)} (${escapeHtml(c.documento || 'Sin doc')})</option>`).join('')}
                       </select>
                     </div>
@@ -144,7 +145,7 @@ export async function initCotizaciones(container: HTMLElement) {
                     <div class="col-md-6 mb-3">
                       <label class="form-label">Cliente</label>
                       <select id="cot-cliente" class="form-select" required>
-                        <option value="">-- Seleccionar Cliente --</option>
+                        <option value="">Seleccionar cliente</option>
                         ${clientes.map(c => `<option value="${c.id}">${escapeHtml(c.nombre)} (${escapeHtml(c.documento || 'Sin doc')})</option>`).join('')}
                       </select>
                     </div>
@@ -979,7 +980,7 @@ export async function initCotizaciones(container: HTMLElement) {
             <td data-m="title">${escapeHtml(c.cliente ? c.cliente.nombre : 'Cliente General')}</td>
             <td data-m="note" data-m-label="Vence">${new Date(c.fechaVencimiento ?? '').toLocaleDateString('es-CO', { timeZone: 'UTC' })}</td>
             <td data-m="value" class="text-end fw-bold text-dark">${formatter.format(Number(c.total))}</td>
-            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
+            <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${escapeHtml(etiqueta(c.estado))}</span></td>
             <td data-m="actions" class="text-end erp-td-actions">
               ${erpActions(`
                 ${erpAction('view', { className: 'btn-view-cot', attrs: { 'data-id': c.id } })}

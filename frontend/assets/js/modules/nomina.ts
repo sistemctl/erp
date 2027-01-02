@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import type { EmpleadoDTO, NominaDTO } from '../types/payroll.js';
 import type { SedeDTO } from '../../../../shared/contracts';
 import type { NominaConfig } from '../utils/nomina-periodo.js';
@@ -68,12 +69,12 @@ export async function initNomina(container: HTMLElement) {
           <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs" role="tablist">
             <li class="nav-item" role="presentation">
               <a href="#tab-empleados" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
-                <i class="ti ti-users me-1"></i> Directorio de Colaboradores
+                <i class="ti ti-users me-1"></i> Colaboradores
               </a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-liquidaciones" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-calculator me-1"></i> Liquidaciones de Nómina
+                <i class="ti ti-calculator me-1"></i> Liquidaciones
               </a>
             </li>
           </ul>
@@ -287,7 +288,7 @@ export async function initNomina(container: HTMLElement) {
               <div class="mb-3">
                 <label class="form-label required">Colaborador</label>
                 <select id="calc-empleado" class="form-select" required>
-                  <option value="">-- Seleccionar colaborador activo --</option>
+                  <option value="">Seleccionar colaborador activo</option>
                   ${empleados.filter(e => e.activo).map(e => `<option value="${e.id}">${escapeHtml(e.nombre)} (${escapeHtml(e.cargo || 'N/A')})</option>`).join('')}
                 </select>
               </div>
@@ -426,10 +427,10 @@ export async function initNomina(container: HTMLElement) {
         <td data-m="title"><strong>${escapeHtml(e.nombre)}</strong><div class="small text-secondary">${escapeHtml(e.email || '')}</div></td>
         <td data-m="meta">${escapeHtml(e.documento)}</td>
         <td data-m="note">${escapeHtml(e.cargo || 'N/A')}<div class="small text-secondary">${escapeHtml(e.sede ? e.sede.nombre : 'N/A')}</div></td>
-        <td data-m="flag"><span class="badge bg-blue-lt">${e.tipoContrato.toUpperCase()}</span></td>
+        <td data-m="flag"><span class="badge bg-blue-lt">${escapeHtml(etiqueta(e.tipoContrato))}</span></td>
         <td data-m="value" class="text-end fw-bold">${formatter.format(Number(e.salarioBase))}</td>
         <td data-m="status" class="text-center">
-          <span class="badge ${e.activo ? 'bg-success-lt' : 'bg-danger-lt'} px-2 py-1">${e.activo ? 'ACTIVO' : 'INACTIVO'}</span>
+          <span class="badge ${e.activo ? 'bg-success-lt' : 'bg-danger-lt'} px-2 py-1">${e.activo ? 'Activo' : 'Inactivo'}</span>
         </td>
         <td data-m="actions" class="text-end erp-td-actions">
           ${erpActions(`
@@ -472,7 +473,7 @@ export async function initNomina(container: HTMLElement) {
           <td data-m="hide" class="text-end text-danger">-${formatter.format(Number(n.totalDeducciones))}</td>
           <td data-m="value" class="text-end fw-bold text-primary">${formatter.format(Number(n.neto))}</td>
           <td data-m="status" class="text-center">
-            <span class="badge ${badgeClass} px-2 py-1">${n.estado.toUpperCase()}</span>
+            <span class="badge ${badgeClass} px-2 py-1">${escapeHtml(etiqueta(n.estado))}</span>
           </td>
           <td data-m="actions" class="text-end erp-td-actions">
             ${erpActions(`
@@ -651,7 +652,7 @@ export async function initNomina(container: HTMLElement) {
             </div>
             <div class="col-6 text-end">
               <span class="text-secondary small">Estado:</span>
-              <div><span class="badge bg-yellow text-yellow-fg px-2 py-1">${n.estado.toUpperCase()}</span></div>
+              <div><span class="badge bg-yellow text-yellow-fg px-2 py-1">${escapeHtml(etiqueta(n.estado))}</span></div>
             </div>
           </div>
 

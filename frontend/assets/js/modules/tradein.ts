@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { cameraButton } from '../utils/camera-scanner.js';
 import type { ClienteDTO, SedeDTO } from '../../../../shared/contracts';
 interface TradeInDTO { id: string; productoInventarioId: string; valoracion: string; imei: string | null; createdAt: string; marca: string; modelo: string; tipoEquipo: string; estadoFisico: string; sede?: { nombre: string } | null; }
@@ -376,7 +377,7 @@ export async function initTradeIn(container: HTMLElement) {
               <span class="text-secondary small">${escapeHtml(ti.tipoEquipo)}</span>
             </td>
             <td data-m="meta"><code>${escapeHtml(ti.imei || 'N/A')}</code></td>
-            <td data-m="status"><span class="badge ${physicalBadge}">${ti.estadoFisico.toUpperCase()}</span></td>
+            <td data-m="status"><span class="badge ${physicalBadge}">${escapeHtml(etiqueta(ti.estadoFisico))}</span></td>
             <td data-m="value" class="text-end fw-bold text-success">${formatter.format(Number(ti.valoracion))}</td>
             <td data-m="detail" data-m-label="Sede">${escapeHtml(ti.sede ? ti.sede.nombre : 'N/A')}</td>
           </tr>

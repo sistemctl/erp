@@ -78,11 +78,11 @@ export const DEFAULT_THEME: Theme = {
     accentDark: '#3b82f6',
     accentSoft: 'rgba(37, 99, 235, 0.08)',
     accentGlow: 'rgba(37, 99, 235, 0.12)',
-    canvas: '#f4f7fb',
+    canvas: '#f7f8fa',
     surface: '#ffffff',
     ink: '#0b1220',
     inkSecondary: '#64748b',
-    inkMuted: '#94a3b8',
+    inkMuted: '#667085',
     borderSubtle: 'rgba(15, 23, 42, 0.09)',
     borderHairline: 'rgba(15, 23, 42, 0.055)',
     success: '#059669',
@@ -101,20 +101,20 @@ export const DEFAULT_THEME: Theme = {
   layout: {
     sidebarWidth: 236,
     borderRadiusSm: 8,
-    borderRadiusMd: 12,
-    borderRadiusLg: 16,
-    borderRadiusXl: 20
+    borderRadiusMd: 10,
+    borderRadiusLg: 14,
+    borderRadiusXl: 16
   },
   buttons: {
     style: 'rounded'
   },
   cards: {
-    style: 'elevated'
+    style: 'bordered'
   },
   effects: {
-    meshGradient: true,
+    meshGradient: false,
     shadowIntensity: 'medium',
-    sidebarAccentBar: true
+    sidebarAccentBar: false
   }
 };
 
@@ -129,11 +129,11 @@ export const THEME_PRESETS: Record<string, { label: string; description: string;
       accentDark: '#3b82f6',
       accentSoft: 'rgba(37, 99, 235, 0.08)',
       accentGlow: 'rgba(37, 99, 235, 0.12)',
-      canvas: '#f4f7fb',
+      canvas: '#f7f8fa',
       surface: '#ffffff',
       ink: '#0b1220',
       inkSecondary: '#64748b',
-      inkMuted: '#94a3b8',
+      inkMuted: '#667085',
       borderSubtle: 'rgba(15, 23, 42, 0.09)',
       borderHairline: 'rgba(15, 23, 42, 0.055)',
       success: '#059669',
@@ -346,7 +346,8 @@ const SHADOW_SCALES: Record<string, ShadowScale> = {
   }
 };
 
-const STORAGE_KEY = 'erp_theme';
+/** El número cambia con el diseño de fábrica: descarta la copia que guardó el navegador. */
+const STORAGE_KEY = 'erp_theme_2';
 let fontLinkEl: HTMLLinkElement | null = null;
 
 /** Merge only defined values, preserving the old partial configuration behavior. */
@@ -445,6 +446,8 @@ export function detectPresetId(theme: ThemeOverride) {
 
 function loadFont(typography: Theme['typography']) {
   const family = typography.fontFamily || DEFAULT_THEME.typography.fontFamily;
+  // La letra de fábrica la sirve el propio ERP (base.css); las demás vienen de Google Fonts.
+  if (family === DEFAULT_THEME.typography.fontFamily) { document.getElementById('theme-font-link')?.remove(); fontLinkEl = null; return; }
   const weights = typography.fontWeights || '400;500;600;700';
   const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@${weights}&display=swap`;
 
@@ -475,6 +478,10 @@ export function applyTheme(rawTheme: ThemeOverride) {
 
   root.style.setProperty('--accent-color', colors.accent);
   root.style.setProperty('--accent-hover', colors.accentHover);
+  if (/^#[0-9a-f]{6}$/i.test(colors.accent)) {
+    const rgb = [1, 3, 5].map(i => parseInt(colors.accent.slice(i, i + 2), 16)).join(', ');
+    for (const nombre of ['primary', 'blue']) document.body.style.setProperty(`--tblr-${nombre}-rgb`, rgb);
+  }
   root.style.setProperty('--accent-dark', colors.accentDark);
   root.style.setProperty('--accent-soft', colors.accentSoft || hexToRgba(colors.accent, dark ? 0.14 : 0.08));
   root.style.setProperty('--accent-glow', colors.accentGlow || hexToRgba(colors.accent, dark ? 0.22 : 0.12));

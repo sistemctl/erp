@@ -1,0 +1,175 @@
+/*
+ * Base visual: medidas y piezas comunes a todos los módulos (ver docs/movil.md, «Estilo»).
+ * Colores, letra y redondeos salen de Configuración → Apariencia (utils/theme.ts).
+ */
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/assets/vendor/plus-jakarta-sans-5.3.1/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/assets/vendor/plus-jakarta-sans-5.3.1/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+@media screen {
+  /* Un solo azul y una sola letra: también en las piezas de Tabler. */
+  body {
+    --tblr-primary: var(--accent-color); --tblr-blue: var(--accent-color); --tblr-link-color: var(--accent-color); --tblr-link-hover-color: var(--accent-hover);
+    --tblr-border-color: var(--border-subtle); --tblr-secondary: var(--ink-secondary);
+  }
+  [data-bs-theme="dark"] { --tblr-primary: var(--accent-dark); --tblr-blue: var(--accent-dark); }
+  body :is(button, input, select, textarea, .btn, .form-control, .form-select) { font-family: inherit; letter-spacing: inherit; }
+  h1, .h1, h2, .h2, h3, .h3 { font-weight: 700; letter-spacing: -.02em; }
+
+  /* Botones: planos, con el mismo alto */
+  .btn { min-height: 38px; border-radius: var(--radius-sm) !important; font-weight: 600; box-shadow: none !important; transition: background-color .15s, border-color .15s, color .15s; transform: none !important; }
+  .btn-sm { min-height: 32px; }
+  .btn:focus-visible { box-shadow: 0 0 0 3px var(--accent-glow) !important; }
+  .btn-primary { background: var(--accent-color) !important; border-color: transparent !important; color: #fff !important; }
+  .btn-primary:is(:hover, :active, .show):not(:disabled) { background: var(--accent-hover) !important; }
+  .btn:is(.btn-outline-secondary, .btn-secondary) { background: var(--surface) !important; border: 1px solid var(--border-strong) !important; color: var(--ink) !important; }
+  .btn:is(.btn-outline-secondary, .btn-secondary):is(:hover, .show):not(:disabled) { background: var(--hover) !important; }
+  .btn:disabled, .btn.disabled { opacity: .5; }
+
+  /* Campos */
+  .form-control, .form-select { min-height: 38px; border-color: var(--border-strong) !important; border-radius: var(--radius-sm) !important; }
+  .form-control::placeholder { color: var(--ink-muted); opacity: 1; }
+  .form-label { font-size: var(--type-small); font-weight: 600; letter-spacing: 0; color: var(--ink); }
+  .form-check-input:checked { background-color: var(--accent-color); border-color: transparent; }
+  .input-group .input-group-text { background: var(--surface); border-color: var(--border-strong); color: var(--ink-secondary); }
+
+  /* Tarjetas: borde fino, sin sombra */
+  .card { border-color: var(--border-subtle) !important; }
+  .card-header { min-height: 52px; padding-block: 12px !important; }
+
+  /* Tablas */
+  .table thead th { padding-block: 10px !important; background: transparent !important; color: var(--ink-secondary) !important; font-size: var(--type-caption) !important; font-weight: 600 !important; letter-spacing: 0; white-space: nowrap; }
+  .table tbody td { padding-block: 10px; }
+  .erp-module td[data-m="meta"] { white-space: nowrap; }
+  .table tbody tr:hover { background: var(--hover) !important; }
+  .table :is(.text-end, .text-right), .erp-module code { font-variant-numeric: tabular-nums; }
+  .erp-module code { padding: 0; background: none; color: var(--ink-secondary); font-family: inherit; font-size: var(--type-small); }
+
+  /* Estados: fondo suave, sin borde ni mayúsculas */
+  .badge { padding: 4px 9px !important; border-color: transparent !important; font-size: var(--type-caption) !important; font-weight: 600 !important; letter-spacing: 0; text-transform: none !important; }
+
+  /* Pestañas: texto con línea, sin cajas */
+  #app .erp-module .nav-tabs { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; gap: 4px; margin-bottom: 16px; padding: 0; border: 0; border-bottom: 1px solid var(--border-subtle); background: none; }
+  #app .erp-module .card-header > .nav-tabs { margin-bottom: -12px; border-bottom: 0; }
+  #app .erp-module .nav-tabs .nav-link { position: relative; white-space: nowrap; padding: 10px; border: 0 !important; border-radius: var(--radius-sm) var(--radius-sm) 0 0 !important; background: none !important; box-shadow: none !important; color: var(--ink-secondary) !important; font-size: var(--type-body); font-weight: 600; }
+  #app .erp-module .nav-tabs .nav-link:hover { color: var(--ink) !important; background: var(--hover) !important; }
+  #app .erp-module .nav-tabs .nav-link.active { color: var(--accent-color) !important; }
+  #app .erp-module .nav-tabs .nav-link.active::after { content: ''; position: absolute; inset: auto 8px 0; height: 2px; border-radius: 2px; background: currentColor; }
+  [data-bs-theme="dark"] #app .erp-module .nav-tabs .nav-link.active { color: var(--accent-dark) !important; }
+
+  /* Pantallas con pestañas: el contenido va directo sobre el fondo, sin una caja que lo encierre */
+  #app .erp-module > .card:has(> .card-header > .nav-tabs) { border: 0 !important; background: none !important; }
+  #app .erp-module > .card:has(> .card-header > .nav-tabs) > .card-header { min-height: 0; padding: 0 !important; border-bottom: 1px solid var(--border-subtle) !important; }
+  #app .erp-module > .card > .card-header > .nav-tabs { margin: 0; }
+  #app .erp-module > .card:has(> .card-header > .nav-tabs) > .card-body { padding: 16px 0 0 !important; }
+
+  /* Filtros: una fila limpia encima de la tabla */
+  #app .erp-module .erp-filter-card { border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  #app .erp-module .erp-filter-card > .card-body { padding: 0 !important; background: none !important; }
+  #app .erp-module .erp-filter-card .form-label { margin-bottom: 4px; color: var(--ink-secondary); font-size: var(--type-caption) !important; }
+  #app .erp-module .erp-list-workspace { display: grid; gap: 16px; border: 0; background: none; box-shadow: none; overflow: visible; }
+  #app .erp-module .erp-list-workspace > :is(.erp-filter-card, .erp-table-panel) { margin: 0 !important; }
+  #app .erp-module .erp-table-panel { border: 1px solid var(--border-subtle) !important; border-radius: var(--radius-lg) !important; background: var(--surface) !important; }
+
+  #app .erp-module .rep-toolbar { padding: 0; border: 0; background: none; }
+
+  /* Ventanas */
+  .modal-content { border: 1px solid var(--border-subtle) !important; border-radius: var(--radius-lg) !important; box-shadow: var(--shadow-overlay) !important; }
+  .modal-header, .modal-footer { background: var(--surface) !important; }
+  .dropdown-menu { box-shadow: var(--shadow-overlay) !important; }
+  .dropdown-item:is(:hover, :focus) { background: var(--hover) !important; color: var(--ink) !important; }
+
+  /* Avisos y listas vacías */
+  .alert { --aviso: var(--accent-color); border: 1px solid color-mix(in srgb, var(--aviso) 28%, var(--surface)) !important; background: color-mix(in srgb, var(--aviso) 7%, var(--surface)) !important; box-shadow: none !important; color: var(--ink) !important; }
+  #erp-version-nueva { z-index: 1040 !important; background: var(--surface) !important; box-shadow: var(--shadow-overlay) !important; }
+  .alert-success { --aviso: var(--color-success); } .alert-warning { --aviso: var(--color-warning); } .alert-danger { --aviso: var(--color-danger); }
+  .erp-empty-state__title { font-weight: 600; }
+
+  /* Inicio de sesión */
+  #app.login-page-wrap { background: var(--canvas); }
+  .login-panel { display: block; width: 100%; max-width: 420px; min-height: 0; margin-inline: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface); box-shadow: none; }
+  .login-panel__form { padding: 36px 32px; }
+  .login-panel__form::before { content: none; }
+  .login-panel__title { font-size: var(--type-display); }
+  .login-panel__label { font-size: var(--type-small); color: var(--ink); }
+  .login-panel .login-panel__input { min-height: 46px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+  .login-panel .login-panel__submit { box-shadow: none; }
+
+  /* Filtros plegables en computador: buscador y estado a la vista, el resto en «Filtros» */
+  @media (min-width: 768px) {
+    #app .erp-module [data-plegable] > .card-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    [data-plegable] .m-filters { order: 2; position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: var(--type-body); font-weight: 600; }
+    [data-plegable] .m-filters:hover { background: var(--hover); }
+    [data-plegable] .m-filters:is([aria-expanded="true"], .has-filters) { border-color: var(--accent-color); color: var(--accent-color); }
+    [data-plegable] .m-filters.has-filters::after { content: attr(data-total); position: static; display: grid; place-items: center; width: auto; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 10px; background: var(--accent-color); color: #fff; font-size: var(--type-caption); }
+    #app .erp-module [data-plegable] .row.align-items-end { flex: 1 1 0; min-width: 0; align-items: center !important; }
+    #app .erp-module [data-plegable] .row.align-items-end:not(:has(.inv-filter-inline)) { flex: 0 1 auto; align-items: flex-end !important; }
+    #app .erp-module [data-plegable] .row > [data-m-keep]:has(input) { flex: 0 1 360px; width: 360px; max-width: 360px; }
+    #app .erp-module [data-plegable].is-open .m-filters { align-self: flex-end; }
+    [data-plegable] [data-m-keep] .form-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #app .erp-module [data-plegable]:not(.is-open) .row > :not([data-m-keep]), [data-plegable]:not(.is-open) [data-m-extra] { display: none !important; }
+    #app .erp-module [data-plegable] .row > :has(.inv-filter-inline) { flex: 1 1 420px; }
+  }
+
+  @media (min-width: 768px) {
+    .compras-oc-filtros[data-plegable] { display: flex; flex-wrap: wrap; align-items: flex-end; }
+    .compras-oc-filtros[data-plegable]:not(.is-open) > :not([data-m-keep], .m-filters) { display: none !important; }
+    .compras-oc-filtros[data-plegable] > .m-filters { order: 0; } .compras-oc-filtros[data-plegable] > [data-m-keep] { order: -1; flex: 0 1 380px; }
+  }
+
+  /* Tableros y resúmenes: sin fondos de color */
+  #app .rep-kanban-col__head { background: none; border-bottom: 1px solid var(--border-subtle); }
+  #app .compras-summary-grid > * { border-top: 1px solid var(--border-subtle); }
+  #app .compras-summary-grid > *::before { content: none; }
+
+  /* Ventanas y formularios largos: fondo liso, sin franjas ni degradados */
+  :is(.cli-modal__header, .inst-modal__header, .inst-detalle__header, .inst-detalle__footer, .oc-form__header, .rep-orden-panel, .inst-detalle__add, .nomina-emp-wage) { background: var(--surface) !important; }
+  .modal-body:is(.cli-modal__body, .inst-modal__body, .inst-detalle__body, .rep-orden-modal__body) { background: var(--surface) !important; }
+  :is(.cli-modal__header, .inst-modal__header, .inst-detalle__header, .oc-form__header)::before, .nomina-emp-wage__rail { content: none; background: none !important; }
+  .inst-detalle__grand { border-left: 1px solid var(--border-subtle); }
+
+  /* Punto de venta */
+  .pos-product-card-price, .pos-product-card-stock { white-space: nowrap; }
+  .pos-product-card-footer { flex-wrap: wrap; gap: 2px 8px; }
+  .pos-panel__head, .pos-panel__head--sale { background: none !important; }
+  .pos-payment-row { display: grid; gap: 6px; }
+  .pos-payment-row .btn { padding-inline: 8px; white-space: nowrap; }
+  .pos-module .pos-payment-layout .alert { padding: 12px 14px; }
+
+  .side__head .navbar-brand :is(.fs-2, .fs-3) { font-size: 1.15rem !important; }
+
+  /* Caja */
+  .caja-estado { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 16px; padding: 20px; }
+  .caja-estado__main { display: grid; gap: 4px; }
+  .caja-estado__label, .caja-estado__meta { color: var(--ink-secondary); font-size: var(--type-small); }
+  .caja-estado__monto { font-size: 2rem; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .caja-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Inventario */
+  .inv-ledger td { white-space: nowrap; }
+  .inv-ledger td:nth-child(2) { white-space: normal; }
+
+  /* Crear producto: lo esencial primero */
+  #modal-producto .prod-form-card { padding: 0; border: 0; background: none; }
+  #modal-producto .prod-form-card + .prod-form-card { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-subtle); border-radius: 0; }
+  #modal-producto .prod-form-props { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+  .prod-codigo-row { display: flex; gap: 8px; }
+  .prod-codigo-row .form-control { flex: 1; min-width: 0; }
+  .prod-mas { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
+  .prod-mas > summary { padding: 14px 0; color: var(--accent-color); font-weight: 600; cursor: pointer; }
+  .prod-mas > summary small { margin-left: 8px; color: var(--ink-secondary); font-size: var(--type-caption); font-weight: 500; }
+}
+
+/* En teléfono todo lo que se toca mide al menos 44 px */
+@media screen and (max-width: 991.98px) {
+  /* El aviso va arriba: abajo taparía el botón de cobrar y el menú. */
+  #erp-version-nueva { top: 8px; bottom: auto !important; width: max-content; }
+  .btn:not(.btn-sm), .erp-topbar-actions button, .form-control, .form-select { min-height: 44px; }
+  .prod-mas > summary small { display: block; margin: 2px 0 0; }
+}
+@media screen and (max-width: 767.98px) {
+  .caja-estado { padding: 16px; }
+  .caja-acciones { width: 100%; }
+  .caja-acciones .btn { flex: 1 1 40%; }
+  .caja-acciones #btn-pos-cierre { flex-basis: 100%; }
+  #app .erp-module .erp-table-panel:has(table[data-m-cards]) { border: 0 !important; background: none !important; }
+}

@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { cameraButton } from '../utils/camera-scanner.js';
 import type { SedeDTO, ProductoDTO } from '../../../../shared/contracts';
 import type { SerieDTO, SerieHistorial } from '../types/catalog.js';
@@ -230,7 +231,7 @@ export async function initSeries(container: HTMLElement) {
             <div class="col-md-6">
               <div class="mb-1"><span class="text-secondary">Producto:</span> <strong>${escapeHtml(info.producto.nombre)}</strong></div>
               <div class="mb-1"><span class="text-secondary">Código Barras:</span> <code>${escapeHtml(info.producto.codigoBarras)}</code></div>
-              <div class="mb-1"><span class="text-secondary">Estado actual:</span> <span class="badge bg-blue-lt">${info.estado.toUpperCase()}</span></div>
+              <div class="mb-1"><span class="text-secondary">Estado actual:</span> <span class="badge bg-blue-lt">${escapeHtml(etiqueta(info.estado))}</span></div>
             </div>
             <div class="col-md-6">
               <div class="mb-1"><span class="text-secondary">Sede:</span> ${escapeHtml(info.sede.nombre)}</div>

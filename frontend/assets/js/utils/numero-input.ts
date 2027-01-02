@@ -116,10 +116,11 @@ export function mejorarCampoNumerico(input: HTMLInputElement): void {
   input.classList.add('erp-num-input');
   mejorados.add(input);
 
+  let asignaciones = 0;
   Object.defineProperty(input, 'value', {
     configurable: true,
     get() { return aNumeroPlano(nativo.get!.call(this) as string, decimales); },
-    set(v: unknown) { nativo.set!.call(this, aTextoColombiano(v, decimales)); validar(this as HTMLInputElement); }
+    set(v: unknown) { asignaciones += 1; nativo.set!.call(this, aTextoColombiano(v, decimales)); validar(this as HTMLInputElement); }
   });
   input.value = actual;
 
@@ -174,7 +175,9 @@ export function mejorarCampoNumerico(input: HTMLInputElement): void {
 
   input.form?.addEventListener('reset', () => {
     // reset() restaura el atributo value original (sin formato): se reformatea después.
-    setTimeout(() => { nativo.set!.call(input, aTextoColombiano(nativo.get!.call(input), decimales)); validar(input); }, 0);
+    // Si la pantalla asignó un valor tras el reset, ya está formateado: releer «39.500» lo volvería 39,5.
+    const antes = asignaciones;
+    setTimeout(() => { if (asignaciones !== antes) return; nativo.set!.call(input, aTextoColombiano(nativo.get!.call(input), decimales)); validar(input); }, 0);
   });
   validar(input);
 }

@@ -278,16 +278,6 @@
   /* Caja: saldo y acciones primero; los medios de pago, en una lista */
   #caja-modulo-body { display: flex; flex-direction: column; }
   #caja-modulo-body > .alert { order: -3; }
-  #caja-modulo-body > .caja-kpis { order: -2; --tblr-gutter-y: 8px; --tblr-gutter-x: 8px; margin-bottom: 12px !important; }
-  #caja-modulo-body > .caja-acciones { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px !important; }
-  #caja-modulo-body > .caja-acciones .btn { margin: 0; padding: 8px !important; font-size: 14px !important; white-space: normal; }
-  #caja-modulo-body > .caja-acciones #btn-pos-liberar { grid-column: 1 / -1; }
-  .caja-kpis > :nth-child(2) { order: -1; }
-  .caja-kpis > :nth-child(2) h3 { font-size: 26px; }
-  .caja-kpis > :not(:nth-child(2)) { flex: 0 0 50%; width: 50%; }
-  .caja-kpis > :not(:nth-child(2)) .avatar { display: none; }
-  .caja-kpis > :not(:nth-child(2)) h3 { font-size: 15px; }
-  .caja-kpis .card { height: 100%; }
   .erp-module .row:has(> * > .caja-metodo-card) { --tblr-gutter-y: 0px; }
   .erp-module .caja-metodo-card { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: transparent; box-shadow: none; }
   .erp-module .caja-metodo-card > .d-flex { margin: 0 !important; }

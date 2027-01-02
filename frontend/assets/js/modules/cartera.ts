@@ -51,7 +51,7 @@ export async function initCartera(container: HTMLElement) {
             <div class="col-md-3">
               <label class="form-label">Antigüedad de Mora</label>
               <select id="filtro-morosidad" class="form-select">
-                <option value="">-- Toda la Cartera --</option>
+                <option value="">Toda la cartera</option>
                 <option value="0-30">Al día / Corto plazo (0-30 días)</option>
                 <option value="30-60">Mora temprana (30-60 días)</option>
                 <option value="60-90">Mora media (60-90 días)</option>
@@ -61,7 +61,7 @@ export async function initCartera(container: HTMLElement) {
             <div class="col-md-3">
               <label class="form-label">Estado de la Deuda</label>
               <select id="filtro-estado" class="form-select">
-                <option value="">-- Todos los Estados --</option>
+                <option value="">Todos los estados</option>
                 <option value="al_dia">Activa (Al Día)</option>
                 <option value="vencida">Vencida</option>
                 <option value="pagada">Liquidada / Pagada</option>

@@ -109,7 +109,7 @@ export async function initInventario(container: HTMLElement) {
       <div class="tab-content">
       <div class="tab-pane active show" id="tab-inventario-catalogo" role="tabpanel">
       <div class="erp-list-workspace">
-      <div class="card erp-filter-card d-print-none" role="search">
+      <div class="card erp-filter-card d-print-none" data-plegable role="search">
         <div class="card-body"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
           <div class="row g-2 align-items-end">
             <div class="col-6 col-md-2">
@@ -135,7 +135,7 @@ export async function initInventario(container: HTMLElement) {
               <div class="inv-filter-inline w-100">
                 <div class="inv-chips" role="group" aria-label="Estado de stock">
                   <button type="button" class="inv-chip is-active" data-stock="todos">Todos <span class="inv-chip__n" data-stock-n="todos"></span></button>
-                  <button type="button" class="inv-chip" data-stock="ok">OK <span class="inv-chip__n" data-stock-n="ok"></span></button>
+                  <button type="button" class="inv-chip" data-stock="ok">Disponible <span class="inv-chip__n" data-stock-n="ok"></span></button>
                   <button type="button" class="inv-chip" data-stock="bajo" title="Con stock, pero en o bajo el mínimo">Bajo <span class="inv-chip__n" data-stock-n="bajo"></span></button>
                   <button type="button" class="inv-chip" data-stock="agotado" title="Sin unidades en esta sede">Agotado <span class="inv-chip__n" data-stock-n="agotado"></span></button>
                 </div>
@@ -268,11 +268,10 @@ export async function initInventario(container: HTMLElement) {
     </div>
 
     <div class="modal modal-blur fade" id="modal-producto" tabindex="-1" role="dialog" aria-hidden="true">
-      <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content prod-form-modal">
           <div class="modal-header prod-form-modal__header">
             <div class="prod-form-modal__intro">
-              <p class="prod-form-modal__eyebrow">Inventario · catálogo</p>
               <h5 class="modal-title mb-0" id="modal-producto-title">Crear producto</h5>
               <div class="prod-form-modal__meta d-none" id="prod-form-meta" aria-live="polite">
                 <span class="prod-form-meta-chip" id="prod-form-meta-codigo"></span>
@@ -284,24 +283,17 @@ export async function initInventario(container: HTMLElement) {
             <input type="hidden" id="producto-id">
             <div class="modal-body prod-form-modal__body">
 
-              <div class="prod-form-layout">
-                <div class="prod-form-layout__main">
-
-                  <article class="prod-form-card" aria-labelledby="prod-section-identidad">
-                    <header class="prod-form-card__head">
-                      <h6 class="prod-form-card__title" id="prod-section-identidad">Identificación</h6>
-                      <p class="prod-form-card__desc">Nombre, categoría y código para escanear en caja.</p>
-                    </header>
-                    <div class="row g-3">
-                      <div class="col-12">
-                        <label class="form-label" for="prod-nombre">Nombre del producto</label>
-                        <input type="text" id="prod-nombre" class="form-control form-control-lg prod-form-input-title" required placeholder="Ej: Disco duro SSD 1 TB">
-                      </div>
-                      <div class="col-12">
-                        <div class="prod-cat-picker" id="prod-cat-picker">
+              <section class="prod-form-card" aria-labelledby="modal-producto-title">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label" for="prod-nombre">Nombre</label>
+                    <input type="text" id="prod-nombre" class="form-control" required placeholder="Ej: Disco duro SSD 1 TB">
+                  </div>
+                  <div class="col-12">
+                    <div class="prod-cat-picker" id="prod-cat-picker">
                           <div class="prod-cat-picker__label-row">
                             <label class="form-label mb-0" for="prod-cat-trigger">Categoría</label>
-                            <span class="prod-cat-picker__hint">Clic para abrir el catálogo de estantes</span>
+                            
                           </div>
                           <input type="hidden" id="prod-categoria" value="" autocomplete="off">
                           <button type="button" class="prod-cat-picker__trigger" id="prod-cat-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="prod-cat-sheet">
@@ -316,44 +308,36 @@ export async function initInventario(container: HTMLElement) {
                             </span>
                           </button>
                         </div>
-                      </div>
+                  </div>
+                  <div class="col-6 col-md-4">
+                    <label class="form-label" for="prod-costo" id="prod-costo-label">Costo por unidad</label>
+                    <div class="input-group">
+                      <span class="input-group-text">$</span>
+                      <input type="number" id="prod-costo" class="form-control" required step="0.01" min="0" placeholder="0">
                     </div>
-
-                    <div class="prod-barcode-ticket mt-3">
-                      <div class="prod-barcode-ticket__label">
-                        <i class="ti ti-barcode" aria-hidden="true"></i>
-                        <span>Código de barras</span>
-                      </div>
-                      <div class="prod-barcode-ticket__row">
-                        <input type="text" id="prod-codigo" class="form-control prod-barcode-ticket__input" placeholder="Vacío = código interno 29…" spellcheck="false" inputmode="numeric" autocomplete="off">${cameraButton('prod-codigo')}
-                        <button type="button" class="btn btn-primary prod-barcode-ticket__btn" id="btn-generar-codigo" title="Generar código interno">
-                          <i class="ti ti-wand" aria-hidden="true"></i>
-                          <span>Generar</span>
-                        </button>
-                      </div>
-                      <p class="prod-barcode-ticket__hint">Use el de fábrica si existe. Si no, déjelo vacío al crear y el sistema asigna uno interno.</p>
+                  </div>
+                  <div class="col-6 col-md-4">
+                    <label class="form-label" for="prod-venta" id="prod-venta-label">Venta por unidad</label>
+                    <div class="input-group">
+                      <span class="input-group-text">$</span>
+                      <input type="number" id="prod-venta" class="form-control" required step="0.01" min="0" placeholder="0">
                     </div>
-                  </article>
-
-                  <article class="prod-form-card" aria-labelledby="prod-section-detalle">
-                    <header class="prod-form-card__head">
-                      <h6 class="prod-form-card__title" id="prod-section-detalle">Ficha del producto</h6>
-                      <p class="prod-form-card__desc">Detalle para cotizaciones y consulta en tienda.</p>
-                    </header>
-                    <div class="row g-3">
-                      <div class="col-12">
-                        <label class="form-label" for="prod-descripcion">Descripción</label>
-                        <textarea id="prod-descripcion" class="form-control" rows="3" placeholder="Especificaciones, compatibilidad, garantía…" spellcheck="false"></textarea>
-                      </div>
-                      <div class="col-12">
-                        <label class="form-label" for="prod-imagen-url">Foto (URL)</label>
-                        <div class="input-group">
-                          <span class="input-group-text"><i class="ti ti-photo" aria-hidden="true"></i></span>
-                          <input type="text" inputmode="url" id="prod-imagen-url" class="form-control" placeholder="https://…">
-                        </div>
-                      </div>
+                  </div>
+                  <div class="col-12 col-md-4 d-none" id="prod-stock-wrapper">
+                    <label class="form-label" for="prod-stock-actual" id="prod-stock-label">Existencias (sede actual)</label>
+                    <input type="number" id="prod-stock-actual" class="form-control" min="0" step="1" inputmode="numeric" readonly>
+                    <div class="form-hint d-none" id="admin-stock-note">Como administrador puede ajustar o poner en 0 este valor.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="prod-codigo">Código de barras</label>
+                    <div class="prod-codigo-row">
+                      <input type="text" id="prod-codigo" class="form-control" placeholder="Escanéalo o déjalo vacío" spellcheck="false" inputmode="numeric" autocomplete="off">${cameraButton('prod-codigo')}
+                      <button type="button" class="btn btn-outline-secondary" id="btn-generar-codigo" title="Generar código interno">Generar</button>
                     </div>
-                  </article>
+                    <div class="form-hint">Si lo dejas vacío, el sistema asigna uno interno.</div>
+                  </div>
+                </div>
+              </section>
 
                   <article class="prod-form-card prod-combo-card d-none" id="sec-gestion-combo" aria-labelledby="prod-section-combo">
                     <header class="prod-form-card__head prod-combo-card__head">
@@ -416,72 +400,8 @@ export async function initInventario(container: HTMLElement) {
                     </div>
                   </article>
 
-                </div>
-
-                <aside class="prod-form-layout__aside">
-
-                  <article class="prod-form-card prod-form-card--accent" aria-labelledby="prod-section-precios">
-                    <header class="prod-form-card__head">
-                      <h6 class="prod-form-card__title" id="prod-section-precios">Precios y stock</h6>
-                    </header>
-                    <div class="prod-price-grid">
-                      <div class="prod-price-field">
-                        <label class="prod-price-field__label" for="prod-costo" id="prod-costo-label">Costo por unidad</label>
-                        <div class="input-group">
-                          <span class="input-group-text">$</span>
-                          <input type="number" id="prod-costo" class="form-control" required step="0.01" min="0" placeholder="0">
-                        </div>
-                      </div>
-                      <div class="prod-price-field prod-price-field--highlight">
-                        <label class="prod-price-field__label" for="prod-venta" id="prod-venta-label">Venta por unidad</label>
-                        <div class="input-group">
-                          <span class="input-group-text">$</span>
-                          <input type="number" id="prod-venta" class="form-control fw-semibold" required step="0.01" min="0" placeholder="0">
-                        </div>
-                      </div>
-                      <div class="prod-price-field">
-                        <label class="prod-price-field__label" for="prod-minimo">Mínimo alerta</label>
-                        <input type="number" id="prod-minimo" class="form-control" required min="0" value="3">
-                      </div>
-                      <div class="prod-price-field">
-                        <label class="prod-price-field__label" for="prod-unidad">Unidad de medida</label>
-                        <select id="prod-unidad" class="form-select">
-                          <option value="und">und (pieza)</option>
-                          <option value="m">m (metro)</option>
-                        </select>
-                      </div>
-                    </div>
-                    <p class="prod-form-card__desc mb-0 mt-2" id="prod-unidad-hint">
-                      En metros, 1 und de stock = 1 metro. Precio costo/venta es por metro.
-                    </p>
-                    <div id="prod-roll-calculator" class="border rounded p-2 mt-3 d-none">
-                      <p class="small mb-2">Si compras por rollo, calcula el costo de 1 metro antes de guardar.</p>
-                      <div class="row g-2 align-items-end">
-                        <div class="col-sm-5">
-                          <label class="form-label small mb-1" for="prod-roll-costo">Costo del rollo ($)</label>
-                          <input type="number" id="prod-roll-costo" class="form-control" min="0.01" step="0.01" placeholder="Ej. 300000">
-                        </div>
-                        <div class="col-sm-4">
-                          <label class="form-label small mb-1" for="prod-roll-metros">Metros del rollo</label>
-                          <input type="number" id="prod-roll-metros" class="form-control" min="1" step="1" placeholder="Ej. 305">
-                        </div>
-                        <div class="col-sm-3">
-                          <button type="button" id="prod-calcular-costo-metro" class="btn btn-outline-primary w-100">Calcular</button>
-                        </div>
-                      </div>
-                      <p class="small text-secondary mb-0 mt-2" id="prod-costo-metro-resultado"></p>
-                    </div>
-                    <div class="prod-stock-block d-none" id="prod-stock-wrapper">
-                      <label class="prod-price-field__label" for="prod-stock-actual">Existencias (sede actual)</label>
-                      <input type="number" id="prod-stock-actual" class="form-control prod-form-stock-input" readonly>
-                      <p class="prod-form-card__desc mb-0 mt-2 d-none" id="admin-stock-note">Como administrador puede ajustar o poner en 0 este valor.</p>
-                    </div>
-                  </article>
-
-                  <article class="prod-form-card" aria-labelledby="prod-section-propiedades">
-                    <header class="prod-form-card__head">
-                      <h6 class="prod-form-card__title" id="prod-section-propiedades">Comportamiento</h6>
-                    </header>
+              <details class="prod-mas" id="prod-mas">
+                <summary>Más datos<small>Tipo de producto, IVA, mínimo, unidad, descripción y foto</small></summary>
                     <div class="prod-form-props">
                       <label class="prod-form-prop">
                         <input class="prod-form-prop__input" type="checkbox" id="prod-serie">
@@ -534,18 +454,54 @@ export async function initInventario(container: HTMLElement) {
                         </span>
                       </label>
                     </div>
-                  </article>
-
-                </aside>
-              </div>
+                <div class="row g-3 mt-1">
+                  <div class="col-6">
+                    <label class="form-label" for="prod-minimo">Avisar cuando queden</label>
+                    <input type="number" id="prod-minimo" class="form-control" required min="0" value="3">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label" for="prod-unidad">Unidad de medida</label>
+                    <select id="prod-unidad" class="form-select">
+                      <option value="und">und (pieza)</option>
+                      <option value="m">m (metro)</option>
+                    </select>
+                  </div>
+                  <div class="col-12 mt-1">
+                    <p class="form-hint mb-0" id="prod-unidad-hint">En metros, 1 und de stock = 1 metro. Precio costo/venta es por metro.</p>
+                    <div id="prod-roll-calculator" class="border rounded p-2 mt-3 d-none">
+                      <p class="small mb-2">Si compras por rollo, calcula el costo de 1 metro antes de guardar.</p>
+                      <div class="row g-2 align-items-end">
+                        <div class="col-sm-5">
+                          <label class="form-label small mb-1" for="prod-roll-costo">Costo del rollo ($)</label>
+                          <input type="number" id="prod-roll-costo" class="form-control" min="0.01" step="0.01" placeholder="Ej. 300000">
+                        </div>
+                        <div class="col-sm-4">
+                          <label class="form-label small mb-1" for="prod-roll-metros">Metros del rollo</label>
+                          <input type="number" id="prod-roll-metros" class="form-control" min="1" step="1" placeholder="Ej. 305">
+                        </div>
+                        <div class="col-sm-3">
+                          <button type="button" id="prod-calcular-costo-metro" class="btn btn-outline-primary w-100">Calcular</button>
+                        </div>
+                      </div>
+                      <p class="small text-secondary mb-0 mt-2" id="prod-costo-metro-resultado"></p>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="prod-descripcion">Descripción</label>
+                    <textarea id="prod-descripcion" class="form-control" rows="3" placeholder="Especificaciones, compatibilidad, garantía…" spellcheck="false"></textarea>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="prod-imagen-url">Foto (enlace)</label>
+                    <input type="text" inputmode="url" id="prod-imagen-url" class="form-control" placeholder="https://…">
+                  </div>
+                </div>
+              </details>
 
             </div>
             <div class="modal-footer prod-form-modal__footer">
               <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn btn-primary ms-auto">
-                <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>
-                Guardar producto
-              </button>
+              <button type="submit" class="btn btn-outline-secondary ms-auto" id="btn-guardar-otro">Guardar y crear otro</button>
+              <button type="submit" class="btn btn-primary">Guardar producto</button>
             </div>
           </form>
 
@@ -904,6 +860,21 @@ export async function initInventario(container: HTMLElement) {
     renderComboPicker();
   };
 
+  // Al crear, el administrador puede indicar cuántas unidades tiene. Con serial, servicio o combo la cantidad sale de otro lado.
+  const pideCantidadInicial = () => !requireElement('producto-id', HTMLInputElement).value
+    && ['admin', 'superadmin'].includes(usuario.rol)
+    && !['prod-serie', 'prod-servicio', 'prod-combo'].some(campo => requireElement(campo, HTMLInputElement).checked);
+  const syncCantidadInicial = () => {
+    if (requireElement('producto-id', HTMLInputElement).value) return;
+    requireElement('prod-stock-wrapper', HTMLDivElement).classList.toggle('d-none', !pideCantidadInicial());
+  };
+  for (const campo of ['prod-serie', 'prod-servicio']) document.getElementById(campo)?.addEventListener('change', syncCantidadInicial);
+  // Un campo obligatorio plegado no se puede enfocar: se abre la sección para que se vea el aviso.
+  document.getElementById('form-producto')?.addEventListener('invalid', event => {
+    const seccion = event.target instanceof Element ? event.target.closest('details') : null;
+    if (seccion) seccion.open = true;
+  }, true);
+
   const syncProductKind = () => {
     const isCombo = !!document.querySelector<HTMLInputElement>('#prod-combo')?.checked;
     const comboSection = requireElement('sec-gestion-combo', HTMLElement);
@@ -927,6 +898,7 @@ export async function initInventario(container: HTMLElement) {
     if (unidad) unidad.disabled = isCombo;
     renderComboEditor();
     syncProdUnidadHint();
+    syncCantidadInicial();
   };
 
   const formatMovimientoFecha = (fecha: string) => {
@@ -1842,8 +1814,11 @@ export async function initInventario(container: HTMLElement) {
     requireElement('prod-costo-metro-resultado', HTMLParagraphElement).textContent = '';
     syncProdUnidadHint();
 
+    requireElement('prod-stock-label', HTMLLabelElement).textContent = 'Existencias (sede actual)';
+    requireElement('btn-guardar-otro', HTMLButtonElement).classList.add('d-none');
+    requireElement('prod-mas', HTMLDetailsElement).open = false;
     const stockInput = requireElement('prod-stock-actual', HTMLInputElement);
-    const adminNote = requireElement('admin-stock-note', HTMLParagraphElement);
+    const adminNote = requireElement('admin-stock-note', HTMLDivElement);
     setStockBaseline(Number(item.cantidad) || 0);
     requireElement('prod-stock-wrapper', HTMLDivElement).classList.remove('d-none');
 
@@ -1981,7 +1956,7 @@ export async function initInventario(container: HTMLElement) {
         statusBadge = '<span class="inv-status inv-status--low">Bajo</span>';
         statusClass = 'inv-qty--low';
       } else {
-        statusBadge = '<span class="inv-status inv-status--ok">OK</span>';
+        statusBadge = '<span class="inv-status inv-status--ok">Disponible</span>';
         statusClass = 'inv-qty--ok';
       }
 
@@ -2552,12 +2527,18 @@ export async function initInventario(container: HTMLElement) {
       }
     });
 
-    requireElement('btn-nuevo-producto', HTMLButtonElement).addEventListener('click', () => {
+    const prepararProductoNuevo = () => {
       requireElement('form-producto', HTMLFormElement).reset();
       comboComponents = [];
       requireElement('producto-id', HTMLInputElement).value = String('');
-      requireElement('prod-stock-wrapper', HTMLDivElement).classList.add('d-none');
-      delete requireElement('prod-stock-actual', HTMLInputElement).dataset.stockOriginal;
+      const cantidad = requireElement('prod-stock-actual', HTMLInputElement);
+      delete cantidad.dataset.stockOriginal;
+      cantidad.value = '';
+      cantidad.readOnly = false;
+      requireElement('prod-stock-label', HTMLLabelElement).textContent = 'Cantidad que tienes';
+      requireElement('admin-stock-note', HTMLDivElement).classList.add('d-none');
+      requireElement('btn-guardar-otro', HTMLButtonElement).classList.remove('d-none');
+      requireElement('prod-mas', HTMLDetailsElement).open = false;
       clearPendingSerials();
       requireElement('sec-gestion-seriales', HTMLElement).classList.add('d-none');
       requireElement('modal-producto-title', HTMLHeadingElement).textContent = String('Crear producto');
@@ -2569,12 +2550,16 @@ export async function initInventario(container: HTMLElement) {
       syncProdFormMeta();
       syncProductKind();
       syncProdUnidadHint();
+    };
+    requireElement('btn-nuevo-producto', HTMLButtonElement).addEventListener('click', () => {
+      prepararProductoNuevo();
       modalProd.show();
     });
 
     // Submit formulario de producto
     requireElement('form-producto', HTMLFormElement).addEventListener('submit', async (e) => {
       e.preventDefault();
+      const crearOtro = e.submitter?.id === 'btn-guardar-otro';
       const id = requireElement('producto-id', HTMLInputElement).value;
       const codigoRaw = requireElement('prod-codigo', HTMLInputElement).value.trim();
       const sedeId = (requireElement('select-sede-inventario', HTMLSelectElement) ? requireElement('select-sede-inventario', HTMLSelectElement).value : null) || usuario.sedeId;
@@ -2671,6 +2656,14 @@ export async function initInventario(container: HTMLElement) {
             }
           }
 
+          if (pideCantidadInicial() && stockEntered > 0 && newId) {
+            try {
+              await apiFetch(`/productos/${newId}`, { method: 'PUT', body: JSON.stringify({ ajusteStock: stockEntered, stockEsperado: 0, sedeId }) });
+            } catch (stockErr) {
+              showToast('Revisa la cantidad', `El producto se guardó, pero la cantidad no: ${errorMessage(stockErr)}`, 'warning');
+            }
+          }
+
           if (!codigoRaw && created?.codigoBarras) {
             showToast('Producto creado', `Código interno asignado: ${created.codigoBarras}`, 'success');
           } else if (serialsToFlush.length === 0) {
@@ -2678,7 +2671,11 @@ export async function initInventario(container: HTMLElement) {
           }
         }
         clearPendingSerials();
-        modalProd.hide();
+        if (crearOtro) {
+          prepararProductoNuevo();
+          setProdCategoria(categoriaId);
+          requireElement('prod-nombre', HTMLInputElement).focus();
+        } else modalProd.hide();
         stockCacheSedeId = null;
         loadInventario({ force: true });
       } catch (err) {

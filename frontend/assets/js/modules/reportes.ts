@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { escapeHtml } from '../utils/html.js';
 import type { SedeDTO } from '../../../../shared/contracts';
 import type { CuentaDTO, CuentaPagarDTO, CarteraResumen, CuentasPagarResumen, FlujoCaja, MetodoVentaResumen, ProductoVentaResumen, InventarioValorizado } from '../types/finance.js';
@@ -199,7 +200,7 @@ export async function initReportes(container: HTMLElement) {
         <td>${escapeHtml(r.factura?.numeroFactura || '—')}</td>
         <td>${new Date(r.fechaVencimiento).toLocaleDateString()}</td>
         <td class="text-end fw-bold">${formatter.format(Number(r.saldoPendiente))}</td>
-        <td><span class="badge ${r.estado === 'vencida' ? 'bg-red-lt' : 'bg-green-lt'}">${r.estado}</span></td>
+        <td><span class="badge ${r.estado === 'vencida' ? 'bg-red-lt' : 'bg-green-lt'}">${etiqueta(r.estado)}</span></td>
         <td class="text-center">${r.diasVencido > 0 ? r.diasVencido + ' d' : '—'}</td>
       </tr>
     `).join('');

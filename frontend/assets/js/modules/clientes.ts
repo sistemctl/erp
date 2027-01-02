@@ -1,6 +1,7 @@
 interface CompraCliente { numeroVenta: string; createdAt: string; total: string; pagos: { metodo: string }[]; }
 interface ReparacionCliente { numeroOrden: string; createdAt: string; estado: string; tipoEquipo: string; marca: string; modelo: string; totalCobrado: string; }
 interface FacturaCliente { estado: string; total: string; }
+import { etiqueta } from '../utils/etiquetas.js';
 import type { ClienteDTO } from '../../../../shared/contracts';
 import { requireElement } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -290,7 +291,7 @@ export async function initClientes(container: HTMLElement) {
           <td data-m="title"><span class="badge bg-blue text-white">${escapeHtml(com.numeroVenta)}</span></td>
           <td data-m="meta">${new Date(com.createdAt).toLocaleDateString()}</td>
           <td data-m="value" class="text-end fw-bold">${formatter.format(Number(com.total))}</td>
-          <td data-m="status">${escapeHtml(com.pagos.map(p => p.metodo.toUpperCase()).join('/'))}</td>
+          <td data-m="status">${escapeHtml(com.pagos.map(p => etiqueta(p.metodo)).join(' + '))}</td>
         </tr>
       `).join('') : '<tr><td colspan="4" class="text-center py-3 text-secondary">Este cliente no ha realizado compras de catálogo.</td></tr>';
 
@@ -306,7 +307,7 @@ export async function initClientes(container: HTMLElement) {
             <td data-m="meta"><span class="badge bg-purple text-white">${escapeHtml(rep.numeroOrden)}</span></td>
             <td data-m="note">${new Date(rep.createdAt).toLocaleDateString()}</td>
             <td data-m="title">${escapeHtml(rep.tipoEquipo)} ${escapeHtml(rep.marca)} ${escapeHtml(rep.modelo)}</td>
-            <td data-m="status"><span class="badge ${badgeClass}">${escapeHtml(rep.estado.toUpperCase())}</span></td>
+            <td data-m="status"><span class="badge ${badgeClass}">${escapeHtml(etiqueta(rep.estado))}</span></td>
             <td data-m="value" class="text-end fw-bold">${formatter.format(Number(rep.totalCobrado))}</td>
           </tr>
         `;

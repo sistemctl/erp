@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { escapeHtml } from '../utils/html.js';
 import { apiRequired } from '../utils/api-required.js';
 import { requireSelector } from '../utils/dom.js';
@@ -56,19 +57,19 @@ export async function initConfig(container: HTMLElement) {
         <div class="card-header bg-transparent border-bottom">
           <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs" role="tablist">
             <li class="nav-item" role="presentation">
-              <a href="#tab-config-general" class="nav-link active" data-bs-toggle="tab" role="tab"><i class="ti ti-building me-1"></i> Empresa y Límites</a>
+              <a href="#tab-config-general" class="nav-link active" data-bs-toggle="tab" role="tab"><i class="ti ti-building me-1"></i> Empresa</a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-config-sedes" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-map-pin me-1"></i> Sedes</a>
             </li>
             <li class="nav-item" role="presentation">
-              <a href="#tab-config-usuarios" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-users me-1"></i> Usuarios y Accesos</a>
+              <a href="#tab-config-usuarios" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-users me-1"></i> Usuarios</a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-config-twilio" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-bell me-1"></i> Notificaciones</a>
             </li>
             <li class="nav-item" role="presentation">
-              <a href="#tab-config-log" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-mail-opened me-1"></i> Historial Envíos</a>
+              <a href="#tab-config-log" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-mail-opened me-1"></i> Envíos</a>
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-config-apariencia" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-palette me-1"></i> Apariencia</a>
@@ -77,7 +78,7 @@ export async function initConfig(container: HTMLElement) {
               <a href="#tab-config-auditoria" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-shield-lock me-1"></i> Auditoría</a>
             </li>
             <li class="nav-item" role="presentation">
-              <a href="#tab-config-backup" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-database me-1"></i> Copia de Seguridad</a>
+              <a href="#tab-config-backup" class="nav-link" data-bs-toggle="tab" role="tab"><i class="ti ti-database me-1"></i> Respaldo</a>
             </li>
           </ul>
         </div>
@@ -1010,7 +1011,7 @@ export async function initConfig(container: HTMLElement) {
             <td data-m="flag"><span class="badge bg-secondary-lt text-uppercase">${n.canal}</span></td>
             <td data-m="status">
               <span class="badge ${statusBadge} text-white" ${n.errorDetalle ? `title="${escapeHtml(n.errorDetalle)}" style="cursor:help;"` : ''}>
-                ${n.estado.toUpperCase()}
+                ${escapeHtml(etiqueta(n.estado))}
               </span>
             </td>
           </tr>

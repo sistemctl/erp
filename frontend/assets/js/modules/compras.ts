@@ -1,3 +1,4 @@
+import { etiqueta } from '../utils/etiquetas.js';
 import { cameraButton } from '../utils/camera-scanner.js';
 import { apiRequired } from '../utils/api-required.js';
 import type { ProductoDTO, ProveedorDTO, SedeDTO } from '../../../../shared/contracts.js';
@@ -140,19 +141,19 @@ export async function initCompras(container: HTMLElement) {
           <ul class="nav nav-tabs card-header-tabs compras-tabs" data-bs-toggle="tabs" role="tablist">
             <li class="nav-item" role="presentation">
               <a href="#tab-ordenes-compra" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
-                <i class="ti ti-receipt me-1"></i> Historial de Órdenes
+                <i class="ti ti-receipt me-1"></i> Órdenes
               </a>
             </li>
             ${isAdminOrContador ? `
               <li class="nav-item" role="presentation">
                 <a href="#tab-nueva-oc" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                  <i class="ti ti-plus me-1"></i> Nueva Orden (OC)
+                  <i class="ti ti-plus me-1"></i> Nueva orden
                 </a>
               </li>
             ` : ''}
             <li class="nav-item" role="presentation">
               <a href="#tab-cuentas-pagar" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-wallet me-1"></i> Cuentas por Pagar (CPP)
+                <i class="ti ti-wallet me-1"></i> Por pagar
               </a>
             </li>
           </ul>
@@ -169,7 +170,7 @@ export async function initCompras(container: HTMLElement) {
                     <h3 class="compras-table-panel__title">Órdenes de compra</h3>
                     <span class="compras-table-panel__count" id="compras-oc-count"></span>
                   </div>
-                  <div class="compras-oc-filtros d-print-none" data-m-filter role="search" aria-label="Filtrar órdenes de compra"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
+                  <div class="compras-oc-filtros d-print-none" data-m-filter data-plegable role="search" aria-label="Filtrar órdenes de compra"><button type="button" class="m-filters" data-m-filters aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Filtros</span></button>
                     <div data-m-keep class="compras-oc-filtros__field compras-oc-filtros__field--grow">
                       <label class="form-label mb-1" for="oc-filtro-q">Buscar</label>
                       <input type="search" id="oc-filtro-q" class="form-control form-control-sm" placeholder="No. de orden o proveedor" autocomplete="off">
@@ -840,7 +841,7 @@ export async function initCompras(container: HTMLElement) {
           <td data-m="flag" class="text-center">${diasLabel}</td>
           <td data-m="detail" data-m-label="Total factura" class="text-end">${formatter.format(Number(c.total))}</td>
           <td data-m="value" class="text-end text-danger fw-bold">${formatter.format(Number(c.saldoPendiente))}</td>
-          <td data-m="status" class="text-center"><span class="badge ${payBadge} px-2 py-1">${c.estadoPago.toUpperCase()}</span></td>
+          <td data-m="status" class="text-center"><span class="badge ${payBadge} px-2 py-1">${escapeHtml(etiqueta(c.estadoPago))}</span></td>
           <td data-m="field" class="text-end">
             ${isAdminOrContador ? `
               <button class="btn btn-primary btn-sm btn-pagar-oc" data-id="${c.id}"><i class="ti ti-cash me-1"></i>Abonar</button>
@@ -2080,11 +2081,11 @@ export async function initCompras(container: HTMLElement) {
           </div>
           <div class="col-6 col-md-3">
             <div class="text-secondary small">Estado Mercancía</div>
-            <div><span class="badge ${badgeClass}">${oc.estado.toUpperCase()}</span></div>
+            <div><span class="badge ${badgeClass}">${escapeHtml(etiqueta(oc.estado))}</span></div>
           </div>
           <div class="col-6 col-md-3">
             <div class="text-secondary small">Estado Pago</div>
-            <div><span class="badge ${payBadge}">${oc.estadoPago.toUpperCase()}</span></div>
+            <div><span class="badge ${payBadge}">${escapeHtml(etiqueta(oc.estadoPago))}</span></div>
           </div>
           <div class="col-6 col-md-3 text-end">
             <div class="text-secondary small">Saldo Pendiente</div>
