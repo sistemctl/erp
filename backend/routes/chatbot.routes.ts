@@ -11,6 +11,7 @@ const limiteIA = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, l
 
 router.use(authMiddleware);
 router.get('/config', administradores, chatbot.getConfig);
+router.get('/informe', administradores, chatbot.getInforme);
 router.put('/config', administradores, chatbot.updateConfig);
 router.post('/simulador', administradores, limiteIA, chatbot.simular);
 router.put('/proveedor', soloSuperadmin, chatbot.updateProveedor);

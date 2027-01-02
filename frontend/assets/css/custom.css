@@ -12352,3 +12352,18 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
   .wa-panel.is-chat .wa-chat { display: flex; }
   .wa-volver { display: inline-flex; }
 }
+
+/* Chatbot: informe semanal */
+.ci-semana { display: flex; align-items: center; gap: 12px; }
+.ci-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 768px) { .ci-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ci-dato { height: 100%; }
+.ci-nota { margin-top: 4px; color: var(--ink-secondary); font-size: var(--type-caption); }
+.ci-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ci-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ci-nombre { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ci-nombre::first-letter { text-transform: uppercase; }
+.ci-fila .badge { flex: none; }
+.ci-fila strong { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.ci-pista { height: 6px; }
+.ci-barra { height: 100%; border-radius: 0 4px 4px 0; background: var(--accent-color); }

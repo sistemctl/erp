@@ -6,6 +6,7 @@ import { errorMessage } from '../utils/errors.js';
 import { escapeHtml } from '../utils/html.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { showConfirm, showToast } from '../utils/toast.js';
+import { montarInforme } from './chatbot-informe.js';
 import { montarProductos } from './chatbot-productos.js';
 import { montarWhatsapp } from './chatbot-whatsapp.js';
 
@@ -62,6 +63,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       ${erpHeader({ title: 'Chatbot', subtitle: 'Respuestas automáticas para tus clientes' })}
       <ul class="nav nav-tabs mb-3" data-bs-toggle="tabs" role="tablist">
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-simulador" class="nav-link active" data-bs-toggle="tab" role="tab" aria-selected="true"><i class="ti ti-messages me-1" aria-hidden="true"></i>Simulador</a></li>
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-informe" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-chart-bar me-1" aria-hidden="true"></i>Informe</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ajustes" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-building-store me-1" aria-hidden="true"></i>Negocio</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-productos" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-package me-1" aria-hidden="true"></i>Productos</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ia" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-cpu me-1" aria-hidden="true"></i>IA</a></li>
@@ -119,6 +121,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
               </div></div></div>
           </div><div class="mt-3 text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></form>
         </div>
+        <div class="tab-pane" id="tab-chatbot-informe" role="tabpanel"><div id="chatbot-informe"></div></div>
         <div class="tab-pane" id="tab-chatbot-productos" role="tabpanel"><div id="chatbot-productos"></div></div>
         <div class="tab-pane" id="tab-chatbot-ia" role="tabpanel"><div id="chatbot-ia"></div></div>
         <div class="tab-pane" id="tab-chatbot-whatsapp" role="tabpanel"><div id="chatbot-whatsapp"></div></div>
@@ -366,6 +369,8 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   const whatsapp = montarWhatsapp(requireElement('chatbot-whatsapp', HTMLElement), () => config, nueva_ => { config = nueva_; }, eventos.signal);
   const productos = montarProductos(requireElement('chatbot-productos', HTMLElement), eventos.signal);
   container.querySelector('a[href="#tab-chatbot-productos"]')?.addEventListener('click', () => productos.abrir(), opciones);
+  const informe = montarInforme(requireElement('chatbot-informe', HTMLElement), eventos.signal);
+  container.querySelector('a[href="#tab-chatbot-informe"]')?.addEventListener('click', () => informe.abrir(), opciones);
   nueva(); pintarAjustes(); pintarIA();
 }
 

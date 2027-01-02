@@ -321,7 +321,7 @@ async function cerrarTurno(id: string, ids: string[], turno: Turno): Promise<Men
     // Lo que llegó mientras tanto queda para la persona que atienda.
     if (turno.motivo) await ChatbotMensaje.update({ atendido: true }, { where: { conversacionId: id, atendido: false }, transaction });
     if (!turno.texto) return null;
-    return ChatbotMensaje.create({ conversacionId: id, rol: 'bot', contenido: turno.texto, envio: 'enviando', ...(turno.ia ?? { resultado: turno.resultado ?? 'persona' }) }, { transaction });
+    return ChatbotMensaje.create({ conversacionId: id, rol: 'bot', contenido: turno.texto, envio: 'enviando', motivo: turno.motivo?.slice(0, 255) ?? null, ...(turno.ia ?? { resultado: turno.resultado ?? 'persona' }) }, { transaction });
   });
   avisar();
   if (turno.motivo) void avisarEspera();

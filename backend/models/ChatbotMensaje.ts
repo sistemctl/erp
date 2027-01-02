@@ -14,6 +14,8 @@ interface ChatbotMensajeAttributes {
   duracionMs: number;
   trazas: ChatbotTraza[];
   resultado: string | null;
+  /** Por qué esta respuesta pasó el chat a un asesor. */
+  motivo: string | null;
   /** Identificador de Meta: evita procesar dos veces el mismo mensaje. */
   waId: string | null;
   tipo: string;
@@ -30,7 +32,7 @@ interface ChatbotMensajeAttributes {
   createdAt: Date;
   updatedAt: Date;
 }
-type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'waId' | 'tipo' | 'archivo' | 'lectura' | 'usuarioId' | 'envio' | 'errorEnvio' | 'atendido' | 'createdAt' | 'updatedAt'>;
+type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'motivo' | 'waId' | 'tipo' | 'archivo' | 'lectura' | 'usuarioId' | 'envio' | 'errorEnvio' | 'atendido' | 'createdAt' | 'updatedAt'>;
 interface ChatbotMensaje extends Model<ChatbotMensajeAttributes, ChatbotMensajeCreation>, ChatbotMensajeAttributes {}
 
 const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttributes, 'createdAt' | 'updatedAt'>>('ChatbotMensaje', {
@@ -46,6 +48,7 @@ const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttri
   duracionMs: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   trazas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
   resultado: { type: DataTypes.STRING(20), allowNull: true },
+  motivo: { type: DataTypes.STRING, allowNull: true },
   waId: { type: DataTypes.STRING, allowNull: true },
   tipo: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'texto' },
   archivo: { type: DataTypes.JSONB, allowNull: true },

@@ -93,6 +93,24 @@ export interface WhatsappResumen { esperando: number; }
 /** Lo que le falta a un producto para que el bot lo pueda ofrecer. `vendidos`: últimos 180 días. */
 export interface CompletarProducto { id: UUID; nombre: string; precioVenta: number; descripcion: string | null; imagenUrl: string | null; vendidos: number; disponible: boolean; }
 export interface CompletarProductosDTO { totales: { productos: number; precio: number; foto: number; descripcion: number }; hayMas: boolean; productos: CompletarProducto[]; }
+/** Lo que pidió un cliente al bot. parecido: solo había productos similares. */
+export interface InformeBusqueda { texto: string; personas: number; estado: 'disponible' | 'parecido' | 'agotado' | 'no_encontrado'; }
+/** Semana de lunes a domingo en hora de Bogotá; solo WhatsApp, sin el simulador. */
+export interface InformeSemanal {
+  desde: string; hasta: string; enCurso: boolean;
+  personas: number; nuevas: number; soloBot: number; conAsesor: number; respuestas: number; costoUsd: number;
+  /** Personas que escribieron con el local cerrado; null: no hay horario configurado. */
+  fueraHorario: number | null;
+  /** Mediana de lo que tardó el equipo en contestar; null: no contestó ninguno. */
+  esperaMinutos: number | null;
+  /** Chats que hoy esperan a una persona. */
+  esperando: number;
+  /** Solo quienes están registrados como clientes con el mismo teléfono. */
+  compras: { reconocidos: number; personas: number; ventas: number; total: number };
+  anterior: { personas: number; soloBot: number; conAsesor: number };
+  dias: { fecha: string; personas: number }[]; motivos: { motivo: string; veces: number }[];
+  buscados: InformeBusqueda[]; faltantes: InformeBusqueda[];
+}
 /** Foto del catálogo que acompaña una respuesta del bot. */
 export interface ChatbotFoto { texto: string; url: string; }
 export interface ChatbotRespuesta {

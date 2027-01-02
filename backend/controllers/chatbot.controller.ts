@@ -3,6 +3,7 @@ import type { ChatbotConfigDTO, ChatbotEstilo, ChatbotPregunta } from '../../sha
 import models = require('../models');
 import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, responder, usoActual } from '../services/chatbot.service';
 import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
+import { informeSemanal } from '../services/chatbot-informe';
 import { adaptadorDe } from '../services/ia';
 import { esModeloGemini, MODELOS_GEMINI } from '../services/ia/gemini';
 import { direccionOllama, esModeloLocal, modelosOllama } from '../services/ia/ollama';
@@ -33,6 +34,14 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
 
 export const getConfig: Handler<Body> = async (req, res, next) => {
   try { return res.json(await respuestaConfig(requireUser(req).rol)); } catch (error) { next(error); }
+};
+
+export const getInforme: Handler<Body> = async (req, res, next) => {
+  try {
+    const { semana } = req.query;
+    if (semana !== undefined && (typeof semana !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(semana))) throw httpError(400, 'La semana no es válida.');
+    return res.json(await informeSemanal(semana, (await obtenerConfig()).horarioAtencion));
+  } catch (error) { next(error); }
 };
 
 export function leerTexto(valor: unknown, maximo: number, campo: string): string {
