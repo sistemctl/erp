@@ -12,7 +12,7 @@ import type { Proveedor } from './ia/tipos';
 
 const { ChatbotConfig, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
 export const MAX_CARACTERES = 1000;
-const CAMPO_CLAVE = { gemini: 'claveGemini', deepseek: 'claveDeepseek' } as const;
+const CAMPO_CLAVE = { gemini: 'claveGemini', openai: 'claveOpenai', deepseek: 'claveDeepseek' } as const;
 const usoClave = (proveedor: Proveedor) => `chatbot:${proveedor}`;
 
 export async function obtenerConfig(): Promise<ConfigModel> {

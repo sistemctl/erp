@@ -6,7 +6,7 @@ import type MensajeModel = require('../models/ChatbotMensaje');
 import type { ChatbotFoto, PoliticaPrivacidad, WhatsappEstadoDTO } from '../../shared/contracts';
 import { descifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
-import { TEXTO_PRIVACIDAD } from '../utils/privacidad';
+import { politicaConIA, TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { leerFoto } from '../utils/foto-producto';
 import { lineaAtencion } from '../utils/horario-atencion';
 import { getPublicOrigin } from '../utils/public-url';
@@ -19,8 +19,8 @@ import {
   TEXTO_GRACIAS, TEXTO_RECHAZO, TEXTO_RECORDATORIO, TEXTO_SIN_RESPUESTA, textoPermiso
 } from './chatbot-permiso';
 import { consultarIA, leerClave, MAX_CARACTERES, obtenerConfig, respuestasDeHoy } from './chatbot.service';
-import { gemini } from './ia/gemini';
-import { ErrorIA } from './ia/tipos';
+import { ADAPTADORES } from './ia';
+import { ErrorIA, type AdaptadorIA } from './ia/tipos';
 import { descargarArchivo, enviarImagen, enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
 
 const { sequelize, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
@@ -49,7 +49,7 @@ const avisar = () => emitirCambio('whatsapp', null);
 export async function politicaPrivacidad(config: ConfigModel): Promise<PoliticaPrivacidad> {
   if (config.privacidad) return config.privacidad;
   const empresa = await ConfiguracionSistema.findOne({ attributes: ['empresa', 'direccion', 'telefono'] });
-  return { publicada: false, nombre: empresa?.empresa ?? '', direccion: empresa?.direccion ? `Sede principal: ${empresa.direccion}` : '', telefono: empresa?.telefono ?? '', correo: '', texto: TEXTO_PRIVACIDAD };
+  return { publicada: false, nombre: empresa?.empresa ?? '', direccion: empresa?.direccion ? `Sede principal: ${empresa.direccion}` : '', telefono: empresa?.telefono ?? '', correo: '', texto: politicaConIA(TEXTO_PRIVACIDAD, config.proveedor) ?? TEXTO_PRIVACIDAD };
 }
 
 export async function estadoWhatsapp(config: ConfigModel, completo: boolean): Promise<WhatsappEstadoDTO> {
@@ -214,13 +214,13 @@ async function turnoPermiso(config: ConfigModel, conversacion: ConversacionModel
 
 interface Lectura { motivo: string | null; entrada: number; salida: number; costoUsd: number; }
 /** Lee las últimas fotos y notas de voz y guarda el resultado. Anota en `lectura` el costo y, si hay que pasar al equipo, el motivo. */
-async function leerArchivos(cred: CredencialesWhatsapp, clave: string, mensajes: MensajeModel[], lectura: Lectura): Promise<void> {
+async function leerArchivos(cred: CredencialesWhatsapp, adaptador: AdaptadorIA, clave: string, mensajes: MensajeModel[], lectura: Lectura): Promise<void> {
   const ilegible = 'No se pudo leer la foto o la nota de voz del cliente';
   await Promise.all(mensajes.filter(m => m.archivo && m.tipo !== 'sticker' && !m.lectura).slice(-MAX_ARCHIVOS).map(async m => {
     try {
-      const r = m.archivo && await leerArchivo(gemini, clave, m.tipo, m.archivo.mime, await descargarArchivo(cred.token, m.archivo.id));
+      const r = m.archivo && await leerArchivo(adaptador, clave, m.tipo, m.archivo.mime, await descargarArchivo(cred.token, m.archivo.id));
       if (!r) { lectura.motivo ??= ilegible; return; }
-      lectura.entrada += r.uso.entrada; lectura.salida += r.uso.salida; lectura.costoUsd += gemini.costo(r.uso);
+      lectura.entrada += r.uso.entrada; lectura.salida += r.uso.salida; lectura.costoUsd += r.costoUsd;
       await m.update({ lectura: r.texto });
     } catch (error) {
       if (!(error instanceof ErrorWhatsapp || error instanceof ErrorIA)) throw error;
@@ -270,17 +270,18 @@ async function atenderPendientes(id: string): Promise<boolean> {
   const clave = leerClave(config, config.proveedor);
   const delContacto = await ChatbotMensaje.count({ where: { conversacionId: id, rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
   let sinIA = preguntas.some(m => !['texto', 'sticker'].includes(m.tipo) && !esLegible(m.tipo, m.archivo?.mime)) ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
+    : !config.leerArchivos && preguntas.some(m => ['imagen', 'audio'].includes(m.tipo) && !m.lectura) ? 'El cliente envió una foto o una nota de voz y el bot solo lee mensajes escritos'
     : !clave ? 'Falta la clave de la IA'
     : delContacto >= MAX_POR_CONTACTO ? 'El cliente llegó al máximo de respuestas del bot por hoy'
     : await respuestasDeHoy() >= config.limiteDiario ? 'Se alcanzó el límite diario de respuestas' : null;
 
   const turno: Turno = { motivo: null };
   const lectura: Lectura = { motivo: null, entrada: 0, salida: 0, costoUsd: 0 };
-  if (!sinIA && clave) { await leerArchivos(cred, clave, preguntas, lectura); sinIA = lectura.motivo; }
+  if (!sinIA && clave) { await leerArchivos(cred, ADAPTADORES[config.proveedor], clave, preguntas, lectura); sinIA = lectura.motivo; }
   let texto: string;
   if (sinIA || !clave) {
     texto = TEXTO_PERSONA; turno.motivo = sinIA;
-    if (lectura.entrada) turno.ia = { proveedor: 'gemini', tokensEntrada: lectura.entrada, tokensSalida: lectura.salida, costoUsd: lectura.costoUsd.toFixed(6), duracionMs: 0, trazas: [], resultado: 'persona' };
+    if (lectura.costoUsd) turno.ia = { proveedor: config.proveedor, tokensEntrada: lectura.entrada, tokensSalida: lectura.salida, costoUsd: lectura.costoUsd.toFixed(6), duracionMs: 0, trazas: [], resultado: 'persona' };
   }
   else {
     const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: [...ids, ...preguntas.map(m => m.id)] }, [Op.not]: { rol: 'bot', tipo: 'imagen' }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()

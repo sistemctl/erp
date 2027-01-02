@@ -1,17 +1,18 @@
 /** Contrato común de los proveedores de IA del chatbot. */
-export const PROVEEDORES = ['gemini', 'deepseek'] as const;
+export const PROVEEDORES = ['gemini', 'openai', 'deepseek'] as const;
 export type Proveedor = typeof PROVEEDORES[number];
 export const esProveedor = (valor: unknown): valor is Proveedor => PROVEEDORES.includes(valor as Proveedor);
 
 export interface Herramienta { nombre: string; descripcion: string; parametros: Record<string, unknown>; }
 export interface Llamada { id: string; nombre: string; args: Record<string, unknown>; }
 export type MensajeIA =
-  /** archivo: foto o audio en base64. Solo Gemini lo admite. */
+  /** archivo: foto o audio en base64. Gemini admite ambos; OpenAI, solo fotos; DeepSeek, ninguno. */
   | { rol: 'usuario' | 'asistente'; texto: string; archivo?: { mime: string; datos: string } }
   /** Turno del modelo tal como llegó: algunos proveedores exigen devolverlo sin cambios. */
   | { rol: 'nativo'; nativo: unknown }
   | { rol: 'resultados'; resultados: { llamada: Llamada; resultado: Record<string, unknown> }[] };
-export interface UsoIA { entrada: number; salida: number; cache: number; }
+/** escritura: tokens guardados en caché, si el proveedor los cobra aparte. */
+export interface UsoIA { entrada: number; salida: number; cache: number; escritura?: number; }
 export interface PeticionIA {
   clave: string; modelo?: string; sistema?: string; mensajes: MensajeIA[];
   herramientas?: Herramienta[]; maxTokens?: number; signal?: AbortSignal;
@@ -22,6 +23,8 @@ export interface AdaptadorIA {
   generar(peticion: PeticionIA): Promise<RespuestaIA>;
   /** Costo estimado en dólares según la tarifa publicada. */
   costo(uso: UsoIA, fecha?: Date): number;
+  /** Notas de voz, si el proveedor usa un servicio aparte. */
+  transcribir?(peticion: { clave: string; mime: string; datos: Buffer; signal?: AbortSignal }): Promise<{ texto: string; costoUsd: number }>;
 }
 
 export type TipoErrorIA = 'clave' | 'saldo' | 'limite' | 'modelo' | 'temporal' | 'bloqueada' | 'peticion';
@@ -44,7 +47,7 @@ export class ErrorIA extends Error {
 
 const esperar = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-/** POST JSON con tiempo límite y un solo reintento si el servicio está saturado. */
+/** POST con tiempo límite y un solo reintento si el servicio está saturado. */
 export async function pedirJson(url: string, cabeceras: Record<string, string>, cuerpo: unknown, signal?: AbortSignal): Promise<unknown> {
   for (let intento = 0; ; intento++) {
     let respuesta: Response;
@@ -52,8 +55,8 @@ export async function pedirJson(url: string, cabeceras: Record<string, string>, 
       const limite = AbortSignal.timeout(20_000);
       respuesta = await fetch(url, {
         method: 'POST', redirect: 'error',
-        headers: { 'Content-Type': 'application/json', ...cabeceras },
-        body: JSON.stringify(cuerpo),
+        headers: { ...(cuerpo instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...cabeceras },
+        body: cuerpo instanceof FormData ? cuerpo : JSON.stringify(cuerpo),
         signal: signal ? AbortSignal.any([signal, limite]) : limite
       });
       if (respuesta.ok) return await respuesta.json();
@@ -65,7 +68,7 @@ export async function pedirJson(url: string, cabeceras: Record<string, string>, 
       throw new ErrorIA('temporal', estado);
     }
     if (estado === 401 || estado === 403 || /API_KEY_INVALID|API key not valid/i.test(detalle)) throw new ErrorIA('clave', estado);
-    if (estado === 402) throw new ErrorIA('saldo', estado);
+    if (estado === 402 || (estado === 429 && /credit_balance_exhausted|insufficient_quota/.test(detalle))) throw new ErrorIA('saldo', estado);
     if (estado === 429) throw new ErrorIA('limite', estado);
     if (estado === 404) throw new ErrorIA('modelo', estado);
     throw new ErrorIA('peticion', estado);

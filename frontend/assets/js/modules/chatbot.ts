@@ -12,8 +12,8 @@ import { montarWhatsapp } from './chatbot-whatsapp.js';
 const DIAS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']] as const;
 /** Preguntas habituales en tiendas de videojuegos; las que queden sin respuesta no se guardan. */
 const SUGERIDAS = ['¿Hacen envíos o domicilios? ¿Cuánto cuestan?', '¿Reciben consolas o juegos en parte de pago?', '¿Venden a crédito o permiten separar?', '¿Qué trae la consola al comprarla?', '¿Las consolas usadas tienen garantía?', '¿Cuánto cuesta la revisión y cuánto se demora?', '¿Instalan juegos? ¿Qué precio tiene?'];
-const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', deepseek: 'DeepSeek' };
-const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'deepseek'];
+const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', openai: 'ChatGPT', deepseek: 'DeepSeek' };
+const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'openai', 'deepseek'];
 const AVISO_DEEPSEEK = 'DeepSeek guarda los datos en China y puede usarlos para entrenar sus modelos. El sistema oculta teléfonos, documentos y correos, pero el resto de lo que escriba el cliente sí se envía. ¿Confirma que conoce este aviso?';
 const HERRAMIENTAS: Record<string, string> = {
   buscar_productos: 'Buscó productos', enviar_foto: 'Envió fotos', estado_reparacion: 'Consultó una reparación', info_negocio: 'Leyó los datos del negocio', pasar_a_persona: 'Pasó a un asesor'
@@ -147,7 +147,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     const elegido = PROVEEDORES.find(p => p === selector.value && disponible(p)) ?? (disponible(config.proveedor) ? config.proveedor : PROVEEDORES.find(disponible));
     selector.innerHTML = PROVEEDORES.map(p => `<option value="${p}" ${disponible(p) ? '' : 'disabled'} ${p === elegido ? 'selected' : ''}>${NOMBRES[p]}${p === config.proveedor ? ' (activa)' : ''}${disponible(p) ? '' : ' — sin configurar'}</option>`).join('');
     aviso.hidden = !!elegido;
-    aviso.textContent = config.puedeEditarIA ? 'Para probar, guarda la clave de Gemini o DeepSeek en la pestaña IA.' : 'Falta configurar la IA. Pídele a un superadministrador que guarde la clave.';
+    aviso.textContent = config.puedeEditarIA ? 'Para probar, guarda la clave de Gemini, ChatGPT o DeepSeek en la pestaña IA.' : 'Falta configurar la IA. Pídele a un superadministrador que guarde la clave.';
     texto.disabled = enviar.disabled = !elegido || ocupado;
   };
   const agregar = (rol: 'cliente' | 'bot' | 'nota', contenido: string) => {
@@ -265,11 +265,14 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     const editable = config.puedeEditarIA;
     const datos: Record<ChatbotProveedor, { detalle: string; enlace: string }> = {
       gemini: { detalle: 'Con facturación activa, Google no usa los chats para mejorar sus productos; en el plan gratuito sí puede.', enlace: 'https://aistudio.google.com' },
+      openai: { detalle: 'De OpenAI. Económico: unos 2 pesos colombianos por respuesta (estimado). No usa los chats para entrenar. La suscripción de ChatGPT no sirve aquí: se recarga saldo aparte.', enlace: 'https://platform.openai.com/api-keys' },
       deepseek: { detalle: 'Unos US$ 1,20 por cada 1.000 respuestas. Guarda los datos en China y puede usarlos para entrenar sus modelos.', enlace: 'https://platform.deepseek.com' }
     };
     panelIA.innerHTML = `
       <p class="text-secondary">Hoy: ${config.uso.hoy.toLocaleString('es-CO')} de ${config.limiteDiario.toLocaleString('es-CO')} respuestas · Este mes: ${config.uso.mes.toLocaleString('es-CO')} respuestas, ${usd(config.uso.costoMesUsd)} (estimado)</p>
       ${editable ? '' : '<div class="alert alert-info">Solo un superadministrador puede cambiar la IA o las claves.</div>'}
+      <div class="card mb-3"><div class="card-body"><label class="form-check form-switch mb-1"><input type="checkbox" id="chatbot-leer-archivos" class="form-check-input" ${config.leerArchivos ? 'checked' : ''}><span class="form-check-label">Leer fotos y notas de voz de los clientes</span></label>
+        <div class="form-hint">${config.leerArchivos ? 'Encendido: el bot las entiende y responde. Cada una tiene un costo adicional.' : 'Apagado: el bot solo lee mensajes escritos. Si llega una foto o un audio, pasa el chat al equipo sin gastar.'}</div></div></div>
       <div class="row g-3">${PROVEEDORES.map(p => {
         const clave = config.claves[p], esActiva = config.proveedor === p;
         const estado = clave === 'guardada' ? '<span class="badge bg-success-lt">Clave guardada</span>' : clave === 'ilegible' ? '<span class="badge bg-danger-lt">Hay que escribir la clave de nuevo</span>' : '<span class="badge bg-secondary-lt">Sin clave</span>';
@@ -290,7 +293,9 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>(ruta, { method, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
       if (eventos.signal.aborted) return;
-      pintarIA(); pintarSelector(); showToast('Listo', mensaje);
+      pintarIA();
+      if (ruta === '/chatbot/proveedor') { selector.value = config.proveedor; whatsapp.pintar(); }
+      pintarSelector(); showToast('Listo', mensaje);
     } catch (error) { if (!eventos.signal.aborted) pintarIA(); showToast('No se pudo completar', errorMessage(error), 'error'); }
   };
   panelIA.addEventListener('submit', event => {
@@ -302,6 +307,12 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     void guardarIA(`/chatbot/claves/${form.dataset.clave}`, 'PUT', { clave }, 'La clave quedó guardada y cifrada. Usa «Probar conexión» para comprobarla.');
   }, opciones);
   panelIA.addEventListener('change', event => {
+    const leer = eventElement(event).closest<HTMLInputElement>('#chatbot-leer-archivos');
+    if (leer) {
+      leer.disabled = true;
+      void guardarIA('/chatbot/config', 'PUT', { leerArchivos: leer.checked }, leer.checked ? 'El bot ya lee fotos y notas de voz.' : 'El bot ahora solo lee mensajes escritos.');
+      return;
+    }
     const lista = eventElement(event).closest<HTMLSelectElement>('#chatbot-modelo');
     if (!lista) return;
     lista.disabled = true;
@@ -314,6 +325,9 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     if (activar) {
       const requiereAviso = activar === 'deepseek' && !config.deepseekAceptado;
       if (requiereAviso && !await showConfirm('Aviso de privacidad', AVISO_DEEPSEEK)) return;
+      const empresa = activar === 'openai' ? 'OpenAI' : 'Google';
+      if (activar !== 'deepseek' && config.whatsapp.privacidad.publicada && !config.whatsapp.privacidad.texto.includes(empresa)
+        && !await showConfirm(`Usar ${NOMBRES[activar as ChatbotProveedor]}`, `Los mensajes de tus clientes los procesará ${empresa}. Tu política de privacidad publicada se actualizará para decirlo.`)) return;
       await guardarIA('/chatbot/proveedor', 'PUT', { proveedor: activar, aceptaDeepseek: requiereAviso }, `El bot ahora usa ${NOMBRES[activar as ChatbotProveedor]}.`);
     } else if ('aceptar' in boton.dataset) {
       if (await showConfirm('Aviso de privacidad', AVISO_DEEPSEEK)) await guardarIA('/chatbot/aviso-deepseek', 'POST', {}, 'Ya puedes comparar DeepSeek en el simulador.');
@@ -328,7 +342,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     }
   }, opciones);
 
-  montarWhatsapp(requireElement('chatbot-whatsapp', HTMLElement), () => config, nueva_ => { config = nueva_; }, eventos.signal);
+  const whatsapp = montarWhatsapp(requireElement('chatbot-whatsapp', HTMLElement), () => config, nueva_ => { config = nueva_; }, eventos.signal);
   const productos = montarProductos(requireElement('chatbot-productos', HTMLElement), eventos.signal);
   container.querySelector('a[href="#tab-chatbot-productos"]')?.addEventListener('click', () => productos.abrir(), opciones);
   nueva(); pintarAjustes(); pintarIA();

@@ -6,7 +6,7 @@ import { escapeHtml } from '../utils/html.js';
 import { showConfirm, showToast } from '../utils/toast.js';
 
 /** Pestaña WhatsApp del chatbot: encendido, modo de prueba y conexión con Meta. */
-export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO, guardar: (config: ChatbotConfigDTO) => void, signal: AbortSignal): void {
+export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO, guardar: (config: ChatbotConfigDTO) => void, signal: AbortSignal): { pintar(): void } {
   const secreto = (id: string, etiqueta: string, listo: boolean) => `<div class="mb-3"><label class="form-label" for="${id}">${etiqueta}</label>
     <input type="password" id="${id}" class="form-control" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="${listo ? 'Guardada. Pega otra para reemplazarla' : 'Pegar'}"></div>`;
   const copiable = (etiqueta: string, valor: string) => `<div class="mb-3"><label class="form-label">${etiqueta}</label><div class="input-group">
@@ -66,7 +66,7 @@ export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO,
     if (form?.id === 'wa-ajustes') {
       const activo = requireElement('wa-activo', HTMLInputElement).checked, modoPrueba = requireElement('wa-prueba', HTMLInputElement).checked;
       const antes = leer();
-      if (activo && !modoPrueba && (!antes.activo || antes.whatsapp.modoPrueba) && !await showConfirm('Abrir a todos los clientes', 'El bot responderá a cualquier persona que escriba. Confirma que Gemini tiene el pago activado: en el plan gratuito, Google puede usar los chats de tus clientes.')) return;
+      if (activo && !modoPrueba && (!antes.activo || antes.whatsapp.modoPrueba) && !await showConfirm('Abrir a todos los clientes', `El bot responderá a cualquier persona que escriba.${antes.proveedor === 'gemini' ? ' Confirma que Gemini tiene el pago activado: en el plan gratuito, Google puede usar los chats de tus clientes.' : ' Confirma que la cuenta de la IA tiene saldo.'}`)) return;
       await ejecutar(boton, '/whatsapp/ajustes', 'PUT', { activo, modoPrueba, avisoDatos: requireElement('wa-aviso', HTMLTextAreaElement).value, numerosPrueba: requireElement('wa-numeros', HTMLTextAreaElement).value.split(/[\n,;]+/).map(n => n.trim()).filter(Boolean) }, activo ? 'El bot está encendido.' : 'Cambios guardados.');
     } else if (form?.id === 'wa-privacidad') {
       const publicada = requireElement('wa-pv-publicada', HTMLInputElement).checked;
@@ -88,4 +88,5 @@ export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO,
     else if (await showConfirm('Desconectar WhatsApp', 'El bot dejará de recibir y responder mensajes. Los chats guardados se conservan.')) await ejecutar(boton, '/whatsapp/conexion', 'DELETE', undefined, 'WhatsApp desconectado.');
   }, { signal });
   pintar();
+  return { pintar };
 }

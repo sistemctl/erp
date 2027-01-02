@@ -23,6 +23,11 @@ function respuestaFalsa(proveedor: Proveedor, paso: Exclude<Paso, { estado: numb
       ...(paso.llamadas ?? []).map(l => ({ functionCall: { id: 'g1', name: l.nombre, args: l.args }, thoughtSignature: 'firma' }))] } }],
     usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 80, thoughtsTokenCount: 20 }
   };
+  if (proveedor === 'openai') return {
+    status: 'completed', usage: { input_tokens: 1000, input_tokens_details: { cached_tokens: 0, cache_write_tokens: 0 }, output_tokens: 100 },
+    output: [{ type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'firma' }, ...(paso.texto ? [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: paso.texto }] }] : []),
+      ...(paso.llamadas ?? []).map((l, i) => ({ type: 'function_call', call_id: `o${i}`, name: l.nombre, arguments: JSON.stringify(l.args) }))]
+  };
   return {
     choices: [{ finish_reason: paso.llamadas ? 'tool_calls' : 'stop', message: { role: 'assistant', content: paso.texto ?? null,
       ...(paso.llamadas ? { tool_calls: paso.llamadas.map((l, i) => ({ id: `d${i}`, type: 'function', function: { name: l.nombre, arguments: JSON.stringify(l.args) } })) } : {}) } }],
@@ -36,7 +41,7 @@ beforeEach(() => {
     const paso = pasos.shift();
     if (!paso) throw new Error('sin respuesta preparada');
     if ('estado' in paso) return new Response(paso.cuerpo ?? '{}', { status: paso.estado });
-    return Response.json(respuestaFalsa(String(url).includes('deepseek') ? 'deepseek' : 'gemini', paso));
+    return Response.json(respuestaFalsa(String(url).includes('deepseek') ? 'deepseek' : String(url).includes('openai') ? 'openai' : 'gemini', paso));
   }) as typeof fetch;
 });
 afterEach(() => { globalThis.fetch = fetchReal; });
@@ -55,7 +60,7 @@ for (const proveedor of PROVEEDORES) {
     assert.equal(r.uso.entrada, 2000); assert.equal(r.uso.salida, 200); assert.ok(r.costoUsd > 0 && r.costoUsd < 0.01);
     assert.equal(peticiones.length, 2);
     const segunda = JSON.stringify(peticiones[1].cuerpo);
-    assert.ok(segunda.includes(proveedor === 'gemini' ? '"thoughtSignature":"firma"' : '"tool_call_id":"d0"'));
+    assert.ok((proveedor === 'gemini' ? ['"thoughtSignature":"firma"'] : proveedor === 'openai' ? ['"encrypted_content":"firma"', '"type":"function_call_output","call_id":"o0"'] : ['"tool_call_id":"d0"']).every(x => segunda.includes(x)));
     assert.ok(!segunda.includes(CLAVE) && !peticiones[0].url.includes(CLAVE));
     assert.equal(peticiones[0].cabeceras.get(proveedor === 'gemini' ? 'x-goog-api-key' : 'authorization'), proveedor === 'gemini' ? CLAVE : `Bearer ${CLAVE}`);
   });
@@ -74,7 +79,7 @@ for (const proveedor of PROVEEDORES) {
       const r = await charla(proveedor, 'hola');
       assert.equal(r.resultado, 'error'); assert.equal(r.errorIA, tipo); assert.equal(peticiones.length, 1);
       assert.ok(!JSON.stringify(r).includes(CLAVE));
-      assert.ok(peticiones.every(p => p.url.includes(proveedor === 'gemini' ? 'googleapis' : 'deepseek')));
+      assert.ok(peticiones.every(p => p.url.includes({ gemini: 'googleapis', openai: 'api.openai.com', deepseek: 'deepseek' }[proveedor])));
     }
     peticiones = []; pasos = [{ estado: 503 }, { texto: 'Hola, ¿en qué te ayudo?' }];
     assert.equal((await charla(proveedor, 'hola')).resultado, 'ok'); assert.equal(peticiones.length, 2);

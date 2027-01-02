@@ -7,10 +7,11 @@ interface ChatbotConfigAttributes {
   /** Fila única: siempre "principal". */
   nombre: string;
   activo: boolean;
-  proveedor: 'gemini' | 'deepseek';
+  proveedor: 'gemini' | 'openai' | 'deepseek';
   modeloGemini: string;
   /** Claves cifradas (utils/cifrado.ts); nunca salen por la API. */
   claveGemini: string | null;
+  claveOpenai: string | null;
   claveDeepseek: string | null;
   deepseekAceptadoEn: Date | null;
   horario: string;
@@ -27,6 +28,8 @@ interface ChatbotConfigAttributes {
   expresiones: string;
   preguntas: ChatbotPregunta[];
   limiteDiario: number;
+  /** Fotos y notas de voz gastan más: apagado, pasan al equipo sin usar la IA. */
+  leerArchivos: boolean;
   /** WhatsApp (API oficial de Meta). El token y el secreto de la app se guardan cifrados. */
   waPhoneId: string | null;
   waWabaId: string | null;
@@ -53,9 +56,10 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
   nombre: { type: DataTypes.STRING(20), allowNull: false, unique: true, defaultValue: 'principal' },
   activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-  proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'deepseek']] } },
+  proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'openai', 'deepseek']] } },
   modeloGemini: { type: DataTypes.STRING(60), allowNull: false, defaultValue: 'gemini-3.5-flash-lite' },
   claveGemini: { type: DataTypes.TEXT, allowNull: true },
+  claveOpenai: { type: DataTypes.TEXT, allowNull: true },
   claveDeepseek: { type: DataTypes.TEXT, allowNull: true },
   deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },
   horarioAtencion: { type: DataTypes.JSONB, allowNull: true },
@@ -65,6 +69,7 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   expresiones: texto(),
   preguntas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
   limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 },
+  leerArchivos: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   waPhoneId: { type: DataTypes.STRING(40), allowNull: true },
   waWabaId: { type: DataTypes.STRING(40), allowNull: true },
   waToken: { type: DataTypes.TEXT, allowNull: true },

@@ -16,11 +16,16 @@ export const COMPROBANTE = /^\W*comprobante de pago/i;
 export const NO_SE_ENTIENDE = /^\W*no se entiende\W*$/i;
 
 /** null: el archivo no se puede leer. */
-export async function leerArchivo(adaptador: AdaptadorIA, clave: string, tipo: string, mime: string, datos: Buffer): Promise<{ texto: string; uso: UsoIA } | null> {
+export async function leerArchivo(adaptador: AdaptadorIA, clave: string, tipo: string, mime: string, datos: Buffer): Promise<{ texto: string; uso: UsoIA; costoUsd: number } | null> {
   if (!esLegible(tipo, mime) || !datos.length || datos.length > MAX_BYTES[tipo]) return null;
+  const limpiar = (texto: string) => texto.replaceAll('\0', '').trim().slice(0, 4000);
+  if (tipo === 'audio' && adaptador.transcribir) {
+    const { texto, costoUsd } = await adaptador.transcribir({ clave, mime: limpio(mime), datos, signal: AbortSignal.timeout(30_000) });
+    return { texto: limpiar(texto), costoUsd, uso: { entrada: 0, salida: 0, cache: 0 } };
+  }
   const r = await adaptador.generar({
     clave, maxTokens: tipo === 'audio' ? 3000 : 400, signal: AbortSignal.timeout(30_000),
     mensajes: [{ rol: 'usuario', texto: PEDIDOS[tipo], archivo: { mime: limpio(mime), datos: datos.toString('base64') } }]
   });
-  return { texto: r.texto.replaceAll('\0', '').trim().slice(0, 4000), uso: r.uso };
+  return { texto: limpiar(r.texto), uso: r.uso, costoUsd: adaptador.costo(r.uso) };
 }

@@ -7,6 +7,7 @@ import { adaptadorDe } from '../services/ia';
 import { esModeloGemini, MODELOS_GEMINI } from '../services/ia/gemini';
 import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
 import { proximosFestivos, validarHorario } from '../utils/horario-atencion';
+import { politicaConIA } from '../utils/privacidad';
 import { httpError } from '../utils/http-error';
 import { getPublicOrigin } from '../utils/public-url';
 import { requireUser } from '../utils/request-user';
@@ -20,9 +21,9 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
   return {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
     horarioAtencion: config.horarioAtencion, proximosFestivos: proximosFestivos(), horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
-    bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
-    claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
-    modelos: { gemini: adaptadorDe('gemini', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo },
+    bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, leerArchivos: config.leerArchivos, maxCaracteres: MAX_CARACTERES,
+    claves: { gemini: estadoClave(config, 'gemini'), openai: estadoClave(config, 'openai'), deepseek: estadoClave(config, 'deepseek') },
+    modelos: { gemini: adaptadorDe('gemini', config).modelo, openai: adaptadorDe('openai', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo },
     modelosGemini: Object.entries(MODELOS_GEMINI).map(([id, { nombre }]) => ({ id, nombre })),
     deepseekAceptado: !!config.deepseekAceptadoEn, whatsapp: await estadoWhatsapp(config, rol === 'superadmin'), uso, puedeEditarIA: rol === 'superadmin'
   };
@@ -60,6 +61,10 @@ export const updateConfig: Handler<Body> = async (req, res, next) => {
       if (body.horarioAtencion !== null && !horario) throw httpError(400, 'Elija al menos un día y una hora de cierre posterior a la de apertura.');
       cambios.horarioAtencion = horario;
     }
+    if (body.leerArchivos !== undefined) {
+      if (typeof body.leerArchivos !== 'boolean') throw httpError(400, 'El ajuste de fotos y notas de voz no es válido.');
+      cambios.leerArchivos = body.leerArchivos;
+    }
     if (body.preguntas !== undefined) cambios.preguntas = leerPreguntas(body.preguntas);
     if (body.limiteDiario !== undefined) {
       const limite = Number(body.limiteDiario);
@@ -81,8 +86,13 @@ export const updateProveedor: Handler<Body> = async (req, res, next) => {
       throw httpError(409, 'Confirme primero el aviso de privacidad de DeepSeek.', 'CHATBOT_CONFIRMAR_DEEPSEEK');
     }
     if (proveedor === 'deepseek' && config.activo) throw httpError(409, 'DeepSeek no se puede usar con clientes de WhatsApp. Apague primero la atención en la pestaña WhatsApp.');
-    await config.update({ proveedor, ...(proveedor === 'deepseek' && !config.deepseekAceptadoEn ? { deepseekAceptadoEn: new Date() } : {}) });
-    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'proveedor', valorNuevo: { proveedor } });
+    if (config.activo && estadoClave(config, proveedor) !== 'guardada') throw httpError(409, `Guarde primero la clave de ${adaptadorDe(proveedor, config).nombre}: el bot está atendiendo clientes.`);
+    // La política publicada debe nombrar a la empresa que procesa los mensajes.
+    const politica = config.privacidad, texto = politica && politicaConIA(politica.texto, proveedor);
+    if (politica?.publicada && texto === null) throw httpError(409, 'Su política de privacidad no nombra a la empresa de esta IA. Agréguela en la pestaña WhatsApp y vuelva a intentarlo.');
+    const nuevaPolitica = politica && texto && texto !== politica.texto ? { privacidad: { ...politica, texto }, privacidadEn: new Date() } : {};
+    await config.update({ proveedor, ...nuevaPolitica, ...(proveedor === 'deepseek' && !config.deepseekAceptadoEn ? { deepseekAceptadoEn: new Date() } : {}) });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'proveedor', valorNuevo: { proveedor, politicaActualizada: 'privacidad' in nuevaPolitica } });
     return res.json(await respuestaConfig(requireUser(req).rol));
   } catch (error) { next(error); }
 };
