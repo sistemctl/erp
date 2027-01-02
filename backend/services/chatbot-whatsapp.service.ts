@@ -171,6 +171,13 @@ export async function atender(id: string): Promise<void> {
   try { while (await atenderPendientes(id)); } finally { enCurso.delete(id); }
 }
 
+/** El aviso de datos va con la primera respuesta; si esa no se entregó, hay que repetirlo. */
+async function faltaAviso({ id, avisoEn }: ConversacionModel): Promise<boolean> {
+  if (!avisoEn) return true;
+  const conAviso = await ChatbotMensaje.findOne({ attributes: ['envio'], where: { conversacionId: id, rol: 'bot', createdAt: { [Op.gte]: avisoEn } }, order: [['createdAt', 'ASC']] });
+  return conAviso?.envio === 'fallido';
+}
+
 /** Contesta los mensajes acumulados. Devuelve true si conviene revisar si llegaron más. */
 async function atenderPendientes(id: string): Promise<boolean> {
   const [config, conversacion, pendientes] = await Promise.all([
@@ -209,7 +216,7 @@ async function atenderPendientes(id: string): Promise<boolean> {
     turno.ia = { proveedor: config.proveedor, tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida, costoUsd: r.costoUsd.toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado };
   }
   if (turno.motivo && config.horario.trim()) texto += `\n\nHorario de atención: ${config.horario.trim()}`;
-  if (!conversacion.avisoEn) {
+  if (await faltaAviso(conversacion)) {
     const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
     const enlace = config.privacidad?.publicada && getPublicOrigin() ? `\nPolítica de privacidad: ${getPublicOrigin()}/privacidad` : '';
     texto = [config.bienvenida.trim(), texto, `_${(config.avisoDatos || AVISO_DATOS).replaceAll('{empresa}', empresa)}_${enlace}`].filter(Boolean).join('\n\n');

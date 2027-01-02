@@ -11,6 +11,7 @@ const MENSAJES: Record<number, string> = {
   190: 'La clave de acceso de Meta venció o no es válida.',
   130429: 'WhatsApp está limitando los envíos. Intente en un momento.',
   131026: 'WhatsApp no pudo entregar el mensaje a este contacto.',
+  131030: 'Este celular no está en la lista de destinatarios de prueba de Meta. Agréguelo en Meta, en «Paso 1. Pruébalo».',
   131042: 'Meta tiene un problema con el medio de pago de la cuenta.',
   131047: 'Pasaron más de 24 horas desde el último mensaje del cliente.',
   131048: 'WhatsApp restringió el número por reportes o bloqueos.',
