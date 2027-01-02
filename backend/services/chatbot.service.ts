@@ -45,7 +45,7 @@ export async function consultarIA(entrada: {
   const contexto: ContextoHerramientas = { config, urlPublica: entrada.urlPublica, intentosReparacion: entrada.intentosReparacion };
   const inicio = Date.now();
   const r = await conversar({
-    adaptador: ADAPTADORES[proveedor], clave: entrada.clave, empresa, mensaje: entrada.mensaje, historial: entrada.historial,
+    adaptador: ADAPTADORES[proveedor], clave: entrada.clave, empresa, mensaje: entrada.mensaje, historial: entrada.historial, estilo: config.estiloHabla, expresiones: config.expresiones,
     ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
   });
   if (r.resultado === 'error') console.error(`[Chatbot] ${proveedor}: ${r.errorIA}`);

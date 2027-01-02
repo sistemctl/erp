@@ -14,9 +14,11 @@ const SIN_TILDE: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', 
 export const normalizar = (texto: string) => texto.toLowerCase().replace(/[áéíóúüñ]/g, letra => SIN_TILDE[letra] ?? letra);
 
 const VACIAS = new Set('a al algun alguna algo busco buscando como con cual cuanto cuesta cuestan de del disponible el en es esta hay la las lo los me necesito o para por precio precios que quiero si su sus te tiene tienen tienes tengo un una unas unos valor vale venden y'.split(' '));
+/** "PlayStation 5", "Play 5" y "PS 5" son lo mismo: se buscan como "ps5". BUSCAR_SQL aplica la misma regla al catálogo. */
+const unirPlay = (texto: string) => texto.replace(/play *station/g, 'play').replace(/\b(?:play|ps) *([1-5])(?!\d)/g, 'ps$1');
 /** Palabras útiles de la búsqueda, sin tildes ni plural. */
 export function palabrasBusqueda(consulta: string): string[] {
-  const palabras = normalizar(consulta).split(/[^a-z0-9.]+/).map(p => p.replace(/^\.+|\.+$/g, '')).filter(p => p.length > 1 && !VACIAS.has(p));
+  const palabras = unirPlay(normalizar(consulta)).split(/[^a-z0-9.]+/).map(p => p.replace(/^\.+|\.+$/g, '')).filter(p => p.length > 1 && !VACIAS.has(p));
   return [...new Set(palabras.map(p => /\d/.test(p) ? p : p.length > 5 && p.endsWith('es') ? p.slice(0, -2) : p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p))].slice(0, 8);
 }
 

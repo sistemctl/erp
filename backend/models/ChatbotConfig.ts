@@ -1,6 +1,6 @@
 import { DataTypes, type Model, type Optional } from 'sequelize';
 import sequelize = require('../config/database');
-import type { ChatbotPregunta, PoliticaPrivacidad } from '../../shared/contracts';
+import type { ChatbotEstilo, ChatbotPregunta, PoliticaPrivacidad } from '../../shared/contracts';
 
 interface ChatbotConfigAttributes {
   id: string;
@@ -17,6 +17,9 @@ interface ChatbotConfigAttributes {
   garantia: string;
   mediosPago: string;
   bienvenida: string;
+  estiloHabla: ChatbotEstilo;
+  /** Palabras que el negocio quiere que el bot use o evite. */
+  expresiones: string;
   preguntas: ChatbotPregunta[];
   limiteDiario: number;
   /** WhatsApp (API oficial de Meta). El token y el secreto de la app se guardan cifrados. */
@@ -50,6 +53,8 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   claveDeepseek: { type: DataTypes.TEXT, allowNull: true },
   deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },
   horario: texto(), direccion: texto(), garantia: texto(), mediosPago: texto(), bienvenida: texto(),
+  estiloHabla: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'neutral', validate: { isIn: [['neutral', 'costeno', 'costeno_marcado']] } },
+  expresiones: texto(),
   preguntas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
   limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 },
   waPhoneId: { type: DataTypes.STRING(40), allowNull: true },

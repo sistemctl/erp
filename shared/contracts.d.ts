@@ -58,10 +58,11 @@ export interface ChatbotPregunta { pregunta: string; respuesta: string; }
 export interface ChatbotTraza { herramienta: string; args: Record<string, unknown>; resultado: Record<string, unknown>; }
 export interface ChatbotConfigDTO {
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
-  mediosPago: string; bienvenida: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
+  mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>;
   deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }
+export type ChatbotEstilo = 'neutral' | 'costeno' | 'costeno_marcado';
 export interface PoliticaPrivacidad { publicada: boolean; nombre: string; direccion: string; telefono: string; correo: string; texto: string; }
 export interface WhatsappEstadoDTO {
   conectado: boolean; numero: string | null; error: string | null; phoneId: string; wabaId: string; token: boolean; appSecret: boolean;

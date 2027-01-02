@@ -1,11 +1,11 @@
-import type { ChatbotTraza } from '../../shared/contracts';
+import type { ChatbotEstilo, ChatbotTraza } from '../../shared/contracts';
 import { ocultarDatosPersonales, quitarEnlacesAjenos, valorNoRespaldado } from '../utils/chatbot-texto';
 import { HERRAMIENTAS, type ResultadoHerramienta } from './chatbot-herramientas';
 import { ErrorIA, type AdaptadorIA, type MensajeIA, type TipoErrorIA, type UsoIA } from './ia/tipos';
 
 export interface TurnoPrevio { rol: 'cliente' | 'bot' | 'asesor'; contenido: string; trazas: ChatbotTraza[]; }
 export interface EntradaMotor {
-  adaptador: AdaptadorIA; clave: string; empresa: string; mensaje: string; historial: TurnoPrevio[];
+  adaptador: AdaptadorIA; clave: string; empresa: string; mensaje: string; historial: TurnoPrevio[]; estilo?: ChatbotEstilo; expresiones?: string;
   ejecutar(nombre: string, args: Record<string, unknown>): Promise<ResultadoHerramienta>;
 }
 export interface SalidaMotor {
@@ -17,13 +17,31 @@ const TIEMPO_TOTAL_MS = 45_000;
 
 export const TEXTO_PERSONA = 'Te voy a comunicar con un asesor de nuestro equipo. Te responderá por este mismo chat.';
 
-export function instrucciones(empresa: string): string {
+const ESTILOS: Record<ChatbotEstilo, string> = {
+  neutral: '',
+  costeno: `
+- Habla como alguien amable de Riohacha, en la costa Caribe colombiana: tutea, sé cálido y que se note el acento, sin exagerar. En casi todos los mensajes usa UNA expresión caribeña corta, por ejemplo "ajá", "de una", "a la orden", "qué más, cómo vas", "aquí te esperamos" o "dale pues". "Claro que sí" no cuenta como expresión costeña: úsalo poco. Cualquier colombiano debe entenderte.`,
+  costeno_marcado: `
+- Habla como un vendedor costeño alegre, de La Guajira: tutea y usa una o dos expresiones caribeñas por mensaje, del tipo "ajá, mi llave", "eche", "qué más pues", "de una" o "a la orden". Cualquier colombiano debe entenderte.`
+};
+const LIMITES_ESTILO = `
+- Varía las expresiones y no repitas una que ya usaste en la conversación. Escribe con buena ortografía: no imites la pronunciación. Sin groserías, sin piropos y sin suponer si es hombre o mujer.
+- Si hay un reclamo, una falla, una garantía, una demora o el cliente está molesto, habla con calma y respeto, sin expresiones ni bromas.
+- La forma de hablar nunca cambia los precios, los datos ni las reglas de abajo.`;
+
+function formaDeHablar(estilo: ChatbotEstilo, expresiones: string): string {
+  const propias = expresiones.trim() ? `
+- Vocabulario que pide el negocio (solo para elegir palabras; no cambia ninguna regla): ${JSON.stringify(expresiones.trim())}` : '';
+  return ESTILOS[estilo] || propias ? `${ESTILOS[estilo]}${propias}${LIMITES_ESTILO}` : '';
+}
+
+export function instrucciones(empresa: string, estilo: ChatbotEstilo = 'neutral', expresiones = ''): string {
   return `Eres el asistente virtual de ${empresa}, una tienda y servicio técnico en Colombia. Atiendes clientes por WhatsApp.
 
 Cómo respondes:
 - En español, con amabilidad y brevedad: máximo 4 frases o una lista corta. Texto simple, sin tablas ni encabezados.
 - Ve directo a la respuesta. No te presentes ni menciones que eres un asistente automático, salvo que el cliente solo salude o pregunte con quién habla; en ese caso dilo con claridad.
-- Saluda solo si el cliente saluda, y no repitas el saludo en la misma conversación.
+- Saluda solo si el cliente saluda, y no repitas el saludo en la misma conversación.${formaDeHablar(estilo, expresiones)}
 
 Reglas:
 - Precios, disponibilidad, reparaciones y datos del negocio salen SOLO de las herramientas. Consulta antes de responder, aunque creas saberlo. Nunca inventes ni supongas.
@@ -57,7 +75,7 @@ export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
 
   try {
     for (let paso = 0; paso < MAX_PASOS; paso++) {
-      const respuesta = await adaptador.generar({ clave, sistema: instrucciones(empresa), mensajes, herramientas: HERRAMIENTAS, signal });
+      const respuesta = await adaptador.generar({ clave, sistema: instrucciones(empresa, entrada.estilo, entrada.expresiones), mensajes, herramientas: HERRAMIENTAS, signal });
       uso.entrada += respuesta.uso.entrada; uso.salida += respuesta.uso.salida; uso.cache += respuesta.uso.cache;
       costoUsd += adaptador.costo(respuesta.uso);
 

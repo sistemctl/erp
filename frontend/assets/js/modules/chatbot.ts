@@ -89,6 +89,12 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
             <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h2 class="card-title">Preguntas frecuentes</h2>
                 <button type="button" id="chatbot-agregar" class="btn btn-sm btn-outline-primary ms-auto"><i class="ti ti-plus me-1" aria-hidden="true"></i>Agregar</button></div>
               <div id="chatbot-preguntas" class="card-body"></div></div>
+              <div class="card mb-3"><div class="card-header"><h2 class="card-title">Cómo habla</h2></div><div class="card-body">
+                <div class="mb-3"><label class="form-label" for="chatbot-estilo">Forma de hablar</label>
+                  <select id="chatbot-estilo" class="form-select"><option value="neutral">Neutral</option><option value="costeno">Costeño suave</option><option value="costeno_marcado">Costeño marcado</option></select>
+                  <div class="form-hint">En reclamos y garantías el bot habla con calma y sin expresiones.</div></div>
+                ${area('chatbot-expresiones', 'Expresiones propias', 'Usa «a la orden». No digas «mi amor». (Opcional)', 2, 500)}
+              </div></div>
               <div class="card"><div class="card-header"><h2 class="card-title">Control</h2></div><div class="card-body">
                 <div><label class="form-label" for="chatbot-limite">Máximo de respuestas con IA al día</label>
                   <input type="number" id="chatbot-limite" class="form-control" min="0" max="10000" step="1" inputmode="numeric">
@@ -112,9 +118,10 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   const campos = {
     horario: requireElement('chatbot-horario', HTMLTextAreaElement), direccion: requireElement('chatbot-direccion', HTMLTextAreaElement),
     garantia: requireElement('chatbot-garantia', HTMLTextAreaElement), mediosPago: requireElement('chatbot-medios', HTMLTextAreaElement),
-    bienvenida: requireElement('chatbot-bienvenida', HTMLTextAreaElement)
+    bienvenida: requireElement('chatbot-bienvenida', HTMLTextAreaElement), expresiones: requireElement('chatbot-expresiones', HTMLTextAreaElement)
   };
   const limite = requireElement('chatbot-limite', HTMLInputElement);
+  const estilo = requireElement('chatbot-estilo', HTMLSelectElement);
 
   // ── Simulador ──
   const disponible = (p: ChatbotProveedor) => config.claves[p] === 'guardada' && (p !== 'deepseek' || config.deepseekAceptado);
@@ -184,6 +191,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   const pintarAjustes = () => {
     for (const clave of Object.keys(campos) as (keyof typeof campos)[]) campos[clave].value = config[clave];
     limite.value = String(config.limiteDiario);
+    estilo.value = config.estiloHabla;
     preguntas = config.preguntas.map(p => ({ ...p })); pintarPreguntas();
   };
   requireElement('chatbot-agregar', HTMLButtonElement).addEventListener('click', () => {
@@ -200,7 +208,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
         ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
-        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value)
+        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value), estiloHabla: estilo.value
       }) });
       if (eventos.signal.aborted) return;
       pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');

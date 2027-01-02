@@ -1,5 +1,5 @@
 import type { Handler } from '../types/controller';
-import type { ChatbotConfigDTO, ChatbotPregunta } from '../../shared/contracts';
+import type { ChatbotConfigDTO, ChatbotEstilo, ChatbotPregunta } from '../../shared/contracts';
 import models = require('../models');
 import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, responder, usoActual } from '../services/chatbot.service';
 import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
@@ -10,14 +10,15 @@ import { getPublicOrigin } from '../utils/public-url';
 import { requireUser } from '../utils/request-user';
 
 type Body = Record<string, unknown>;
-const TEXTOS = { horario: 1000, direccion: 500, garantia: 3000, mediosPago: 1000, bienvenida: 500 } as const;
+const ESTILOS: readonly unknown[] = ['neutral', 'costeno', 'costeno_marcado'] satisfies ChatbotEstilo[];
+const TEXTOS = { horario: 1000, direccion: 500, garantia: 3000, mediosPago: 1000, bienvenida: 500, expresiones: 500 } as const;
 
 export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
   const [config, uso, sistema] = await Promise.all([obtenerConfig(), usoActual(), models.ConfiguracionSistema.findOne({ attributes: ['empresa'] })]);
   return {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
     horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
-    bienvenida: config.bienvenida, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
+    bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
     claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
     modelos: { gemini: ADAPTADORES.gemini.modelo, deepseek: ADAPTADORES.deepseek.modelo },
     deepseekAceptado: !!config.deepseekAceptadoEn, whatsapp: await estadoWhatsapp(config, rol === 'superadmin'), uso, puedeEditarIA: rol === 'superadmin'
@@ -47,6 +48,10 @@ export const updateConfig: Handler<Body> = async (req, res, next) => {
     const body = req.body ?? {};
     const cambios: Record<string, unknown> = {};
     for (const [campo, maximo] of Object.entries(TEXTOS)) if (body[campo] !== undefined) cambios[campo] = leerTexto(body[campo], maximo, campo);
+    if (body.estiloHabla !== undefined) {
+      if (!ESTILOS.includes(body.estiloHabla)) throw httpError(400, 'La forma de hablar no es válida.');
+      cambios.estiloHabla = body.estiloHabla;
+    }
     if (body.preguntas !== undefined) cambios.preguntas = leerPreguntas(body.preguntas);
     if (body.limiteDiario !== undefined) {
       const limite = Number(body.limiteDiario);

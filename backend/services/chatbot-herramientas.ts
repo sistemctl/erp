@@ -15,7 +15,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: 'buscar_productos',
     descripcion: 'Busca productos y servicios de la tienda. Devuelve nombre, precio y si hay disponibilidad. Úsala siempre antes de hablar de un precio o de si hay un producto.',
-    parametros: objeto({ consulta: { type: 'string', description: 'Palabras clave del producto, por ejemplo "control ps4" o "cargador tipo c".' } }, ['consulta'])
+    parametros: objeto({ consulta: { type: 'string', description: 'Palabras clave del producto, por ejemplo "control ps4" o "cargador tipo c". Si pregunta por la consola misma ("un play 5"), escribe "consola play 5".' } }, ['consulta'])
   },
   {
     nombre: 'estado_reparacion',
@@ -45,10 +45,12 @@ const pesos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 interface FilaProducto { nombre: string; precio: string; unidad: string; servicio: boolean; combo: boolean; disponible: boolean; puntaje: number; total: number; }
 /** translate() evita depender de la configuración regional de PostgreSQL para las tildes. */
 export const BUSCAR_SQL = `
-WITH catalogo AS (
+WITH base AS (
   SELECT p.id, btrim(p.nombre) AS nombre, p."precioVenta", p."unidadMedida", p."esServicio" IS TRUE AS servicio, p."esCombo" IS TRUE AS combo,
-    lower(translate(concat_ws(' ', p.nombre, p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS texto
+    lower(translate(concat_ws(' ', p.nombre, p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS original
   FROM "Productos" p LEFT JOIN "Categorias" c ON c.id = p."categoriaId" WHERE p.activo IS TRUE
+), catalogo AS (
+  SELECT *, original || ' ' || regexp_replace(regexp_replace(original, 'play *station', 'play', 'g'), '\\m(play|ps) *([1-5])(?![0-9])', 'ps\\2', 'g') AS texto FROM base
 ), puntuado AS (
   SELECT *, (SELECT count(*) FROM unnest($patrones::text[]) AS t(patron) WHERE texto LIKE t.patron)::int AS puntaje FROM catalogo
 ), mejores AS (
