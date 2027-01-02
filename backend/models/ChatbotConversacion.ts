@@ -11,10 +11,22 @@ interface ChatbotConversacionAttributes {
   motivo: string | null;
   /** Verificaciones fallidas de reparaciones. */
   intentosReparacion: number;
+  /** Identidad en WhatsApp: el código de usuario de Meta o, si falta, el número. */
+  contacto: string | null;
+  telefono: string | null;
+  nombre: string | null;
+  asignadoA: string | null;
+  noLeidos: number;
+  ultimoMensajeEn: Date | null;
+  /** Último mensaje del cliente: WhatsApp permite responder durante las 24 horas siguientes. */
+  ultimoClienteEn: Date | null;
+  /** Desde cuándo espera a una persona; null si nadie debe responder. */
+  esperandoDesde: Date | null;
+  avisoEn: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
-type ChatbotConversacionCreation = Optional<ChatbotConversacionAttributes, 'id' | 'usuarioId' | 'estado' | 'motivo' | 'intentosReparacion' | 'createdAt' | 'updatedAt'>;
+type ChatbotConversacionCreation = Optional<ChatbotConversacionAttributes, 'id' | 'usuarioId' | 'estado' | 'motivo' | 'intentosReparacion' | 'contacto' | 'telefono' | 'nombre' | 'asignadoA' | 'noLeidos' | 'ultimoMensajeEn' | 'ultimoClienteEn' | 'esperandoDesde' | 'avisoEn' | 'createdAt' | 'updatedAt'>;
 interface ChatbotConversacion extends Model<ChatbotConversacionAttributes, ChatbotConversacionCreation>, ChatbotConversacionAttributes { mensajes?: ChatbotMensaje[]; }
 
 const ChatbotConversacion = sequelize.define<ChatbotConversacion, Omit<ChatbotConversacionAttributes, 'createdAt' | 'updatedAt'>>('ChatbotConversacion', {
@@ -23,7 +35,16 @@ const ChatbotConversacion = sequelize.define<ChatbotConversacion, Omit<ChatbotCo
   usuarioId: { type: DataTypes.UUID, allowNull: true },
   estado: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'bot' },
   motivo: { type: DataTypes.STRING, allowNull: true },
-  intentosReparacion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }
+  intentosReparacion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+  contacto: { type: DataTypes.STRING(160), allowNull: true },
+  telefono: { type: DataTypes.STRING(20), allowNull: true },
+  nombre: { type: DataTypes.STRING(160), allowNull: true },
+  asignadoA: { type: DataTypes.UUID, allowNull: true },
+  noLeidos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+  ultimoMensajeEn: { type: DataTypes.DATE, allowNull: true },
+  ultimoClienteEn: { type: DataTypes.DATE, allowNull: true },
+  esperandoDesde: { type: DataTypes.DATE, allowNull: true },
+  avisoEn: { type: DataTypes.DATE, allowNull: true }
 }, { tableName: 'ChatbotConversaciones' });
 
 export = ChatbotConversacion;

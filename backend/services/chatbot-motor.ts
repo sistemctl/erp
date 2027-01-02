@@ -3,7 +3,7 @@ import { ocultarDatosPersonales, quitarEnlacesAjenos, valorNoRespaldado } from '
 import { HERRAMIENTAS, type ResultadoHerramienta } from './chatbot-herramientas';
 import { ErrorIA, type AdaptadorIA, type MensajeIA, type TipoErrorIA, type UsoIA } from './ia/tipos';
 
-export interface TurnoPrevio { rol: 'cliente' | 'bot'; contenido: string; trazas: ChatbotTraza[]; }
+export interface TurnoPrevio { rol: 'cliente' | 'bot' | 'asesor'; contenido: string; trazas: ChatbotTraza[]; }
 export interface EntradaMotor {
   adaptador: AdaptadorIA; clave: string; empresa: string; mensaje: string; historial: TurnoPrevio[];
   ejecutar(nombre: string, args: Record<string, unknown>): Promise<ResultadoHerramienta>;
@@ -46,9 +46,9 @@ export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
     ({ texto, resultado, motivo, errorIA, trazas, uso, costoUsd });
 
   const previos = entrada.historial.slice(-12);
-  while (previos.length && previos[0].rol === 'bot') previos.shift();
+  while (previos.length && previos[0].rol !== 'cliente') previos.shift();
   const mensajes: MensajeIA[] = [
-    ...previos.map(t => ({ rol: t.rol === 'bot' ? 'asistente' as const : 'usuario' as const, texto: ocultarDatosPersonales(t.contenido) })),
+    ...previos.map(t => ({ rol: t.rol === 'cliente' ? 'usuario' as const : 'asistente' as const, texto: ocultarDatosPersonales(t.contenido) })),
     { rol: 'usuario', texto: ocultarDatosPersonales(entrada.mensaje) }
   ];
   const datosPrevios = JSON.stringify(previos.flatMap(t => t.trazas.map(z => z.resultado)));

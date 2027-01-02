@@ -5,7 +5,7 @@ import type { ChatbotTraza } from '../../shared/contracts';
 interface ChatbotMensajeAttributes {
   id: string;
   conversacionId: string;
-  rol: 'cliente' | 'bot';
+  rol: 'cliente' | 'bot' | 'asesor';
   contenido: string;
   proveedor: string | null;
   tokensEntrada: number;
@@ -14,10 +14,20 @@ interface ChatbotMensajeAttributes {
   duracionMs: number;
   trazas: ChatbotTraza[];
   resultado: string | null;
+  /** Identificador de Meta: evita procesar dos veces el mismo mensaje. */
+  waId: string | null;
+  tipo: string;
+  archivo: { id: string; mime: string; nombre: string | null } | null;
+  /** Asesor que lo escribió. */
+  usuarioId: string | null;
+  envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null;
+  errorEnvio: string | null;
+  /** false: mensaje del cliente que el bot todavía debe contestar. */
+  atendido: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
-type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'createdAt' | 'updatedAt'>;
+type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'waId' | 'tipo' | 'archivo' | 'usuarioId' | 'envio' | 'errorEnvio' | 'atendido' | 'createdAt' | 'updatedAt'>;
 interface ChatbotMensaje extends Model<ChatbotMensajeAttributes, ChatbotMensajeCreation>, ChatbotMensajeAttributes {}
 
 const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttributes, 'createdAt' | 'updatedAt'>>('ChatbotMensaje', {
@@ -32,7 +42,14 @@ const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttri
   costoUsd: { type: DataTypes.DECIMAL(12, 6), allowNull: false, defaultValue: 0 },
   duracionMs: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   trazas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
-  resultado: { type: DataTypes.STRING(20), allowNull: true }
+  resultado: { type: DataTypes.STRING(20), allowNull: true },
+  waId: { type: DataTypes.STRING, allowNull: true },
+  tipo: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'texto' },
+  archivo: { type: DataTypes.JSONB, allowNull: true },
+  usuarioId: { type: DataTypes.UUID, allowNull: true },
+  envio: { type: DataTypes.STRING(20), allowNull: true },
+  errorEnvio: { type: DataTypes.STRING, allowNull: true },
+  atendido: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
 }, { tableName: 'ChatbotMensajes', indexes: [{ fields: ['conversacionId'] }, { fields: ['createdAt'] }] });
 
 export = ChatbotMensaje;

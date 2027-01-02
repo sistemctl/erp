@@ -17,7 +17,7 @@ const MAX_TOTAL = 2000;
 const MAX_POR_USUARIO = 20;
 const LATIDO_MS = 25_000;
 // Rutas que no modifican datos del negocio.
-const SIN_AVISO = new Set(['auth', 'public', 'eventos', 'gemini', 'chatbot']);
+const SIN_AVISO = new Set(['auth', 'public', 'eventos', 'gemini', 'chatbot', 'whatsapp']);
 const SCOPE = /^[a-z][a-z-]{0,39}$/;
 const CLIENTE = /^[\w-]{8,64}$/;
 

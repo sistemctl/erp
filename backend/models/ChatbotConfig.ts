@@ -19,6 +19,17 @@ interface ChatbotConfigAttributes {
   bienvenida: string;
   preguntas: ChatbotPregunta[];
   limiteDiario: number;
+  /** WhatsApp (API oficial de Meta). El token y el secreto de la app se guardan cifrados. */
+  waPhoneId: string | null;
+  waWabaId: string | null;
+  waToken: string | null;
+  waAppSecret: string | null;
+  waNumero: string | null;
+  waError: string | null;
+  /** En modo de prueba el bot solo responde a `numerosPrueba`. */
+  modoPrueba: boolean;
+  numerosPrueba: string[];
+  avisoDatos: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,7 +48,16 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },
   horario: texto(), direccion: texto(), garantia: texto(), mediosPago: texto(), bienvenida: texto(),
   preguntas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
-  limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 }
+  limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 },
+  waPhoneId: { type: DataTypes.STRING(40), allowNull: true },
+  waWabaId: { type: DataTypes.STRING(40), allowNull: true },
+  waToken: { type: DataTypes.TEXT, allowNull: true },
+  waAppSecret: { type: DataTypes.TEXT, allowNull: true },
+  waNumero: { type: DataTypes.STRING(40), allowNull: true },
+  waError: { type: DataTypes.STRING, allowNull: true },
+  modoPrueba: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+  numerosPrueba: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+  avisoDatos: texto()
 }, { tableName: 'ChatbotConfig' });
 
 export = ChatbotConfig;

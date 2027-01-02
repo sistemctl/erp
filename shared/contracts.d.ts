@@ -60,8 +60,23 @@ export interface ChatbotConfigDTO {
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
   mediosPago: string; bienvenida: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>;
-  deepseekAceptado: boolean; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
+  deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }
+export interface WhatsappEstadoDTO {
+  conectado: boolean; numero: string | null; error: string | null; phoneId: string; wabaId: string; token: boolean; appSecret: boolean;
+  /** Datos para configurar el webhook en Meta; solo para el superadministrador. */
+  webhookUrl: string | null; tokenVerificacion: string | null;
+  modoPrueba: boolean; numerosPrueba: string[]; avisoDatos: string; enviadosMes: number;
+}
+export interface WhatsappChat {
+  id: UUID; nombre: string; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: UUID | null; asignadoNombre: string | null;
+  noLeidos: number; esperandoDesde: string | null; ultimoMensajeEn: string | null; ventanaHasta: string | null; ultimoTexto: string;
+}
+export interface WhatsappMensaje {
+  id: UUID; rol: 'cliente' | 'bot' | 'asesor'; tipo: string; contenido: string; archivo: { mime: string; nombre: string | null } | null; autor: string | null;
+  envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null; errorEnvio: string | null; createdAt: string;
+}
+export interface WhatsappResumen { esperando: number; }
 export interface ChatbotRespuesta {
   conversacionId: UUID; texto: string; resultado: 'ok' | 'persona' | 'error'; motivo: string | null; proveedor: ChatbotProveedor;
   trazas: ChatbotTraza[]; tokensEntrada: number; tokensSalida: number; costoUsd: number; duracionMs: number;

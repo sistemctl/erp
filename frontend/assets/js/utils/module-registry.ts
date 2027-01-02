@@ -45,6 +45,7 @@ export const moduleRegistry = {
   '#/tradein': defineModule<typeof import('../modules/tradein.js')>('../modules/tradein.js', 'initTradeIn'),
   '#/rma': defineModule<typeof import('../modules/rma.js')>('../modules/rma.js', 'initRma'),
   '#/cartera': defineModule<typeof import('../modules/cartera.js')>('../modules/cartera.js', 'initCartera'),
+  '#/whatsapp': defineModule<typeof import('../modules/whatsapp.js')>('../modules/whatsapp.js', 'initWhatsapp', 'destroyWhatsapp'),
   '#/chatbot': defineModule<typeof import('../modules/chatbot.js')>('../modules/chatbot.js', 'initChatbot', 'destroyChatbot'),
   '#/config': defineModule<typeof import('../modules/config.js')>('../modules/config.js', 'initConfig')
 } satisfies Record<string, ModuleLoader>;

@@ -6,7 +6,7 @@ import { cifrar, descifrar } from '../utils/cifrado';
 import { httpError } from '../utils/http-error';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 import { ejecutarHerramienta, type ContextoHerramientas } from './chatbot-herramientas';
-import { conversar, TEXTO_PERSONA } from './chatbot-motor';
+import { conversar, TEXTO_PERSONA, type TurnoPrevio } from './chatbot-motor';
 import { ADAPTADORES } from './ia';
 import type { Proveedor } from './ia/tipos';
 
@@ -29,11 +29,27 @@ export async function guardarClave(proveedor: Proveedor, clave: string | null): 
   await config.update({ [CAMPO_CLAVE[proveedor]]: clave === null ? null : cifrar(clave, usoClave(proveedor)) });
 }
 
-const respuestasDeHoy = () => ChatbotMensaje.count({ where: { rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
+export const respuestasDeHoy = () => ChatbotMensaje.count({ where: { rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
 export async function usoActual(): Promise<{ hoy: number; mes: number; costoMesUsd: number }> {
   const where = { rol: 'bot' as const, proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(`${hoyBogota().slice(0, 7)}-01`) } };
   const [hoy, mes, costo] = await Promise.all([respuestasDeHoy(), ChatbotMensaje.count({ where }), ChatbotMensaje.sum('costoUsd', { where })]);
   return { hoy, mes, costoMesUsd: Number(costo) || 0 };
+}
+
+/** Pregunta a la IA elegida; no guarda nada. */
+export async function consultarIA(entrada: {
+  config: ConfigModel; proveedor: Proveedor; clave: string; mensaje: string; historial: TurnoPrevio[]; intentosReparacion: number; urlPublica: string;
+}) {
+  const { config, proveedor } = entrada;
+  const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
+  const contexto: ContextoHerramientas = { config, urlPublica: entrada.urlPublica, intentosReparacion: entrada.intentosReparacion };
+  const inicio = Date.now();
+  const r = await conversar({
+    adaptador: ADAPTADORES[proveedor], clave: entrada.clave, empresa, mensaje: entrada.mensaje, historial: entrada.historial,
+    ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
+  });
+  if (r.resultado === 'error') console.error(`[Chatbot] ${proveedor}: ${r.errorIA}`);
+  return { r, duracionMs: Date.now() - inicio, intentosReparacion: contexto.intentosReparacion, empresa };
 }
 
 /** Una respuesta a la vez por conversación. */
@@ -63,15 +79,7 @@ export async function responder(entrada: {
     };
     if (conversacion.estado === 'persona') return await responderSinIA('Un asesor continuará con esta conversación.', 'persona', conversacion.motivo || 'La conversación ya está con un asesor');
     if (await respuestasDeHoy() >= config.limiteDiario) return await responderSinIA(TEXTO_PERSONA, 'persona', 'Se alcanzó el límite diario de respuestas');
-    const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
-    const contexto: ContextoHerramientas = { config, urlPublica: entrada.urlPublica, intentosReparacion: conversacion.intentosReparacion };
-    const inicio = Date.now();
-    const r = await conversar({
-      adaptador: ADAPTADORES[proveedor], clave, empresa, mensaje: entrada.mensaje, historial: previos,
-      ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
-    });
-    const duracionMs = Date.now() - inicio;
-    if (r.resultado === 'error') console.error(`[Chatbot] ${proveedor}: ${r.errorIA}`);
+    const { r, duracionMs, intentosReparacion } = await consultarIA({ config, proveedor, clave, mensaje: entrada.mensaje, historial: previos, intentosReparacion: conversacion.intentosReparacion, urlPublica: entrada.urlPublica });
     const primera = !previos.length && r.resultado === 'ok' && config.bienvenida.trim();
     const texto = primera ? `${config.bienvenida.trim()}\n\n${r.texto}` : r.texto;
     await ChatbotMensaje.create({
@@ -79,7 +87,7 @@ export async function responder(entrada: {
       costoUsd: r.costoUsd.toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado
     });
     await conversacion.update({
-      intentosReparacion: contexto.intentosReparacion,
+      intentosReparacion,
       ...(r.resultado === 'ok' ? {} : { estado: 'persona' as const, motivo: (r.motivo ?? '').slice(0, 255) })
     });
     return {

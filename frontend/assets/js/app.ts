@@ -15,6 +15,7 @@ import { installCameraButtons } from './utils/camera-scanner.js';
 import { instalarFormatoNumerico } from './utils/numero-input.js';
 import { detectarModoUnaSede } from './utils/una-sede.js';
 import { startServerEvents } from './utils/server-events.js';
+import { iniciarAvisosWhatsapp } from './utils/whatsapp-avisos.js';
 interface NavigationLink { name: string; hash: ModuleRoute | '#/auditlog'; icon: string; }
 interface ShellConfig { empresa: string; logoUrl?: string | null; }
 interface BrandingConfig extends ShellConfig { temaInterfaz?: Record<string, unknown>; }
@@ -44,7 +45,7 @@ const SIDEBAR_SECTIONS = [
   {
     id: 'comercial',
     label: 'Comercial',
-    hashes: ['#/pos', '#/ventas', '#/cotizaciones', '#/clientes', '#/tradein']
+    hashes: ['#/pos', '#/whatsapp', '#/ventas', '#/cotizaciones', '#/clientes', '#/tradein']
   },
   {
     id: 'servicio',
@@ -74,6 +75,7 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
     { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
     { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Chats', hash: '#/whatsapp', icon: 'ti-brand-whatsapp' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -96,6 +98,7 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
     { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
     { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Chats', hash: '#/whatsapp', icon: 'ti-brand-whatsapp' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -117,6 +120,7 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Punto de venta', hash: '#/pos', icon: 'ti-shopping-cart' },
     { name: 'Ventas', hash: '#/ventas', icon: 'ti-receipt' },
     { name: 'Clientes', hash: '#/clientes', icon: 'ti-users-group' },
+    { name: 'Chats', hash: '#/whatsapp', icon: 'ti-brand-whatsapp' },
     { name: 'Reparaciones', hash: '#/reparaciones', icon: 'ti-tool' },
     { name: 'Garantía / RMA', hash: '#/rma', icon: 'ti-shield-check' },
     { name: 'Instalaciones', hash: '#/instalaciones', icon: 'ti-home-bolt' },
@@ -162,9 +166,9 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
 
 /** Módulos de uso diario por rol: van arriba en el menú, siempre a la vista. */
 const USO_DIARIO: Partial<Record<Role, string[]>> = {
-  superadmin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario'],
-  admin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario'],
-  gerente_sede: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario'],
+  superadmin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario', '#/whatsapp'],
+  admin: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario', '#/whatsapp'],
+  gerente_sede: ['#/dashboard', '#/pos', '#/caja', '#/reparaciones', '#/inventario', '#/whatsapp'],
   cajero: ['#/pos', '#/caja', '#/clientes', '#/reparaciones', '#/ventas'],
   contador: ['#/dashboard', '#/caja', '#/reportes', '#/rentabilidad']
 };
@@ -429,6 +433,7 @@ async function renderRoute() {
   if (!document.getElementById('sidebar-container')) {
     await renderBaseShell(appContainer);
   }
+  iniciarAvisosWhatsapp(getUsuario()?.rol);
 
   // Actualizar el estado del menú activo en el sidebar
   updateActiveMenu(hash);

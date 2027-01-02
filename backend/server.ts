@@ -24,6 +24,10 @@ import auditlogRoutes = require('./routes/auditlog.routes');
 import geminiRoutes = require('./routes/gemini.routes');
 import analyticsRoutes = require('./routes/analytics.routes');
 import chatbotRoutes = require('./routes/chatbot.routes');
+import whatsappRoutes = require('./routes/whatsapp.routes');
+import whatsappWebhook = require('./routes/whatsapp-webhook.routes');
+import { iniciarWhatsapp } from './services/chatbot-whatsapp.service';
+import { migrateChatbotWhatsapp } from './migrations/chatbot-whatsapp-2027-01';
 import { startScheduler } from './jobs/scheduler';
 import { migrateAuditSchema } from './migrations/audit-2026-10';
 import { migrateCajaFacturasSchema } from './migrations/caja-facturas-2026-10';
@@ -101,6 +105,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// Antes de express.json: la firma de Meta se comprueba sobre el cuerpo sin interpretar.
+app.use('/api/whatsapp/webhook', whatsappWebhook);
 app.use('/api/config/restore', express.json({ limit: '50mb' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -144,6 +150,7 @@ app.use('/api/audit-log', auditlogRoutes);
 app.use('/api/gemini', geminiRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 
 // Uploads estáticos: nombres de archivo opacos (UUID/random); sin listado de directorio
 app.use('/uploads', express.static(UPLOADS_ROOT, {
@@ -199,6 +206,7 @@ const startServer = async () => {
     await migrateColumnasModelo(sequelize);
     await migrateIndicesUnicos(sequelize);
     await migrateColumnasLegado(sequelize);
+    await migrateChatbotWhatsapp(sequelize);
     console.log(allowAlter
       ? 'Base de datos sincronizada (con alter).'
       : 'Base de datos sincronizada (producción, sin alter).');
@@ -221,6 +229,7 @@ const startServer = async () => {
         console.log('Túnel Cloudflare: cloudflared tunnel --url http://127.0.0.1:' + PORT);
       }
       void ConfiguracionSistema.findOne({ attributes: ['logoUrl'] }).then(c => sincronizarIconos(c?.logoUrl, { uploadsRoot: UPLOADS_ROOT, frontendRoot: FRONTEND_ROOT })).catch(error => console.warn('[Iconos]', error));
+      iniciarWhatsapp();
       void startScheduler().catch(error => console.error('[Scheduler] Error al iniciar:', error));
     });
   } catch (error) {

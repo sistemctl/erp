@@ -6,6 +6,7 @@ import { errorMessage } from '../utils/errors.js';
 import { escapeHtml } from '../utils/html.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { showConfirm, showToast } from '../utils/toast.js';
+import { montarWhatsapp } from './chatbot-whatsapp.js';
 
 const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', deepseek: 'DeepSeek' };
 const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'deepseek'];
@@ -49,11 +50,12 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
 
   container.innerHTML = `
     <div class="container-xl erp-module chatbot-module">
-      ${erpHeader({ title: 'Chatbot', subtitle: 'Prueba las respuestas antes de conectar WhatsApp' })}
+      ${erpHeader({ title: 'Chatbot', subtitle: 'Respuestas automáticas para tus clientes' })}
       <ul class="nav nav-tabs mb-3" data-bs-toggle="tabs" role="tablist">
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-simulador" class="nav-link active" data-bs-toggle="tab" role="tab" aria-selected="true"><i class="ti ti-messages me-1" aria-hidden="true"></i>Simulador</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ajustes" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-building-store me-1" aria-hidden="true"></i>Negocio</a></li>
         <li class="nav-item" role="presentation"><a href="#tab-chatbot-ia" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-cpu me-1" aria-hidden="true"></i>IA</a></li>
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-whatsapp" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-brand-whatsapp me-1" aria-hidden="true"></i>WhatsApp</a></li>
       </ul>
       <div class="tab-content">
         <div class="tab-pane active show" id="tab-chatbot-simulador" role="tabpanel">
@@ -88,15 +90,14 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
                 <button type="button" id="chatbot-agregar" class="btn btn-sm btn-outline-primary ms-auto"><i class="ti ti-plus me-1" aria-hidden="true"></i>Agregar</button></div>
               <div id="chatbot-preguntas" class="card-body"></div></div>
               <div class="card"><div class="card-header"><h2 class="card-title">Control</h2></div><div class="card-body">
-                <div class="mb-3"><label class="form-label" for="chatbot-limite">Máximo de respuestas con IA al día</label>
+                <div><label class="form-label" for="chatbot-limite">Máximo de respuestas con IA al día</label>
                   <input type="number" id="chatbot-limite" class="form-control" min="0" max="10000" step="1" inputmode="numeric">
                   <div class="form-hint">Al llegar al límite, el bot pasa las conversaciones a un asesor.</div></div>
-                <label class="form-check form-switch mb-0"><input type="checkbox" id="chatbot-activo" class="form-check-input"><span class="form-check-label">Atender clientes</span></label>
-                <div class="form-hint">Todavía no tiene efecto: falta conectar WhatsApp. El simulador funciona siempre.</div>
               </div></div></div>
           </div><div class="mt-3 text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></form>
         </div>
         <div class="tab-pane" id="tab-chatbot-ia" role="tabpanel"><div id="chatbot-ia"></div></div>
+        <div class="tab-pane" id="tab-chatbot-whatsapp" role="tabpanel"><div id="chatbot-whatsapp"></div></div>
       </div>
     </div>`;
 
@@ -114,7 +115,6 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     bienvenida: requireElement('chatbot-bienvenida', HTMLTextAreaElement)
   };
   const limite = requireElement('chatbot-limite', HTMLInputElement);
-  const activo = requireElement('chatbot-activo', HTMLInputElement);
 
   // ── Simulador ──
   const disponible = (p: ChatbotProveedor) => config.claves[p] === 'guardada' && (p !== 'deepseek' || config.deepseekAceptado);
@@ -183,7 +183,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   };
   const pintarAjustes = () => {
     for (const clave of Object.keys(campos) as (keyof typeof campos)[]) campos[clave].value = config[clave];
-    limite.value = String(config.limiteDiario); activo.checked = config.activo;
+    limite.value = String(config.limiteDiario);
     preguntas = config.preguntas.map(p => ({ ...p })); pintarPreguntas();
   };
   requireElement('chatbot-agregar', HTMLButtonElement).addEventListener('click', () => {
@@ -200,7 +200,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
         ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
-        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value), activo: activo.checked
+        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value)
       }) });
       if (eventos.signal.aborted) return;
       pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');
@@ -266,6 +266,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     }
   }, opciones);
 
+  montarWhatsapp(requireElement('chatbot-whatsapp', HTMLElement), () => config, nueva_ => { config = nueva_; }, eventos.signal);
   nueva(); pintarAjustes(); pintarIA();
 }
 

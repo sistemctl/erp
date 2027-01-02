@@ -2,6 +2,7 @@ import type { Handler } from '../types/controller';
 import type { ChatbotConfigDTO, ChatbotPregunta } from '../../shared/contracts';
 import models = require('../models');
 import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, responder, usoActual } from '../services/chatbot.service';
+import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
 import { ADAPTADORES } from '../services/ia';
 import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
 import { httpError } from '../utils/http-error';
@@ -11,7 +12,7 @@ import { requireUser } from '../utils/request-user';
 type Body = Record<string, unknown>;
 const TEXTOS = { horario: 1000, direccion: 500, garantia: 3000, mediosPago: 1000, bienvenida: 500 } as const;
 
-async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
+export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
   const [config, uso, sistema] = await Promise.all([obtenerConfig(), usoActual(), models.ConfiguracionSistema.findOne({ attributes: ['empresa'] })]);
   return {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
@@ -19,7 +20,7 @@ async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
     bienvenida: config.bienvenida, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
     claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
     modelos: { gemini: ADAPTADORES.gemini.modelo, deepseek: ADAPTADORES.deepseek.modelo },
-    deepseekAceptado: !!config.deepseekAceptadoEn, uso, puedeEditarIA: rol === 'superadmin'
+    deepseekAceptado: !!config.deepseekAceptadoEn, whatsapp: await estadoWhatsapp(config, rol === 'superadmin'), uso, puedeEditarIA: rol === 'superadmin'
   };
 }
 
@@ -27,7 +28,7 @@ export const getConfig: Handler<Body> = async (req, res, next) => {
   try { return res.json(await respuestaConfig(requireUser(req).rol)); } catch (error) { next(error); }
 };
 
-function leerTexto(valor: unknown, maximo: number, campo: string): string {
+export function leerTexto(valor: unknown, maximo: number, campo: string): string {
   if (typeof valor !== 'string' || valor.length > maximo) throw httpError(400, `El campo ${campo} admite hasta ${maximo} caracteres.`);
   return valor.replaceAll('\0', '').trim();
 }
@@ -47,10 +48,6 @@ export const updateConfig: Handler<Body> = async (req, res, next) => {
     const cambios: Record<string, unknown> = {};
     for (const [campo, maximo] of Object.entries(TEXTOS)) if (body[campo] !== undefined) cambios[campo] = leerTexto(body[campo], maximo, campo);
     if (body.preguntas !== undefined) cambios.preguntas = leerPreguntas(body.preguntas);
-    if (body.activo !== undefined) {
-      if (typeof body.activo !== 'boolean') throw httpError(400, 'El estado del bot no es válido.');
-      cambios.activo = body.activo;
-    }
     if (body.limiteDiario !== undefined) {
       const limite = Number(body.limiteDiario);
       if (!Number.isInteger(limite) || limite < 0 || limite > 10_000) throw httpError(400, 'El límite diario debe estar entre 0 y 10.000.');
@@ -70,6 +67,7 @@ export const updateProveedor: Handler<Body> = async (req, res, next) => {
     if (proveedor === 'deepseek' && !config.deepseekAceptadoEn && aceptaDeepseek !== true) {
       throw httpError(409, 'Confirme primero el aviso de privacidad de DeepSeek.', 'CHATBOT_CONFIRMAR_DEEPSEEK');
     }
+    if (proveedor === 'deepseek' && config.activo) throw httpError(409, 'DeepSeek no se puede usar con clientes de WhatsApp. Apague primero la atención en la pestaña WhatsApp.');
     await config.update({ proveedor, ...(proveedor === 'deepseek' && !config.deepseekAceptadoEn ? { deepseekAceptadoEn: new Date() } : {}) });
     await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'proveedor', valorNuevo: { proveedor } });
     return res.json(await respuestaConfig(requireUser(req).rol));
