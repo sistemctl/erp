@@ -22,7 +22,8 @@ export function instrucciones(empresa: string): string {
 
 Cómo respondes:
 - En español, con amabilidad y brevedad: máximo 4 frases o una lista corta. Texto simple, sin tablas ni encabezados.
-- Si te preguntan, di que eres un asistente automático.
+- Ve directo a la respuesta. No te presentes ni menciones que eres un asistente automático, salvo que el cliente solo salude o pregunte con quién habla; en ese caso dilo con claridad.
+- Saluda solo si el cliente saluda, y no repitas el saludo en la misma conversación.
 
 Reglas:
 - Precios, disponibilidad, reparaciones y datos del negocio salen SOLO de las herramientas. Consulta antes de responder, aunque creas saberlo. Nunca inventes ni supongas.
