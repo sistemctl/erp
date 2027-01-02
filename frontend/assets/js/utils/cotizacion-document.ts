@@ -24,9 +24,10 @@ const QR_SVG = `
   </svg>
 `;
 
-function fmtCotDate(d: string | null | undefined) {
+/** El vencimiento es una fecha sin hora (medianoche UTC); lo demás, hora de Bogotá. */
+function fmtCotDate(d: string | null | undefined, timeZone = 'America/Bogota') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone });
 }
 
 export function printCotizacionDocumento() {
@@ -106,7 +107,7 @@ export function renderCotizacionDocumento(c: CotizacionDocumento, config: Empres
           <div class="cot-doc__doc-id-inner">
             <strong>COTIZACIÓN</strong>
             <span>N° ${escapeHtml(c.numeroCotizacion)}</span>
-            <small>${escapeHtml((c.estado || '').toUpperCase())}</small>
+            ${c.estado === 'borrador' ? '' : `<small>${escapeHtml((c.estado || '').toUpperCase())}</small>`}
           </div>
         </div>
       </header>
@@ -125,7 +126,7 @@ export function renderCotizacionDocumento(c: CotizacionDocumento, config: Empres
           <h2>Datos del documento</h2>
           <dl>
             <div><dt>Fecha cotización</dt><dd>${fmtCotDate(c.createdAt)}</dd></div>
-            <div><dt>Fecha vencimiento</dt><dd>${fmtCotDate(c.fechaVencimiento)}</dd></div>
+            <div><dt>Fecha vencimiento</dt><dd>${fmtCotDate(c.fechaVencimiento, 'UTC')}</dd></div>
             <div><dt>Vendedor</dt><dd>${escapeHtml(c.usuario?.nombre || '—')}</dd></div>
             <div><dt>Sede</dt><dd>${escapeHtml(c.sede?.nombre || '—')}</dd></div>
           </dl>

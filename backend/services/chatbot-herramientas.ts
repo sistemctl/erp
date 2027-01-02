@@ -2,7 +2,7 @@ import { QueryTypes } from 'sequelize';
 import models = require('../models');
 import { ESTADO_LABELS } from '../controllers/public.controller';
 import { palabrasBusqueda } from '../utils/chatbot-texto';
-import { estadoAtencion } from '../utils/horario-atencion';
+import { estadoAtencion, festivosEnPalabras } from '../utils/horario-atencion';
 import { esFotoPropia } from '../utils/foto-producto';
 import { contiene } from '../utils/like';
 import type { ChatbotFoto, HorarioAtencion } from '../../shared/contracts';
@@ -58,7 +58,7 @@ WITH base AS (
     lower(translate(concat_ws(' ', btrim(p.nombre), p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS original
   FROM "Productos" p LEFT JOIN "Categorias" c ON c.id = p."categoriaId" WHERE p.activo IS TRUE
 ), catalogo AS (
-  SELECT *, original || ' ' || regexp_replace(regexp_replace(original, 'play *station', 'play', 'g'), '\\m(play|ps) *([1-5])(?![0-9])', 'ps\\2', 'g') AS texto FROM base
+  SELECT *, original || CASE WHEN nombre ~* '(-|\\s)\\s*u$|\\msegunda\\M' AND nombre !~* 'wii\\s+u$' THEN ' usado usada segunda' ELSE '' END || ' ' || regexp_replace(regexp_replace(original, 'play *station', 'play', 'g'), '\\m(play|ps) *([1-5])(?![0-9])', 'ps\\2', 'g') AS texto FROM base
 )`;
 const CON_EXISTENCIAS = `EXISTS (SELECT 1 FROM "StockSedes" s JOIN "Sedes" d ON d.id = s."sedeId" AND d.activa IS TRUE WHERE s."productoId" = m.id AND s.cantidad > 0)`;
 /** Lo disponible va primero, pero siempre se deja lugar a dos agotados: pueden ser justo lo que pidió. */
@@ -83,6 +83,8 @@ ${CATALOGO_SQL}, parecidos AS (
 )
 SELECT id, descripcion, "imagenUrl", nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad FROM parecidos
 ORDER BY puntaje DESC, abs("precioVenta" - $precio::numeric), nombre LIMIT 4`;
+/** En el catálogo «- U» al final del nombre significa usado. Wii U es una consola. */
+export const nombrePublico = (nombre: string) => /\bwii\s+u\s*$/i.test(nombre) ? nombre.trim() : nombre.trim().replace(/(?:\s*-\s*|\s+)U$/i, ' (usado)');
 const tipoDe = (nombre: string) => palabrasBusqueda(nombre)[0] ?? '';
 const precioTexto = (f: { precio: string; unidad: string }) => Number(f.precio) > 1 ? `$ ${pesos.format(Number(f.precio))}${f.unidad === 'm' ? ' por metro' : ''}` : 'consultar con un asesor';
 
@@ -95,7 +97,7 @@ async function enviarFoto(args: Record<string, unknown>): Promise<ResultadoHerra
   const codigos = (Array.isArray(args.codigos) ? args.codigos : []).map(c => String(c).toLowerCase()).filter(c => /^[0-9a-f]{8}$/.test(c)).slice(0, MAX_FOTOS);
   const filas = codigos.length ? await models.sequelize.query<Pick<FilaProducto, 'nombre' | 'precio' | 'unidad' | 'imagenUrl'>>(
     `SELECT btrim(nombre) AS nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad, "imagenUrl" FROM "Productos" WHERE activo IS TRUE AND left(id::text, 8) = ANY($codigos::text[]) LIMIT ${MAX_FOTOS}`, { type: QueryTypes.SELECT, bind: { codigos } }) : [];
-  const fotos = filas.flatMap(f => esFotoPropia(f.imagenUrl) ? [{ nombre: f.nombre, texto: `*${f.nombre}*${Number(f.precio) > 1 ? `\n${precioTexto(f)}` : ''}`, url: f.imagenUrl }] : []);
+  const fotos = filas.flatMap(f => esFotoPropia(f.imagenUrl) ? [{ nombre: nombrePublico(f.nombre), texto: `*${nombrePublico(f.nombre)}*${Number(f.precio) > 1 ? `\n${precioTexto(f)}` : ''}`, url: f.imagenUrl }] : []);
   if (!fotos.length) return { resultado: { error: 'No hay foto de ese producto. Dilo y ofrece que un asesor se la envíe.' } };
   return { resultado: { enviadas: fotos.map(f => f.nombre), nota: 'Las fotos llegan junto a tu mensaje: preséntalas en una frase, sin escribir enlaces ni códigos.' }, fotos: fotos.map(({ texto, url }) => ({ texto, url })) };
 }
@@ -107,7 +109,7 @@ async function alternativas(filas: FilaProducto[]): Promise<Record<string, strin
   if (!agotado) return [];
   const [tipo, ...resto] = palabrasBusqueda(agotado.nombre);
   const parecidos = await models.sequelize.query<Pick<FilaProducto, 'id' | 'descripcion' | 'imagenUrl' | 'nombre' | 'precio' | 'unidad'>>(ALTERNATIVAS_SQL, { type: QueryTypes.SELECT, bind: { tipo: `${tipo}%`, patrones: resto.map(contiene), precio: Number(agotado.precio) || 0 } });
-  return parecidos.map(f => ({ nombre: f.nombre, precio: precioTexto(f), ...extras(f) }));
+  return parecidos.map(f => ({ nombre: nombrePublico(f.nombre), precio: precioTexto(f), ...extras(f) }));
 }
 
 async function buscarProductos(args: Record<string, unknown>): Promise<ResultadoHerramienta> {
@@ -119,7 +121,7 @@ async function buscarProductos(args: Record<string, unknown>): Promise<Resultado
   filas.sort((a, b) => Number(b.disponible) - Number(a.disponible));
   return { resultado: {
     productos: filas.map(f => ({
-      nombre: f.nombre,
+      nombre: nombrePublico(f.nombre),
       precio: precioTexto(f),
       disponibilidad: f.servicio ? 'servicio' : f.combo ? 'consultar con un asesor' : f.disponible ? 'disponible' : 'agotado',
       ...extras(f)
@@ -171,7 +173,7 @@ export function datosNegocio(config: Pick<ConfigModel, 'horario' | 'direccion' |
   const datos = { horario: config.horario, direccion: config.direccion, garantia: config.garantia, medios_de_pago: config.mediosPago };
   return {
     ...Object.fromEntries(Object.entries(datos).filter(([, valor]) => valor.trim())),
-    ...(config.horarioAtencion ? { ahora: ahoraEnPalabras(config.horarioAtencion) } : {}),
+    ...(config.horarioAtencion ? { ahora: ahoraEnPalabras(config.horarioAtencion), festivos: festivosEnPalabras(config.horarioAtencion) } : {}),
     ...(config.preguntas.length ? { preguntas_frecuentes: config.preguntas } : {}),
     nota: 'Si el dato que pide el cliente no está aquí, no lo supongas: pasa con un asesor.'
   };

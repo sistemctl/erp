@@ -29,9 +29,10 @@ const formatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0
 });
 
-function fmtDate(d: string | number | Date | null | undefined) {
+/** El vencimiento es una fecha sin hora (medianoche UTC); lo demás, hora de Bogotá. */
+function fmtDate(d: string | number | Date | null | undefined, timeZone = 'America/Bogota') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone });
 }
 
 function fmtMoney(n: unknown) {
@@ -143,7 +144,8 @@ async function generarCotizacionPDF(doc: PDFKit.PDFDocument, cotizacion: Cotizac
   doc.font('Helvetica-Bold').fontSize(10).fillColor('#ffffff')
     .text('COTIZACIÓN', boxX, y + 18, { width: colRightW, align: 'center' });
   doc.fontSize(9).text(`N° ${cotizacion.numeroCotizacion}`, boxX, y + 34, { width: colRightW, align: 'center' });
-  doc.font('Helvetica').fontSize(7.5)
+  // «Borrador» es un estado interno: el cliente no lo ve.
+  if (cotizacion.estado !== 'borrador') doc.font('Helvetica').fontSize(7.5)
     .text(`Estado: ${(cotizacion.estado || '').toUpperCase()}`, boxX, y + 52, { width: colRightW, align: 'center' });
 
   y += headerH + 10;
@@ -161,7 +163,7 @@ async function generarCotizacionPDF(doc: PDFKit.PDFDocument, cotizacion: Cotizac
   const rx = innerX + halfW + 12;
   doc.font('Helvetica-Bold').fontSize(7.5).fillColor(INK).text('DATOS DEL DOCUMENTO', rx, y);
   labelValue(doc, rx, y + 12, 'Fecha cotización', fmtDate(cotizacion.createdAt), halfW);
-  labelValue(doc, rx + halfW / 2, y + 12, 'Fecha vencimiento', fmtDate(cotizacion.fechaVencimiento), halfW / 2);
+  labelValue(doc, rx + halfW / 2, y + 12, 'Fecha vencimiento', fmtDate(cotizacion.fechaVencimiento, 'UTC'), halfW / 2);
   labelValue(doc, rx, y + 32, 'Vendedor', vendedor, halfW / 2);
   labelValue(doc, rx + halfW / 2, y + 32, 'Sede', cotizacion.sede?.nombre || '—', halfW / 2);
   labelValue(doc, rx, y + 52, 'Dirección cliente', cliente?.direccion || '—', halfW);

@@ -3,7 +3,7 @@ import type { CotizacionDocumento, EmpresaDocumento } from '../types/documents.j
 import { apiRequired } from '../utils/api-required.js';
 import { eventElement, eventField } from '../utils/dom.js';
 interface CotItem { productoId: string | null; descripcion: string; cantidad: number; precioUnitario: number; tieneIVA: boolean; }
-interface CotizacionDTO extends CotizacionDocumento { id: string; total: string; clienteId: string | null; }
+interface CotizacionDTO extends CotizacionDocumento { id: string; total: string; clienteId: string | null; sedeId: string; updatedAt: string; items: (CotizacionDocumento['items'][number] & { productoId: string | null })[]; }
 import { requireElement } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { watchDataChanges, syncSelectOptions } from '../utils/live-data.js';
@@ -12,7 +12,7 @@ import { requireUsuario } from '../auth.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { erpAction, erpActions } from '../utils/action-buttons.js';
 import { renderCotizacionDocumento, printCotizacionDocumento } from '../utils/cotizacion-document.js';
-import { showToast } from '../utils/toast.js';
+import { showConfirm, showToast } from '../utils/toast.js';
 import { escapeHtml } from '../utils/html.js';
 
 export async function initCotizaciones(container: HTMLElement) {
@@ -23,6 +23,8 @@ export async function initCotizaciones(container: HTMLElement) {
   let productos: ProductoDTO[] = [];
   let sedes: SedeDTO[] = [];
   let cotizacionCart: CotItem[] = [];
+  let editando: { id: string; numero: string; version: string } | null = null;
+  const puedeEditar = ['admin', 'superadmin', 'gerente_sede', 'cajero'].includes(usuario.rol);
 
   try {
     clientes = await apiRequired<ClienteDTO[]>('/clientes').catch(() => []);
@@ -54,7 +56,7 @@ export async function initCotizaciones(container: HTMLElement) {
             </li>
             <li class="nav-item" role="presentation">
               <a href="#tab-nueva-cot" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-                <i class="ti ti-plus me-1"></i> Nueva Cotización
+                <span id="cot-tab-titulo"><i class="ti ti-plus me-1"></i> Nueva Cotización</span>
               </a>
             </li>
           </ul>
@@ -114,6 +116,10 @@ export async function initCotizaciones(container: HTMLElement) {
             <!-- TAB 2: NUEVA COTIZACIÓN -->
             <div class="tab-pane" id="tab-nueva-cot" role="tabpanel">
               <form id="form-nueva-cotizacion">
+                <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 d-none" id="cot-editando">
+                  <span>Estás editando la cotización <strong id="cot-editando-numero"></strong></span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="btn-cancelar-edicion">Cancelar edición</button>
+                </div>
                 <div class="row">
                   ${['admin', 'superadmin'].includes(usuario.rol) ? `
                     <div class="col-md-4 mb-3">
@@ -151,7 +157,7 @@ export async function initCotizaciones(container: HTMLElement) {
 
                 <div class="mb-3">
                   <label class="form-label">Notas y Términos</label>
-                  <textarea id="cot-notas" class="form-control" rows="2" placeholder="Notas internas o condiciones comerciales…" spellcheck="false"></textarea>
+                  <textarea id="cot-notas" class="form-control" rows="2" placeholder="Condiciones para el cliente. Aparecen en el PDF…" spellcheck="false"></textarea>
                 </div>
 
                 <div class="card p-3 mb-3 bg-light">
@@ -196,7 +202,7 @@ export async function initCotizaciones(container: HTMLElement) {
                       <tr>
                         <th>Descripción</th>
                         <th style="width: 100px;">Cant.</th>
-                        <th class="text-end">Precio Unit.</th>
+                        <th class="text-end" style="width: 150px;">Precio Unit.</th>
                         <th class="text-end">Subtotal</th>
                         <th style="width: 50px;"></th>
                       </tr>
@@ -214,7 +220,7 @@ export async function initCotizaciones(container: HTMLElement) {
                   </table>
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100 btn-lg"><i class="ti ti-device-floppy me-1"></i> Guardar y Crear Cotización</button>
+                <button type="submit" id="cot-guardar" class="btn btn-primary w-100 btn-lg"><i class="ti ti-device-floppy me-1"></i> <span>Guardar y Crear Cotización</span></button>
               </form>
             </div>
           </div>
@@ -312,9 +318,12 @@ export async function initCotizaciones(container: HTMLElement) {
   const formatter = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
 
   // Poner fecha de vencimiento por defecto a 15 días
-  const today = new Date();
-  today.setDate(today.getDate() + 15);
-  requireElement('cot-vencimiento', HTMLInputElement).value = today.toISOString().split('T')[0];
+  const ponerVencimiento = () => {
+    const today = new Date();
+    today.setDate(today.getDate() + 15);
+    requireElement('cot-vencimiento', HTMLInputElement).value = today.toISOString().split('T')[0];
+  };
+  ponerVencimiento();
 
   const prodIdInput = requireElement('cot-add-producto', HTMLInputElement);
   const prodDisplay = requireElement('cot-add-producto-display', HTMLInputElement);
@@ -803,13 +812,13 @@ export async function initCotizaciones(container: HTMLElement) {
       return `
         <tr>
           <td data-m="title">
-            <strong>${escapeCotHtml(item.descripcion)}</strong>
+            ${item.productoId ? `<strong>${escapeCotHtml(item.descripcion)}</strong>` : `<input type="text" class="form-control form-control-sm input-cot-desc" data-idx="${idx}" value="${escapeCotHtml(item.descripcion)}" maxlength="255" aria-label="Descripción">`}
             ${item.productoId ? `<br><span class="badge bg-blue-lt">Catálogo</span>${item.tieneIVA === false ? ' <span class="badge bg-secondary-lt">Sin IVA</span>' : ''}` : '<br><span class="badge bg-yellow-lt">Manual/Servicio</span>'}
           </td>
           <td data-m="field" data-m-label="Cantidad">
             <input type="number" class="form-control form-control-sm input-cot-qty" data-idx="${idx}" value="${item.cantidad}" min="1">
           </td>
-          <td data-m="meta" class="text-end font-weight-medium">${formatter.format(item.precioUnitario)}</td>
+          <td data-m="field" data-m-label="Precio unitario"><input type="number" class="form-control form-control-sm text-end input-cot-precio" data-idx="${idx}" value="${item.precioUnitario}" min="0" step="any" inputmode="numeric" aria-label="Precio unitario"></td>
           <td data-m="value" class="text-end fw-bold text-dark">${formatter.format(subtotal)}</td>
           <td data-m="actions">
             <button type="button" class="btn btn-sm btn-link link-danger btn-remove-item-cot" data-idx="${idx}" aria-label="Eliminar ítem"><i class="ti ti-trash"></i></button>
@@ -830,6 +839,23 @@ export async function initCotizaciones(container: HTMLElement) {
       });
     });
 
+    document.querySelectorAll<HTMLInputElement>('.input-cot-precio').forEach((input) => {
+      input.addEventListener('change', () => {
+        const precio = Number(input.value), item = cotizacionCart[Number(input.dataset.idx)];
+        if (input.value.trim() && Number.isFinite(precio) && precio >= 0) item.precioUnitario = precio;
+        renderCotCart();
+      });
+    });
+
+    document.querySelectorAll<HTMLInputElement>('.input-cot-desc').forEach((input) => {
+      input.addEventListener('change', () => {
+        const item = cotizacionCart[Number(input.dataset.idx)];
+        item.descripcion = input.value.trim() || item.descripcion;
+        input.value = item.descripcion;
+        updateCotModalCartSummary();
+      });
+    });
+
     document.querySelectorAll<HTMLButtonElement>('.btn-remove-item-cot').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = parseInt(String(btn.dataset.idx), 10);
@@ -838,6 +864,44 @@ export async function initCotizaciones(container: HTMLElement) {
       });
     });
   }
+
+  const abrirPestana = (id: 'tab-nueva-cot' | 'tab-historial-cot') => {
+    const enlace = container.querySelector(`a[href="#${id}"]`);
+    if (enlace) bootstrap.Tab.getOrCreateInstance(enlace).show();
+  };
+  const marcarEdicion = () => {
+    requireElement('cot-editando', HTMLDivElement).classList.toggle('d-none', !editando);
+    requireElement('cot-editando-numero', HTMLElement).textContent = editando?.numero ?? '';
+    requireElement('cot-tab-titulo', HTMLElement).innerHTML = editando ? `<i class="ti ti-pencil me-1"></i> Editar ${escapeHtml(editando.numero)}` : '<i class="ti ti-plus me-1"></i> Nueva Cotización';
+    const texto = requireElement('cot-guardar', HTMLButtonElement).querySelector('span');
+    if (texto) texto.textContent = editando ? 'Guardar cambios' : 'Guardar y Crear Cotización';
+  };
+  const limpiarFormulario = () => {
+    editando = null; cotizacionCart = [];
+    requireElement('form-nueva-cotizacion', HTMLFormElement).reset();
+    ponerVencimiento(); clearFormProducto(); renderCotCart(); marcarEdicion();
+  };
+  async function editarCotizacion(id: string | undefined) {
+    if (!id) return;
+    if (cotizacionCart.length && !await showConfirm('Hay una cotización sin guardar', 'Se perderá lo que llevas en el formulario. ¿Continuar?')) return;
+    try {
+      const c = await apiRequired<CotizacionDTO>(`/cotizaciones/${id}`);
+      if (!container.isConnected) return;
+      if (c.estado === 'aprobada') { showToast('No se puede editar', 'Esta cotización ya se cobró. Crea una nueva.', 'warning'); return; }
+      limpiarFormulario();
+      editando = { id: c.id, numero: c.numeroCotizacion, version: c.updatedAt };
+      const cliente = requireElement('cot-cliente', HTMLSelectElement);
+      if (c.clienteId && ![...cliente.options].some(o => o.value === c.clienteId)) cliente.add(new Option(c.cliente?.nombre ?? 'Cliente', c.clienteId));
+      cliente.value = c.clienteId ?? '';
+      const sede = document.getElementById('cot-sede');
+      if (sede instanceof HTMLSelectElement) sede.value = c.sedeId;
+      requireElement('cot-vencimiento', HTMLInputElement).value = (c.fechaVencimiento ?? '').slice(0, 10);
+      requireElement('cot-notas', HTMLTextAreaElement).value = c.notas ?? '';
+      cotizacionCart = c.items.map(i => ({ productoId: i.productoId, descripcion: i.descripcion, cantidad: Number(i.cantidad), precioUnitario: Number(i.precioUnitario), tieneIVA: i.producto?.tieneIVA !== false }));
+      renderCotCart(); marcarEdicion(); abrirPestana('tab-nueva-cot');
+    } catch (error) { showToast('No se pudo abrir la cotización', errorMessage(error), 'error'); }
+  }
+  requireElement('btn-cancelar-edicion', HTMLButtonElement).addEventListener('click', () => { limpiarFormulario(); abrirPestana('tab-historial-cot'); });
 
   // Submit Nueva Cotización
   requireElement('form-nueva-cotizacion', HTMLFormElement).addEventListener('submit', async (e) => {
@@ -848,7 +912,7 @@ export async function initCotizaciones(container: HTMLElement) {
       return;
     }
 
-    const payload: { clienteId: string; fechaVencimiento: string; notas: string; items: CotItem[]; sedeId?: string } = {
+    const payload: { clienteId: string; fechaVencimiento: string; notas: string; items: CotItem[]; sedeId?: string; version?: string } = {
       clienteId: requireElement('cot-cliente', HTMLSelectElement).value,
       fechaVencimiento: requireElement('cot-vencimiento', HTMLInputElement).value,
       notas: requireElement('cot-notas', HTMLTextAreaElement).value,
@@ -859,29 +923,24 @@ export async function initCotizaciones(container: HTMLElement) {
       payload.sedeId = requireElement('cot-sede', HTMLSelectElement).value;
     }
 
+    const edicion = editando;
+    if (edicion) payload.version = edicion.version;
+    const guardar = requireElement('cot-guardar', HTMLButtonElement);
+    guardar.disabled = true;
     try {
-      await apiFetch('/cotizaciones', {
-        method: 'POST',
+      await apiFetch(edicion ? `/cotizaciones/${edicion.id}` : '/cotizaciones', {
+        method: edicion ? 'PUT' : 'POST',
         body: JSON.stringify(payload)
       });
 
-      alert('Cotización creada exitosamente.');
-      cotizacionCart = [];
-      requireElement('form-nueva-cotizacion', HTMLFormElement).reset();
-      clearFormProducto();
-      updateCotModalCartSummary();
-      renderCotCart();
-      
-      // Cambiar a pestaña historial y recargar
-      const trigger = document.querySelector('a[href="#tab-historial-cot"]');
-      if (trigger) {
-        bootstrap.Tab.getOrCreateInstance(trigger).show();
-      }
+      showToast(edicion ? 'Cambios guardados' : 'Cotización creada', edicion ? `La cotización ${edicion.numero} quedó actualizada.` : 'Ya puedes descargar el PDF.', 'success');
+      limpiarFormulario();
+      abrirPestana('tab-historial-cot');
       loadCotizaciones();
 
     } catch (err) {
-      alert(errorMessage(err));
-    }
+      showToast('No se guardó', errorMessage(err), 'error');
+    } finally { guardar.disabled = false; }
   });
 
   // Cargar Historial
@@ -918,12 +977,13 @@ export async function initCotizaciones(container: HTMLElement) {
           <tr>
             <td data-m="meta"><strong>${escapeHtml(c.numeroCotizacion)}</strong></td>
             <td data-m="title">${escapeHtml(c.cliente ? c.cliente.nombre : 'Cliente General')}</td>
-            <td data-m="note" data-m-label="Vence">${new Date(c.fechaVencimiento ?? '').toLocaleDateString()}</td>
+            <td data-m="note" data-m-label="Vence">${new Date(c.fechaVencimiento ?? '').toLocaleDateString('es-CO', { timeZone: 'UTC' })}</td>
             <td data-m="value" class="text-end fw-bold text-dark">${formatter.format(Number(c.total))}</td>
             <td data-m="status" class="text-center"><span class="badge ${statusBadge} px-2 py-1">${c.estado.toUpperCase()}</span></td>
             <td data-m="actions" class="text-end erp-td-actions">
               ${erpActions(`
                 ${erpAction('view', { className: 'btn-view-cot', attrs: { 'data-id': c.id } })}
+                ${puedeEditar && c.estado !== 'aprobada' ? erpAction('edit', { className: 'btn-edit-cot', attrs: { 'data-id': c.id } }) : ''}
                 ${erpAction('pdf', { className: 'btn-pdf-cot', attrs: { 'data-id': c.id, 'data-num': c.numeroCotizacion } })}
               `)}
             </td>
@@ -935,6 +995,8 @@ export async function initCotizaciones(container: HTMLElement) {
       if (!(btn instanceof HTMLButtonElement)) return;
         btn.addEventListener('click', () => openDetalleCot(btn.dataset.id));
       });
+
+      document.querySelectorAll<HTMLButtonElement>('.btn-edit-cot').forEach(btn => btn.addEventListener('click', () => void editarCotizacion(btn.dataset.id)));
 
       document.querySelectorAll('.btn-pdf-cot').forEach(btn => {
       if (!(btn instanceof HTMLButtonElement)) return;
@@ -1000,6 +1062,7 @@ export async function initCotizaciones(container: HTMLElement) {
               <i class="ti ti-shopping-cart me-1"></i> Cobrar en POS
             </button>
           ` : '<span class="me-auto"></span>'}
+          ${puedeEditar && c.estado !== 'aprobada' ? '<button type="button" class="btn btn-outline-primary" id="btn-editar-cot"><i class="ti ti-pencil me-1"></i> Editar</button>' : ''}
           <button type="button" class="btn btn-outline-secondary" id="btn-imprimir-cot">
             <i class="ti ti-printer me-1"></i> Imprimir
           </button>
@@ -1010,6 +1073,7 @@ export async function initCotizaciones(container: HTMLElement) {
         </div>
       `;
 
+      document.getElementById('btn-editar-cot')?.addEventListener('click', () => { modalDetalle.hide(); void editarCotizacion(c.id); });
       document.getElementById('btn-imprimir-cot')?.addEventListener('click', () => printCotizacionDocumento());
 
       document.getElementById('btn-pdf-cot-modal')?.addEventListener('click', async (e) => {

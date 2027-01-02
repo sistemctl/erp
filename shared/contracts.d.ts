@@ -57,9 +57,10 @@ export type ChatbotProveedor = 'gemini' | 'deepseek';
 export interface ChatbotPregunta { pregunta: string; respuesta: string; }
 export interface ChatbotTraza { herramienta: string; args: Record<string, unknown>; resultado: Record<string, unknown>; }
 /** Hora de Bogotá en formato HH:mm. dias: 0 domingo … 6 sábado. */
-export interface HorarioAtencion { dias: number[]; abre: string; cierra: string; festivos: boolean; }
+/** festivos: abren todos. festivosAbiertos: fechas YYYY-MM-DD de los festivos en que sí abren. */
+export interface HorarioAtencion { dias: number[]; abre: string; cierra: string; festivos: boolean; festivosAbiertos?: string[]; }
 export interface ChatbotConfigDTO {
-  horarioAtencion: HorarioAtencion | null;
+  horarioAtencion: HorarioAtencion | null; proximosFestivos: { fecha: string; nombre: string }[];
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
   mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; modelosGemini: { id: string; nombre: string }[];

@@ -94,7 +94,8 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
               <fieldset class="mb-3" id="chatbot-atencion"><label class="form-check form-switch"><input type="checkbox" id="chatbot-atencion-usar" class="form-check-input"><span class="form-check-label">Avisar al cliente si estamos cerrados</span></label>
                 <div id="chatbot-atencion-datos"><div class="wa-horario mb-2">${DIAS.map(([n, nombre]) => `<label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-dia="${n}"><span class="form-check-label">${nombre}</span></label>`).join('')}</div>
                 <div class="wa-horario"><label>Abre <input type="time" id="chatbot-abre" class="form-control d-inline-block w-auto"></label><label>Cierra <input type="time" id="chatbot-cierra" class="form-control d-inline-block w-auto"></label>
-                <label class="form-check mb-0"><input type="checkbox" id="chatbot-festivos" class="form-check-input"><span class="form-check-label">Abrimos en festivos</span></label></div></div>
+                <label class="form-check mb-0"><input type="checkbox" id="chatbot-festivos" class="form-check-input"><span class="form-check-label">Abrimos todos los festivos</span></label></div>
+                <div id="chatbot-festivos-lista" class="mt-2"><div class="form-label mb-1">Festivos que abrimos</div><div class="wa-horario" id="chatbot-festivos-fechas"></div></div></div>
                 <div class="form-hint">Al pasar un chat al equipo, el bot dice cuándo le responderán. Los avisos a tus dispositivos solo suenan en este horario.</div></fieldset>
               ${area('chatbot-direccion', 'Dirección y cómo llegar', 'Dirección de cada sede', 2, 500)}
               ${area('chatbot-garantia', 'Garantía', 'Tiempos y condiciones por tipo de producto o servicio', 4, 3000)}
@@ -211,17 +212,19 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       : '<p class="text-secondary mb-0">Agrega las preguntas que más te hacen y su respuesta.</p>';
   };
   const atencion = {
-    usar: requireElement('chatbot-atencion-usar', HTMLInputElement), datos: requireElement('chatbot-atencion-datos', HTMLElement), festivos: requireElement('chatbot-festivos', HTMLInputElement),
+    usar: requireElement('chatbot-atencion-usar', HTMLInputElement), datos: requireElement('chatbot-atencion-datos', HTMLElement), festivos: requireElement('chatbot-festivos', HTMLInputElement), lista: requireElement('chatbot-festivos-lista', HTMLElement), fechas: requireElement('chatbot-festivos-fechas', HTMLElement),
     abre: requireElement('chatbot-abre', HTMLInputElement), cierra: requireElement('chatbot-cierra', HTMLInputElement), dias: [...container.querySelectorAll<HTMLInputElement>('[data-dia]')]
   };
   const pintarAtencion = () => {
     const h = config.horarioAtencion;
-    atencion.usar.checked = !!h; atencion.datos.hidden = !h; atencion.festivos.checked = h?.festivos ?? false;
+    atencion.usar.checked = !!h; atencion.datos.hidden = !h; atencion.festivos.checked = h?.festivos ?? false; atencion.lista.hidden = atencion.festivos.checked;
+    atencion.fechas.innerHTML = config.proximosFestivos.map(f => `<label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-festivo="${f.fecha}" ${h?.festivosAbiertos?.includes(f.fecha) ? 'checked' : ''}><span class="form-check-label">${new Date(`${f.fecha}T00:00:00Z`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} <small class="text-secondary">${escapeHtml(f.nombre)}</small></span></label>`).join('');
     atencion.abre.value = h?.abre ?? '08:30'; atencion.cierra.value = h?.cierra ?? '17:30';
     for (const dia of atencion.dias) dia.checked = (h?.dias ?? [1, 2, 3, 4, 5, 6]).includes(Number(dia.dataset.dia));
   };
   const leerAtencion = () => !atencion.usar.checked ? null
-    : { dias: atencion.dias.filter(d => d.checked).map(d => Number(d.dataset.dia)), abre: atencion.abre.value, cierra: atencion.cierra.value, festivos: atencion.festivos.checked };
+    : { dias: atencion.dias.filter(d => d.checked).map(d => Number(d.dataset.dia)), abre: atencion.abre.value, cierra: atencion.cierra.value, festivos: atencion.festivos.checked, festivosAbiertos: [...atencion.fechas.querySelectorAll<HTMLInputElement>('input:checked')].map(f => f.dataset.festivo ?? '') };
+  atencion.festivos.addEventListener('change', () => { atencion.lista.hidden = atencion.festivos.checked; }, opciones);
   atencion.usar.addEventListener('change', () => { atencion.datos.hidden = !atencion.usar.checked; }, opciones);
 
   const pintarAjustes = () => {
