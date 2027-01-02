@@ -5,6 +5,7 @@ Cortes: teléfono < 768 px, tableta 768–991 px, escritorio ≥ 992 px. Las med
 ## Estilo
 
 - Seis tamaños de letra (`--type-caption`, `small`, `body`, `title`, `page`, `display`) y tres redondeos (`--radius-sm`, `md`, `lg`). No se escriben medidas sueltas.
+- La letra normal va en grosor 500. El texto secundario tiene contraste de 8:1 o más y el tenue de 6:1 o más, en todos los temas; no se usan grises sueltos, sino `--ink-secondary` y `--ink-muted`.
 - Sombra (`--shadow-overlay`) solo en lo que flota: ventanas, menús y avisos. Lo demás se separa con borde o espacio.
 - El azul es `--accent-color`, también para Tabler (`--tblr-primary`, `--tblr-blue`). Verde, naranja y rojo solo indican estado.
 - Sin mayúsculas sostenidas ni franjas de color al borde.

@@ -7,8 +7,8 @@
   --surface: #ffffff;
   --canvas: #f7f8fa;
   --ink: #0b1220;
-  --ink-secondary: #64748b;
-  --ink-muted: #667085; /* AA: 4,97:1 sobre blanco */
+  --ink-secondary: #424f62;
+  --ink-muted: #576175; /* 6,2:1 sobre blanco */
   --accent-color: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-dark: #3b82f6;
@@ -1323,7 +1323,7 @@ body.card-style-elevated .card {
 
 .premium-toast-msg {
   font-size: var(--type-small);
-  color: #64748b;
+  color: var(--ink-secondary);
 }
 
 /* Premium Confirm Modal Overlay */
@@ -1405,7 +1405,7 @@ body.card-style-elevated .card {
 
 .premium-confirm-msg {
   font-size: var(--type-body);
-  color: #64748b;
+  color: var(--ink-secondary);
   text-align: center;
 }
 
@@ -2386,7 +2386,7 @@ body.btn-style-square .btn:not(.btn-icon) {
 
 .erp-module {
   --erp-ink: #0c1222;
-  --erp-muted: #64748b;
+  --erp-muted: var(--ink-secondary);
   --erp-line: rgba(12, 18, 34, 0.08);
   --erp-accent: var(--accent-color, #0891b2);
   --erp-accent-soft: color-mix(in srgb, var(--accent-color, #0891b2) 12%, transparent);
@@ -3614,7 +3614,7 @@ body.btn-style-square .btn:not(.btn-icon) {
 .erp-pill--danger { background: rgba(225, 29, 72, 0.1); color: #e11d48; }
 .erp-pill--warn { background: rgba(217, 119, 6, 0.12); color: #d97706; }
 .erp-pill--info { background: var(--erp-accent-soft); color: var(--erp-accent); }
-.erp-pill--muted { background: rgba(100, 116, 139, 0.12); color: #64748b; }
+.erp-pill--muted { background: rgba(100, 116, 139, 0.12); color: var(--ink-secondary); }
 
 /* Botones de acci?n en tablas ? icono + texto (Ver, Devolver, Editar?) */
 .erp-actions,
@@ -5290,7 +5290,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 
 [data-bs-theme="dark"] .dash {
   --dash-ink: #f1f5f9;
-  --dash-muted: #94a3b8;
+  --dash-muted: var(--ink-secondary);
   --dash-line: rgba(255, 255, 255, 0.08);
   --dash-cyan-soft: rgba(34, 211, 238, 0.12);
   --dash-surface: #0d121f;
@@ -5473,7 +5473,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 
 [data-bs-theme="dark"] .compras-module {
   --cp-ink: #f1f5f9;
-  --cp-muted: #94a3b8;
+  --cp-muted: var(--ink-secondary);
   --cp-line: rgba(255, 255, 255, 0.08);
   --cp-surface: #0d121f;
 }
@@ -5776,7 +5776,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 .compras-pill--warn { background: #fef3c7; color: #92400e; }
 .compras-pill--danger { background: #fee2e2; color: #991b1b; }
 .compras-pill--info { background: #e0f2fe; color: #075985; }
-.compras-pill--muted { background: #f1f5f9; color: #64748b; }
+.compras-pill--muted { background: #f1f5f9; color: #424f62; }
 
 [data-bs-theme="dark"] .compras-pill--ok { background: rgba(22, 101, 52, 0.25); color: #86efac; }
 [data-bs-theme="dark"] .compras-pill--warn { background: rgba(146, 64, 14, 0.25); color: #fcd34d; }
@@ -7885,7 +7885,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
   --track-bg: #0f172a;
   --track-card: #1e293b;
   --track-ink: #e2e8f0;
-  --track-muted: #94a3b8;
+  --track-muted: var(--ink-secondary);
   --track-line: rgba(148, 163, 184, 0.22);
 }
 
@@ -8586,7 +8586,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 #modal-form-cliente .modal-dialog {
   --cli-mist: #eef3f8;
   --cli-ink: #0f172a;
-  --cli-muted: #64748b;
+  --cli-muted: var(--ink-secondary);
   --cli-line: rgba(15, 23, 42, 0.1);
   --cli-accent: #1d4ed8;
   --cli-modal-max-h: calc(100dvh - 1rem);
@@ -8765,7 +8765,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 #modal-nueva-instalacion .modal-dialog {
   --inst-mist: #eef3f8;
   --inst-ink: #0f172a;
-  --inst-muted: #64748b;
+  --inst-muted: var(--ink-secondary);
   --inst-line: rgba(15, 23, 42, 0.1);
   --inst-accent: #1d4ed8;
   --inst-modal-max-h: calc(100dvh - 1rem);
@@ -9007,7 +9007,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 #modal-detalle-instalacion .inst-detalle-dialog {
   --inst-mist: #eef3f8;
   --inst-ink: #0f172a;
-  --inst-muted: #64748b;
+  --inst-muted: var(--ink-secondary);
   --inst-line: rgba(15, 23, 42, 0.1);
   --inst-accent: #1d4ed8;
   --inst-go: #15803d;
@@ -9695,7 +9695,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 #tab-nueva-oc .oc-form {
   --oc-mist: #eef3f8;
   --oc-ink: #0f172a;
-  --oc-muted: #64748b;
+  --oc-muted: var(--ink-secondary);
   --oc-line: rgba(15, 23, 42, 0.1);
   --oc-accent: #1d4ed8;
   display: flex;
@@ -9906,7 +9906,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 /* Modal OC producto ? misma apariencia azulada que Nueva OC / ERP */
 .oc-product-modal {
   --ocm-ink: #0f172a;
-  --ocm-muted: #64748b;
+  --ocm-muted: var(--ink-secondary);
   --ocm-line: rgba(15, 23, 42, 0.1);
   --ocm-paper: #f4f7fb;
   --ocm-rail: #e8eef7;
@@ -10744,7 +10744,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 /* ===== Rentabilidad ? margin ledger ===== */
 .rentab {
   --rentab-ink: #0f172a;
-  --rentab-muted: #64748b;
+  --rentab-muted: var(--ink-secondary);
   --rentab-line: rgba(15, 23, 42, 0.08);
   --rentab-mist: #eef2f6;
   --rentab-paper: #f7f9fb;
@@ -11205,7 +11205,7 @@ body:has(.page-body .pos-module) .page-wrapper > .navbar {
 
 [data-bs-theme="dark"] .rentab {
   --rentab-ink: #e2e8f0;
-  --rentab-muted: #94a3b8;
+  --rentab-muted: var(--ink-secondary);
   --rentab-line: rgba(148, 163, 184, 0.18);
   --rentab-mist: #1e293b;
   --rentab-paper: #0f172a;

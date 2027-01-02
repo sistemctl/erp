@@ -344,7 +344,7 @@
   .erp-module :is(.form-control,.form-select), .modal :is(.form-control,.form-select), .login-panel input { min-height: 44px; font-size: 16px !important; line-height: 1.5; }
   .erp-module .form-control, .modal .form-control { color: var(--ink) !important; background-color: var(--surface) !important; border-color: var(--border-subtle) !important; }
   .erp-module .form-select, .modal .form-select { color: var(--ink) !important; background-color: var(--surface) !important; }
-  .erp-module .form-control::placeholder, .modal .form-control::placeholder { color: var(--ink-secondary); opacity: 1; }
+  .erp-module .form-control::placeholder, .modal .form-control::placeholder { color: color-mix(in srgb, var(--ink-muted) 88%, var(--surface)); opacity: 1; }
   .erp-module :is(.form-control,.form-select):disabled, .modal :is(.form-control,.form-select):disabled { opacity: .72; background-color: var(--canvas) !important; }
   .erp-module :is(.text-muted,.text-secondary,.small,small), .modal :is(.small,small) { font-size: 12px; }
   .erp-module :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }

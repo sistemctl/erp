@@ -84,11 +84,11 @@ export function renderAparienciaTabHtml() {
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Texto secundario</label>
-                  <input type="color" id="theme-ink-secondary" class="form-control form-control-color w-100" value="#64748b">
+                  <input type="color" id="theme-ink-secondary" class="form-control form-control-color w-100" value="#424f62">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Texto atenuado</label>
-                  <input type="color" id="theme-ink-muted" class="form-control form-control-color w-100" value="#94a3b8">
+                  <input type="color" id="theme-ink-muted" class="form-control form-control-color w-100" value="#576175">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Borde visible</label>
@@ -134,11 +134,11 @@ export function renderAparienciaTabHtml() {
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Texto secundario</label>
-                  <input type="color" id="theme-dark-ink-secondary" class="form-control form-control-color w-100 theme-color-input" value="#94a3b8">
+                  <input type="color" id="theme-dark-ink-secondary" class="form-control form-control-color w-100 theme-color-input" value="#b9c4d2">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Texto atenuado</label>
-                  <input type="color" id="theme-dark-ink-muted" class="form-control form-control-color w-100 theme-color-input" value="#64748b">
+                  <input type="color" id="theme-dark-ink-muted" class="form-control form-control-color w-100 theme-color-input" value="#9faab9">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold">Borde visible</label>
