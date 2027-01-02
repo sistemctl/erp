@@ -176,6 +176,7 @@ app.use(express.static(FRONTEND_ROOT, {
       res.setHeader('Pragma', 'no-cache');
       return;
     }
+    if (path.basename(filePath) === 'sw.js') res.setHeader('Service-Worker-Allowed', '/');
     if (/\.(js|mjs|css)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
       res.setHeader('Pragma', 'no-cache');

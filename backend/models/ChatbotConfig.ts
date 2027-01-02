@@ -1,6 +1,6 @@
 import { DataTypes, type Model, type Optional } from 'sequelize';
 import sequelize = require('../config/database');
-import type { ChatbotEstilo, ChatbotPregunta, PoliticaPrivacidad } from '../../shared/contracts';
+import type { ChatbotEstilo, ChatbotPregunta, HorarioAtencion, PoliticaPrivacidad } from '../../shared/contracts';
 
 interface ChatbotConfigAttributes {
   id: string;
@@ -14,6 +14,10 @@ interface ChatbotConfigAttributes {
   claveDeepseek: string | null;
   deepseekAceptadoEn: Date | null;
   horario: string;
+  /** Para saber si hay equipo atendiendo; null: no se usa. */
+  horarioAtencion: HorarioAtencion | null;
+  /** Dispositivos del equipo que reciben avisos. La dirección nunca sale por la API. */
+  avisosPush: { endpoint: string; usuarioId: string }[];
   direccion: string;
   garantia: string;
   mediosPago: string;
@@ -54,6 +58,8 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   claveGemini: { type: DataTypes.TEXT, allowNull: true },
   claveDeepseek: { type: DataTypes.TEXT, allowNull: true },
   deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },
+  horarioAtencion: { type: DataTypes.JSONB, allowNull: true },
+  avisosPush: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
   horario: texto(), direccion: texto(), garantia: texto(), mediosPago: texto(), bienvenida: texto(),
   estiloHabla: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'neutral', validate: { isIn: [['neutral', 'costeno', 'costeno_marcado']] } },
   expresiones: texto(),

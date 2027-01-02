@@ -12,6 +12,8 @@ const limiteMeta = rateLimit({ windowMs: 60_000, max: 10, standardHeaders: true,
 
 router.use(authMiddleware);
 router.get('/resumen', equipo, whatsapp.resumen);
+router.get('/avisos', equipo, whatsapp.claveAvisos);
+router.put('/avisos', equipo, whatsapp.guardarAviso);
 router.get('/chats', equipo, whatsapp.listarChats);
 router.get('/chats/:id', equipo, whatsapp.verChat);
 router.post('/chats/:id/leido', equipo, whatsapp.marcarLeido);

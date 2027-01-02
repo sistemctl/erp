@@ -6,7 +6,8 @@ export const esProveedor = (valor: unknown): valor is Proveedor => PROVEEDORES.i
 export interface Herramienta { nombre: string; descripcion: string; parametros: Record<string, unknown>; }
 export interface Llamada { id: string; nombre: string; args: Record<string, unknown>; }
 export type MensajeIA =
-  | { rol: 'usuario' | 'asistente'; texto: string }
+  /** archivo: foto o audio en base64. Solo Gemini lo admite. */
+  | { rol: 'usuario' | 'asistente'; texto: string; archivo?: { mime: string; datos: string } }
   /** Turno del modelo tal como llegó: algunos proveedores exigen devolverlo sin cambios. */
   | { rol: 'nativo'; nativo: unknown }
   | { rol: 'resultados'; resultados: { llamada: Llamada; resultado: Record<string, unknown> }[] };

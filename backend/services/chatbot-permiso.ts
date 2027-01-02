@@ -8,7 +8,7 @@ export const BOTONES_PERMISO: readonly BotonWhatsapp[] = [{ id: 'permiso:acepto'
 export const PERMISO = 'permiso', PERMISO_FIN = 'permiso_fin';
 export const RESULTADOS_PERMISO: string[] = [PERMISO, PERMISO_FIN, 'acepto', 'no_acepto'];
 
-export const AVISO_DATOS = 'Soy el asistente virtual de {empresa} y uso inteligencia artificial. Para atenderte necesitamos tu permiso para tratar los datos que nos escribas. Puedes pedir por aquí que los consultemos, corrijamos o eliminemos.';
+export const AVISO_DATOS = 'Soy el asistente virtual de {empresa} y uso inteligencia artificial. Para atenderte necesitamos tu permiso para tratar los mensajes, fotos y audios que nos envíes. Puedes pedir por aquí que los consultemos, corrijamos o eliminemos.';
 export const TEXTO_RECORDATORIO = 'Para ayudarte por aquí necesitamos tu respuesta: ¿nos das permiso para tratar tus datos? Toca un botón o escribe *acepto* o *no acepto*.';
 export const TEXTO_RECHAZO = 'Entendido, no usaremos el asistente con inteligencia artificial. Un asesor de nuestro equipo te responderá por este mismo chat. Si cambias de opinión, escribe *acepto*.';
 export const TEXTO_SIN_RESPUESTA = 'Te voy a comunicar con un asesor de nuestro equipo. Si prefieres que te responda el asistente, escribe *acepto*.';

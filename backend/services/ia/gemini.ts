@@ -26,7 +26,7 @@ function aContenido(mensaje: MensajeIA): Contenido {
       functionResponse: { ...(llamada.id.startsWith('local-') ? {} : { id: llamada.id }), name: llamada.nombre, response: { output: resultado } }
     })) };
   }
-  return { role: mensaje.rol === 'asistente' ? 'model' : 'user', parts: [{ text: mensaje.texto }] };
+  return { role: mensaje.rol === 'asistente' ? 'model' : 'user', parts: [...(mensaje.archivo ? [{ inlineData: { mimeType: mensaje.archivo.mime, data: mensaje.archivo.datos } }] : []), { text: mensaje.texto }] };
 }
 
 /** API REST sin estado (generateContent): Google no conserva la conversación entre llamadas. */

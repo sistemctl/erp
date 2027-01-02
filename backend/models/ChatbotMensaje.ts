@@ -18,6 +18,8 @@ interface ChatbotMensajeAttributes {
   waId: string | null;
   tipo: string;
   archivo: { id: string; mime: string; nombre: string | null } | null;
+  /** Transcripción del audio o descripción de la foto, hecha por la IA. */
+  lectura: string | null;
   /** Asesor que lo escribió. */
   usuarioId: string | null;
   envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null;
@@ -27,7 +29,7 @@ interface ChatbotMensajeAttributes {
   createdAt: Date;
   updatedAt: Date;
 }
-type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'waId' | 'tipo' | 'archivo' | 'usuarioId' | 'envio' | 'errorEnvio' | 'atendido' | 'createdAt' | 'updatedAt'>;
+type ChatbotMensajeCreation = Optional<ChatbotMensajeAttributes, 'id' | 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado' | 'waId' | 'tipo' | 'archivo' | 'lectura' | 'usuarioId' | 'envio' | 'errorEnvio' | 'atendido' | 'createdAt' | 'updatedAt'>;
 interface ChatbotMensaje extends Model<ChatbotMensajeAttributes, ChatbotMensajeCreation>, ChatbotMensajeAttributes {}
 
 const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttributes, 'createdAt' | 'updatedAt'>>('ChatbotMensaje', {
@@ -46,6 +48,7 @@ const ChatbotMensaje = sequelize.define<ChatbotMensaje, Omit<ChatbotMensajeAttri
   waId: { type: DataTypes.STRING, allowNull: true },
   tipo: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'texto' },
   archivo: { type: DataTypes.JSONB, allowNull: true },
+  lectura: { type: DataTypes.TEXT, allowNull: true },
   usuarioId: { type: DataTypes.UUID, allowNull: true },
   envio: { type: DataTypes.STRING(20), allowNull: true },
   errorEnvio: { type: DataTypes.STRING, allowNull: true },

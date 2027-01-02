@@ -6,6 +6,7 @@ import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
 import { adaptadorDe } from '../services/ia';
 import { esModeloGemini, MODELOS_GEMINI } from '../services/ia/gemini';
 import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
+import { validarHorario } from '../utils/horario-atencion';
 import { httpError } from '../utils/http-error';
 import { getPublicOrigin } from '../utils/public-url';
 import { requireUser } from '../utils/request-user';
@@ -18,7 +19,7 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
   const [config, uso, sistema] = await Promise.all([obtenerConfig(), usoActual(), models.ConfiguracionSistema.findOne({ attributes: ['empresa'] })]);
   return {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
-    horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
+    horarioAtencion: config.horarioAtencion, horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
     bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
     claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
     modelos: { gemini: adaptadorDe('gemini', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo },
@@ -53,6 +54,11 @@ export const updateConfig: Handler<Body> = async (req, res, next) => {
     if (body.estiloHabla !== undefined) {
       if (!ESTILOS.includes(body.estiloHabla)) throw httpError(400, 'La forma de hablar no es válida.');
       cambios.estiloHabla = body.estiloHabla;
+    }
+    if (body.horarioAtencion !== undefined) {
+      const horario = validarHorario(body.horarioAtencion);
+      if (body.horarioAtencion !== null && !horario) throw httpError(400, 'Elija al menos un día y una hora de cierre posterior a la de apertura.');
+      cambios.horarioAtencion = horario;
     }
     if (body.preguntas !== undefined) cambios.preguntas = leerPreguntas(body.preguntas);
     if (body.limiteDiario !== undefined) {

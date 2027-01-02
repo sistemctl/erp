@@ -5,6 +5,7 @@ import type { WhatsappChat, WhatsappMensaje } from '../../shared/contracts';
 import models = require('../models');
 import type MensajeModel = require('../models/ChatbotMensaje');
 import { estadoClave, obtenerConfig } from '../services/chatbot.service';
+import { clavePublica, endpointValido, guardarDispositivo } from '../services/avisos-push';
 import { AVISO_DATOS, PERMISO } from '../services/chatbot-permiso';
 import { credenciales, entregar, recibirWebhook, secretoApp, USO_SECRETO, USO_TOKEN, ventanaHasta } from '../services/chatbot-whatsapp.service';
 import { consultarNumero, descargarArchivo, ErrorWhatsapp, firmaValida, registrarNumero, suscribirCuenta, tokenVerificacion } from '../services/whatsapp-api';
@@ -145,6 +146,18 @@ export const guardarPrivacidad: Handler<Body> = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// ── Avisos en los dispositivos del equipo ──
+export const claveAvisos: Handler<Body> = (_req, res) => res.json({ clave: clavePublica() });
+export const guardarAviso: Handler<Body> = async (req, res, next) => {
+  try {
+    const { endpoint, activo } = req.body ?? {};
+    if (!endpointValido(endpoint) || typeof activo !== 'boolean') throw httpError(400, 'Este navegador no permite recibir avisos.');
+    await obtenerConfig();
+    await guardarDispositivo(endpoint, requireUser(req).userId, activo);
+    return res.json({ ok: true });
+  } catch (error) { next(error); }
+};
+
 // ── Bandeja ──
 interface FilaChat {
   id: string; nombre: string | null; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: string | null; asignadoNombre: string | null;
@@ -179,7 +192,7 @@ async function detalle(id: string): Promise<{ chat: WhatsappChat; mensajes: What
   const autores = new Map((await Usuario.findAll({ attributes: ['id', 'nombre'], where: { id: [...new Set(mensajes.flatMap(m => m.usuarioId ?? []))] } })).map(u => [u.id, u.nombre]));
   const aMensaje = (m: MensajeModel): WhatsappMensaje => ({
     id: m.id, rol: m.rol, tipo: m.tipo, contenido: m.contenido, archivo: m.archivo ? { mime: m.archivo.mime, nombre: m.archivo.nombre } : null,
-    autor: m.usuarioId ? autores.get(m.usuarioId) ?? 'Asesor' : null, envio: m.envio, errorEnvio: m.errorEnvio, permiso: m.resultado === PERMISO, createdAt: m.createdAt.toISOString()
+    autor: m.usuarioId ? autores.get(m.usuarioId) ?? 'Asesor' : null, envio: m.envio, errorEnvio: m.errorEnvio, permiso: m.resultado === PERMISO, lectura: m.lectura, createdAt: m.createdAt.toISOString()
   });
   return { chat: aChat(fila), mensajes: mensajes.reverse().map(aMensaje) };
 }

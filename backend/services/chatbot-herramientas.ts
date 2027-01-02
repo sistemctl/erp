@@ -2,7 +2,9 @@ import { QueryTypes } from 'sequelize';
 import models = require('../models');
 import { ESTADO_LABELS } from '../controllers/public.controller';
 import { palabrasBusqueda } from '../utils/chatbot-texto';
+import { estadoAtencion } from '../utils/horario-atencion';
 import { contiene } from '../utils/like';
+import type { HorarioAtencion } from '../../shared/contracts';
 import type { Herramienta } from './ia/tipos';
 import type ConfigModel = require('../models/ChatbotConfig');
 
@@ -15,7 +17,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: 'buscar_productos',
     descripcion: 'Busca productos y servicios de la tienda. Devuelve nombre, precio y si hay disponibilidad. Úsala siempre antes de hablar de un precio o de si hay un producto.',
-    parametros: objeto({ consulta: { type: 'string', description: 'Palabras clave del producto, por ejemplo "control ps4" o "cargador tipo c". Si pregunta por la consola misma ("un play 5"), escribe "consola play 5".' } }, ['consulta'])
+    parametros: objeto({ consulta: { type: 'string', description: 'Palabras clave del producto, por ejemplo "control ps4" o "cargador tipo c". Si pregunta por la consola misma ("un play 5", "una ps4 slim"), escribe "consola play 5" o "consola play 4 slim".' } }, ['consulta'])
   },
   {
     nombre: 'estado_reparacion',
@@ -44,35 +46,64 @@ export interface ResultadoHerramienta { resultado: Record<string, unknown>; enla
 const pesos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 interface FilaProducto { nombre: string; precio: string; unidad: string; servicio: boolean; combo: boolean; disponible: boolean; puntaje: number; total: number; }
 /** translate() evita depender de la configuración regional de PostgreSQL para las tildes. */
-export const BUSCAR_SQL = `
+const CATALOGO_SQL = `
 WITH base AS (
   SELECT p.id, btrim(p.nombre) AS nombre, p."precioVenta", p."unidadMedida", p."esServicio" IS TRUE AS servicio, p."esCombo" IS TRUE AS combo,
-    lower(translate(concat_ws(' ', p.nombre, p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS original
+    lower(translate(concat_ws(' ', btrim(p.nombre), p."codigoBarras", c.nombre), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')) AS original
   FROM "Productos" p LEFT JOIN "Categorias" c ON c.id = p."categoriaId" WHERE p.activo IS TRUE
 ), catalogo AS (
   SELECT *, original || ' ' || regexp_replace(regexp_replace(original, 'play *station', 'play', 'g'), '\\m(play|ps) *([1-5])(?![0-9])', 'ps\\2', 'g') AS texto FROM base
-), puntuado AS (
+)`;
+const CON_EXISTENCIAS = `EXISTS (SELECT 1 FROM "StockSedes" s JOIN "Sedes" d ON d.id = s."sedeId" AND d.activa IS TRUE WHERE s."productoId" = m.id AND s.cantidad > 0)`;
+/** Lo disponible va primero, pero siempre se deja lugar a dos agotados: pueden ser justo lo que pidió. */
+export const BUSCAR_SQL = `
+${CATALOGO_SQL}, puntuado AS (
   SELECT *, (SELECT count(*) FROM unnest($patrones::text[]) AS t(patron) WHERE texto LIKE t.patron)::int AS puntaje FROM catalogo
 ), mejores AS (
   SELECT * FROM puntuado WHERE puntaje > 0 AND puntaje = (SELECT max(puntaje) FROM puntuado)
 ), con_stock AS (
-  SELECT m.*, EXISTS (SELECT 1 FROM "StockSedes" s JOIN "Sedes" d ON d.id = s."sedeId" AND d.activa IS TRUE
-    WHERE s."productoId" = m.id AND s.cantidad > 0) AS disponible FROM mejores m
+  SELECT m.*, ${CON_EXISTENCIAS} AS disponible FROM mejores m
+), turnos AS (
+  SELECT *, row_number() OVER (PARTITION BY disponible OR servicio ORDER BY length(nombre), nombre) AS turno FROM con_stock
 )
 SELECT nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad, servicio, combo, disponible, puntaje, count(*) OVER ()::int AS total
-FROM con_stock ORDER BY disponible DESC, length(nombre), nombre LIMIT 8`;
+FROM turnos ORDER BY CASE WHEN turno <= CASE WHEN disponible OR servicio THEN 6 ELSE 2 END THEN 0 ELSE 1 END, disponible DESC, length(nombre), nombre LIMIT 8`;
+
+/** Mismo tipo de producto (primera palabra del nombre), con existencias y precio; primero el que más se parece. */
+export const ALTERNATIVAS_SQL = `
+${CATALOGO_SQL}, parecidos AS (
+  SELECT m.*, (SELECT count(*) FROM unnest($patrones::text[]) AS t(patron) WHERE m.texto LIKE t.patron)::int AS puntaje
+  FROM catalogo m WHERE m.original LIKE $tipo AND NOT m.servicio AND NOT m.combo AND m."precioVenta" > 1 AND ${CON_EXISTENCIAS}
+)
+SELECT nombre, "precioVenta"::text AS precio, "unidadMedida" AS unidad FROM parecidos
+ORDER BY puntaje DESC, abs("precioVenta" - $precio::numeric), nombre LIMIT 4`;
+const tipoDe = (nombre: string) => palabrasBusqueda(nombre)[0] ?? '';
+const precioTexto = (f: { precio: string; unidad: string }) => Number(f.precio) > 1 ? `$ ${pesos.format(Number(f.precio))}${f.unidad === 'm' ? ' por metro' : ''}` : 'consultar con un asesor';
+
+/** Si lo que pidió está agotado y entre lo disponible no hay nada de ese tipo, busca lo más parecido. */
+async function alternativas(filas: FilaProducto[]): Promise<{ nombre: string; precio: string }[]> {
+  const conExistencias = new Set(filas.filter(f => f.disponible || f.servicio).map(f => tipoDe(f.nombre)));
+  const agotado = filas.find(f => !f.disponible && !f.servicio && !f.combo && tipoDe(f.nombre) && !conExistencias.has(tipoDe(f.nombre)));
+  if (!agotado) return [];
+  const [tipo, ...resto] = palabrasBusqueda(agotado.nombre);
+  const parecidos = await models.sequelize.query<Pick<FilaProducto, 'nombre' | 'precio' | 'unidad'>>(ALTERNATIVAS_SQL, { type: QueryTypes.SELECT, bind: { tipo: `${tipo}%`, patrones: resto.map(contiene), precio: Number(agotado.precio) || 0 } });
+  return parecidos.map(f => ({ nombre: f.nombre, precio: precioTexto(f) }));
+}
 
 async function buscarProductos(args: Record<string, unknown>): Promise<ResultadoHerramienta> {
   const palabras = palabrasBusqueda(String(args.consulta ?? '').slice(0, 200));
   if (!palabras.length) return { resultado: { error: 'Indica qué producto busca el cliente.' } };
   const filas = await models.sequelize.query<FilaProducto>(BUSCAR_SQL, { type: QueryTypes.SELECT, bind: { patrones: palabras.map(contiene) } });
   if (!filas.length) return { resultado: { productos: [], nota: 'No se encontró en el catálogo. Ofrece pasar con un asesor.' } };
+  const parecidos = await alternativas(filas);
+  filas.sort((a, b) => Number(b.disponible) - Number(a.disponible));
   return { resultado: {
     productos: filas.map(f => ({
       nombre: f.nombre,
-      precio: Number(f.precio) > 1 ? `$ ${pesos.format(Number(f.precio))}${f.unidad === 'm' ? ' por metro' : ''}` : 'consultar con un asesor',
+      precio: precioTexto(f),
       disponibilidad: f.servicio ? 'servicio' : f.combo ? 'consultar con un asesor' : f.disponible ? 'disponible' : 'agotado'
     })),
+    ...(parecidos.length ? { alternativas_disponibles: parecidos, nota_alternativas: 'Lo que pidió está agotado: dilo y ofrece estas opciones con su precio.' } : {}),
     ...(filas[0].puntaje < palabras.length ? { nota: 'Coincidencia parcial: aclara que son opciones parecidas.' } : {}),
     ...(filas[0].total > filas.length ? { hay_mas: 'Hay más resultados; pide al cliente que precise marca o modelo.' } : {})
   } };
@@ -111,10 +142,15 @@ async function estadoReparacion(args: Record<string, unknown>, contexto: Context
   };
 }
 
-export function datosNegocio(config: Pick<ConfigModel, 'horario' | 'direccion' | 'garantia' | 'mediosPago' | 'preguntas'>): Record<string, unknown> {
+function ahoraEnPalabras(h: HorarioAtencion): string {
+  const { abierto, cuando } = estadoAtencion(h);
+  return abierto ? 'abierto' : `cerrado${cuando ? `; abre ${cuando}` : ''}`;
+}
+export function datosNegocio(config: Pick<ConfigModel, 'horario' | 'direccion' | 'garantia' | 'mediosPago' | 'preguntas'> & { horarioAtencion?: HorarioAtencion | null }): Record<string, unknown> {
   const datos = { horario: config.horario, direccion: config.direccion, garantia: config.garantia, medios_de_pago: config.mediosPago };
   return {
     ...Object.fromEntries(Object.entries(datos).filter(([, valor]) => valor.trim())),
+    ...(config.horarioAtencion ? { ahora: ahoraEnPalabras(config.horarioAtencion) } : {}),
     ...(config.preguntas.length ? { preguntas_frecuentes: config.preguntas } : {}),
     nota: 'Si el dato que pide el cliente no está aquí, no lo supongas: pasa con un asesor.'
   };

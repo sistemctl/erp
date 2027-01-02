@@ -8,6 +8,7 @@ import { erpHeader } from '../utils/module-shell.js';
 import { showConfirm, showToast } from '../utils/toast.js';
 import { montarWhatsapp } from './chatbot-whatsapp.js';
 
+const DIAS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']] as const;
 const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', deepseek: 'DeepSeek' };
 const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'deepseek'];
 const AVISO_DEEPSEEK = 'DeepSeek guarda los datos en China y puede usarlos para entrenar sus modelos. El sistema oculta teléfonos, documentos y correos, pero el resto de lo que escriba el cliente sí se envía. ¿Confirma que conoce este aviso?';
@@ -86,6 +87,11 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
           <form id="chatbot-ajustes"><div class="row g-3">
             <div class="col-lg-6"><div class="card"><div class="card-header"><h2 class="card-title">Lo que el bot puede contar</h2></div><div class="card-body">
               ${area('chatbot-horario', 'Horario de atención', 'Lunes a viernes de 8 a. m. a 6 p. m.…', 2, 1000)}
+              <fieldset class="mb-3" id="chatbot-atencion"><label class="form-check form-switch"><input type="checkbox" id="chatbot-atencion-usar" class="form-check-input"><span class="form-check-label">Avisar al cliente si estamos cerrados</span></label>
+                <div id="chatbot-atencion-datos"><div class="wa-horario mb-2">${DIAS.map(([n, nombre]) => `<label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-dia="${n}"><span class="form-check-label">${nombre}</span></label>`).join('')}</div>
+                <div class="wa-horario"><label>Abre <input type="time" id="chatbot-abre" class="form-control d-inline-block w-auto"></label><label>Cierra <input type="time" id="chatbot-cierra" class="form-control d-inline-block w-auto"></label>
+                <label class="form-check mb-0"><input type="checkbox" id="chatbot-festivos" class="form-check-input"><span class="form-check-label">Abrimos en festivos</span></label></div></div>
+                <div class="form-hint">Al pasar un chat al equipo, el bot dice cuándo le responderán. Los avisos a tus dispositivos solo suenan en este horario.</div></fieldset>
               ${area('chatbot-direccion', 'Dirección y cómo llegar', 'Dirección de cada sede', 2, 500)}
               ${area('chatbot-garantia', 'Garantía', 'Tiempos y condiciones por tipo de producto o servicio', 4, 3000)}
               ${area('chatbot-medios', 'Medios de pago', 'Efectivo, Nequi, tarjeta…', 2, 1000)}
@@ -193,7 +199,22 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
       <textarea class="form-control" rows="2" maxlength="1000" placeholder="Respuesta" aria-label="Respuesta ${i + 1}">${escapeHtml(p.respuesta)}</textarea></div>`).join('')
       : '<p class="text-secondary mb-0">Agrega las preguntas que más te hacen y su respuesta.</p>';
   };
+  const atencion = {
+    usar: requireElement('chatbot-atencion-usar', HTMLInputElement), datos: requireElement('chatbot-atencion-datos', HTMLElement), festivos: requireElement('chatbot-festivos', HTMLInputElement),
+    abre: requireElement('chatbot-abre', HTMLInputElement), cierra: requireElement('chatbot-cierra', HTMLInputElement), dias: [...container.querySelectorAll<HTMLInputElement>('[data-dia]')]
+  };
+  const pintarAtencion = () => {
+    const h = config.horarioAtencion;
+    atencion.usar.checked = !!h; atencion.datos.hidden = !h; atencion.festivos.checked = h?.festivos ?? false;
+    atencion.abre.value = h?.abre ?? '08:30'; atencion.cierra.value = h?.cierra ?? '17:30';
+    for (const dia of atencion.dias) dia.checked = (h?.dias ?? [1, 2, 3, 4, 5, 6]).includes(Number(dia.dataset.dia));
+  };
+  const leerAtencion = () => !atencion.usar.checked ? null
+    : { dias: atencion.dias.filter(d => d.checked).map(d => Number(d.dataset.dia)), abre: atencion.abre.value, cierra: atencion.cierra.value, festivos: atencion.festivos.checked };
+  atencion.usar.addEventListener('change', () => { atencion.datos.hidden = !atencion.usar.checked; }, opciones);
+
   const pintarAjustes = () => {
+    pintarAtencion();
     for (const clave of Object.keys(campos) as (keyof typeof campos)[]) campos[clave].value = config[clave];
     limite.value = String(config.limiteDiario);
     estilo.value = config.estiloHabla;
@@ -213,7 +234,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
         ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
-        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value), estiloHabla: estilo.value
+        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), horarioAtencion: leerAtencion(), limiteDiario: Number(limite.value), estiloHabla: estilo.value
       }) });
       if (eventos.signal.aborted) return;
       pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');

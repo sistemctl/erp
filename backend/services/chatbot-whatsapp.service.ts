@@ -7,18 +7,25 @@ import type { PoliticaPrivacidad, WhatsappEstadoDTO } from '../../shared/contrac
 import { descifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
 import { TEXTO_PRIVACIDAD } from '../utils/privacidad';
+import { lineaAtencion } from '../utils/horario-atencion';
 import { getPublicOrigin } from '../utils/public-url';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
+import { avisarEspera, revisarApertura } from './avisos-push';
+import { COMPROBANTE, esLegible, leerArchivo, MAX_ARCHIVOS } from './chatbot-lectura';
 import { TEXTO_PERSONA } from './chatbot-motor';
 import {
   aceptaExpresamente, AVISO_DATOS, BOTONES_PERMISO, decisionDeBoton, leerDecision, MOTIVO_RECHAZO, MOTIVO_SIN_RESPUESTA, PERMISO, PERMISO_FIN, RESULTADOS_PERMISO,
   TEXTO_GRACIAS, TEXTO_RECHAZO, TEXTO_RECORDATORIO, TEXTO_SIN_RESPUESTA, textoPermiso
 } from './chatbot-permiso';
 import { consultarIA, leerClave, MAX_CARACTERES, obtenerConfig, respuestasDeHoy } from './chatbot.service';
-import { enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
+import { gemini } from './ia/gemini';
+import { ErrorIA } from './ia/tipos';
+import { descargarArchivo, enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
 
 const { sequelize, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
 const DIA_MS = 24 * 3600_000;
+/** Una nota de voz transcrita puede ser más larga que un mensaje escrito. */
+const MAX_LEIDO = MAX_CARACTERES * 4;
 /** Espera por si el cliente escribe en varios mensajes cortos. */
 const ESPERA_MS = 2500;
 /** Un mensaje que llega muy tarde (servidor caído) lo revisa una persona. */
@@ -95,7 +102,8 @@ async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string |
   const segundos = Number(m.timestamp), ahora = new Date();
   const enviado = Number.isFinite(segundos) && segundos > 0 ? new Date(Math.min(segundos * 1000, ahora.getTime())) : ahora;
 
-  return sequelize.transaction(async transaction => {
+  let empiezaAEsperar = false;
+  const pendiente = await sequelize.transaction(async transaction => {
     await sequelize.query('SELECT pg_advisory_xact_lock(hashtext($1))', { bind: [`whatsapp:${contacto}`], transaction });
     if (await ChatbotMensaje.count({ where: { waId }, transaction })) return null;
     const conversacion = await ChatbotConversacion.findOne({ where: { contacto }, transaction, lock: transaction.LOCK.UPDATE })
@@ -109,6 +117,7 @@ async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string |
         : conversacion.estado === 'bot' && conversacion.permisoVeces > 0 ? leerDecision(datos.contenido) : null);
     const retoma = descansado || (porPermiso && decision === 'acepto');
     const conBot = conversacion.estado === 'bot' || retoma;
+    empiezaAEsperar = !conBot && !conversacion.esperandoDesde;
     await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'cliente', waId, ...datos, resultado: decision, atendido: !conBot }, { transaction });
     await conversacion.update({
       ...(telefono ? { telefono } : {}), ...(nombre ? { nombre } : {}),
@@ -120,6 +129,8 @@ async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string |
     }, { transaction });
     return conBot ? conversacion.id : null;
   });
+  if (empiezaAEsperar) void avisarEspera();
+  return pendiente;
 }
 
 const ORDEN_ENVIO = ['enviando', 'enviado', 'entregado', 'leido'] as const;
@@ -165,7 +176,10 @@ function programar(id: string): void {
   }, ESPERA_MS));
 }
 
-const aTexto = (m: MensajeModel) => m.tipo === 'texto' ? m.contenido : `[El cliente envió: ${m.tipo}] ${m.tipo === 'ubicacion' ? '' : m.contenido}`.trim();
+const aTexto = (m: MensajeModel) => m.tipo === 'texto' ? m.contenido
+  : m.tipo === 'sticker' ? '[El cliente envió un sticker]'
+  : m.lectura && m.tipo === 'imagen' ? `[Foto del cliente: ${m.lectura}] ${m.contenido}`.trim()
+  : m.lectura && m.tipo === 'audio' ? `[Nota de voz del cliente] ${m.lectura}` : `[El cliente envió: ${m.tipo}] ${m.tipo === 'ubicacion' ? '' : m.contenido}`.trim();
 /** WhatsApp usa un solo asterisco para negrita. */
 export const formatoWhatsapp = (texto: string) => texto.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#{1,6}\s+/gm, '').slice(0, 4000);
 
@@ -197,6 +211,25 @@ async function turnoPermiso(config: ConfigModel, conversacion: ConversacionModel
     : { motivo: MOTIVO_SIN_RESPUESTA, texto: TEXTO_SIN_RESPUESTA, resultado: PERMISO_FIN };
 }
 
+interface Lectura { motivo: string | null; entrada: number; salida: number; costoUsd: number; }
+/** Lee las últimas fotos y notas de voz y guarda el resultado. Anota en `lectura` el costo y, si hay que pasar al equipo, el motivo. */
+async function leerArchivos(cred: CredencialesWhatsapp, clave: string, mensajes: MensajeModel[], lectura: Lectura): Promise<void> {
+  const ilegible = 'No se pudo leer la foto o la nota de voz del cliente';
+  await Promise.all(mensajes.filter(m => m.archivo && m.tipo !== 'sticker' && !m.lectura).slice(-MAX_ARCHIVOS).map(async m => {
+    try {
+      const r = m.archivo && await leerArchivo(gemini, clave, m.tipo, m.archivo.mime, await descargarArchivo(cred.token, m.archivo.id));
+      if (!r) { lectura.motivo ??= ilegible; return; }
+      lectura.entrada += r.uso.entrada; lectura.salida += r.uso.salida; lectura.costoUsd += gemini.costo(r.uso);
+      await m.update({ lectura: r.texto });
+    } catch (error) {
+      if (!(error instanceof ErrorWhatsapp || error instanceof ErrorIA)) throw error;
+      console.error(`[WhatsApp] Archivo sin leer: ${error.message}`);
+      lectura.motivo ??= ilegible;
+    }
+  }));
+  if (mensajes.some(m => m.tipo === 'imagen' && COMPROBANTE.test(m.lectura ?? ''))) lectura.motivo = 'El cliente envió un comprobante de pago: hay que verificarlo';
+}
+
 const FUERA_DEL_PERMISO = { [Op.or]: [{ resultado: null }, { resultado: { [Op.notIn]: RESULTADOS_PERMISO } }] };
 /** Lo que el cliente preguntó antes de aceptar y nadie le ha contestado. */
 async function sinResponder(id: string): Promise<MensajeModel[]> {
@@ -218,7 +251,8 @@ async function atenderPendientes(id: string): Promise<boolean> {
   if (silencio || !cred) { await cerrarTurno(id, ids, { motivo: silencio ?? '' }); return false; }
 
   const responder = async (turno: Turno) => {
-    if (turno.texto && turno.motivo && config.horario.trim()) turno.texto += `\n\nHorario de atención: ${config.horario.trim()}`;
+    const atencion = turno.motivo ? lineaAtencion(config) : '';
+    if (turno.texto && atencion) turno.texto += `\n\n${atencion}`;
     const mensaje = await cerrarTurno(id, ids, turno);
     if (mensaje) await entregar(config, cred, conversacion, mensaje);
     return !!mensaje;
@@ -233,25 +267,30 @@ async function atenderPendientes(id: string): Promise<boolean> {
 
   const clave = leerClave(config, config.proveedor);
   const delContacto = await ChatbotMensaje.count({ where: { conversacionId: id, rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
-  const sinIA = preguntas.some(m => m.tipo !== 'texto') ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
+  let sinIA = preguntas.some(m => !['texto', 'sticker'].includes(m.tipo) && !esLegible(m.tipo, m.archivo?.mime)) ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
     : !clave ? 'Falta la clave de la IA'
     : delContacto >= MAX_POR_CONTACTO ? 'El cliente llegó al máximo de respuestas del bot por hoy'
     : await respuestasDeHoy() >= config.limiteDiario ? 'Se alcanzó el límite diario de respuestas' : null;
 
   const turno: Turno = { motivo: null };
+  const lectura: Lectura = { motivo: null, entrada: 0, salida: 0, costoUsd: 0 };
+  if (!sinIA && clave) { await leerArchivos(cred, clave, preguntas, lectura); sinIA = lectura.motivo; }
   let texto: string;
-  if (sinIA || !clave) { texto = TEXTO_PERSONA; turno.motivo = sinIA; }
+  if (sinIA || !clave) {
+    texto = TEXTO_PERSONA; turno.motivo = sinIA;
+    if (lectura.entrada) turno.ia = { proveedor: 'gemini', tokensEntrada: lectura.entrada, tokensSalida: lectura.salida, costoUsd: lectura.costoUsd.toFixed(6), duracionMs: 0, trazas: [], resultado: 'persona' };
+  }
   else {
     const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: [...ids, ...preguntas.map(m => m.id)] }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()
       .filter(m => m.rol === 'cliente' || m.envio !== 'fallido').map(m => ({ rol: m.rol, contenido: aTexto(m), trazas: m.trazas }));
     const { r, duracionMs, intentosReparacion } = await consultarIA({
-      config, proveedor: config.proveedor, clave, mensaje: preguntas.map(m => m.contenido).join('\n').slice(-MAX_CARACTERES), historial,
+      config, proveedor: config.proveedor, clave, mensaje: preguntas.map(aTexto).join('\n').slice(-MAX_LEIDO), historial,
       intentosReparacion: conversacion.intentosReparacion, urlPublica: getPublicOrigin() ?? ''
     });
     texto = r.texto;
     turno.motivo = r.resultado === 'ok' ? null : r.motivo ?? 'El bot no pudo responder';
     turno.intentosReparacion = intentosReparacion;
-    turno.ia = { proveedor: config.proveedor, tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida, costoUsd: r.costoUsd.toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado };
+    turno.ia = { proveedor: config.proveedor, tokensEntrada: r.uso.entrada + lectura.entrada, tokensSalida: r.uso.salida + lectura.salida, costoUsd: (r.costoUsd + lectura.costoUsd).toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado };
   }
   turno.texto = formatoWhatsapp(texto);
   return responder(turno);
@@ -281,6 +320,7 @@ async function cerrarTurno(id: string, ids: string[], turno: Turno): Promise<Men
     return ChatbotMensaje.create({ conversacionId: id, rol: 'bot', contenido: turno.texto, envio: 'enviando', ...(turno.ia ?? { resultado: turno.resultado ?? 'persona' }) }, { transaction });
   });
   avisar();
+  if (turno.motivo) void avisarEspera();
   return mensaje;
 }
 
@@ -290,6 +330,7 @@ async function marcarFallido(mensaje: MensajeModel, error: ErrorWhatsapp): Promi
   await mensaje.update({ envio: 'fallido', errorEnvio: detalle.slice(0, 255) });
   if (mensaje.rol === 'bot') {
     await ChatbotConversacion.update({ estado: 'persona', motivo: `No se entregó la respuesta del bot: ${error.message}`.slice(0, 255), esperandoDesde: new Date() }, { where: { id: mensaje.conversacionId } });
+    void avisarEspera();
   }
   if (error.deCuenta) await (await obtenerConfig()).update({ waError: error.message });
 }
@@ -319,7 +360,7 @@ export async function revisarPendientes(): Promise<void> {
   if (colgados.length) avisar();
 }
 export function iniciarWhatsapp(): void {
-  const revisar = () => void revisarPendientes().catch(error => console.error('[WhatsApp] Revisión:', error instanceof Error ? error.message : error));
+  const revisar = () => void Promise.all([revisarPendientes(), revisarApertura()]).catch(error => console.error('[WhatsApp] Revisión:', error instanceof Error ? error.message : error));
   setTimeout(revisar, 5000).unref();
   setInterval(revisar, 60_000).unref();
 }

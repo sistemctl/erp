@@ -4,6 +4,7 @@ import { apiRequired } from '../utils/api-required.js';
 import { eventElement, requireElement } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { escapeHtml } from '../utils/html.js';
+import { iniciarAvisosDispositivo } from '../utils/avisos-dispositivo.js';
 import { watchDataChanges } from '../utils/live-data.js';
 import { erpHeader } from '../utils/module-shell.js';
 import { showConfirm, showToast } from '../utils/toast.js';
@@ -45,12 +46,14 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
           <div class="wa-filtros">
             <input type="search" id="wa-buscar" class="form-control" placeholder="Buscar nombre o número…" aria-label="Buscar chat" autocomplete="off">
             <label class="form-check form-switch mb-0"><input type="checkbox" id="wa-esperando" class="form-check-input"><span class="form-check-label">Solo los que esperan</span></label>
+            <button type="button" id="wa-avisos" class="btn btn-sm btn-outline-secondary">Activar avisos</button>
           </div>
           <div id="wa-chats" class="wa-chats"><p class="text-secondary p-3 mb-0">Cargando…</p></div>
         </aside>
         <section class="wa-chat" id="wa-chat" aria-label="Conversación"><div class="wa-vacio text-secondary">Elige un chat para ver la conversación.</div></section>
       </div>
     </div>`;
+  iniciarAvisosDispositivo('wa-avisos', eventos.signal);
   const panel = requireElement('wa-panel', HTMLElement), lista = requireElement('wa-chats', HTMLElement), vista = requireElement('wa-chat', HTMLElement);
   const buscar = requireElement('wa-buscar', HTMLInputElement), soloEspera = requireElement('wa-esperando', HTMLInputElement);
   let chats: WhatsappChat[] = [], abierto: string | null = null, actual: Detalle | null = null, pedido = 0, ocupado = false;
@@ -72,8 +75,8 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
   const burbuja = (m: WhatsappMensaje) => {
     const envio = m.envio ? ENVIOS[m.envio] : null;
     const archivo = m.archivo ? `<div class="wa-archivo" data-archivo="${m.id}"><button type="button" class="btn btn-sm btn-outline-secondary">${ARCHIVOS[m.tipo] ?? 'Abrir archivo'}</button></div>` : '';
-    const texto = m.contenido ? conFormato(m.contenido) : m.archivo ? '' : '<em>Mensaje que no se puede mostrar. Revísalo con el cliente.</em>';
-    return `<div class="chatbot-msj chatbot-msj--${m.rol === 'cliente' ? 'bot' : 'cliente'}${m.rol === 'bot' ? ' wa-msj--bot' : ''}">${m.rol === 'cliente' ? '' : `<span class="wa-msj__autor">${m.rol === 'bot' ? 'Bot' : escapeHtml(m.autor ?? 'Asesor')}</span>`}${archivo}${texto}${m.permiso ? '<span class="wa-msj__botones"><span>Acepto</span><span>No acepto</span></span>' : ''}<span class="wa-msj__pie">${hora(m.createdAt)}${envio ? ` <i class="ti ${envio.icono}" title="${envio.texto}" aria-label="${envio.texto}"></i>` : ''}</span>${m.errorEnvio ? `<span class="wa-msj__error">${escapeHtml(m.errorEnvio)}</span>` : ''}</div>`;
+    const texto = m.contenido ? conFormato(m.contenido) : m.archivo || m.lectura ? '' : '<em>Mensaje que no se puede mostrar. Revísalo con el cliente.</em>';
+    return `<div class="chatbot-msj chatbot-msj--${m.rol === 'cliente' ? 'bot' : 'cliente'}${m.rol === 'bot' ? ' wa-msj--bot' : ''}">${m.rol === 'cliente' ? '' : `<span class="wa-msj__autor">${m.rol === 'bot' ? 'Bot' : escapeHtml(m.autor ?? 'Asesor')}</span>`}${archivo}${texto}${m.lectura ? `<span class="wa-msj__lectura">${m.tipo === 'audio' ? 'Transcripción' : 'En la foto'}: ${escapeHtml(m.lectura)}</span>` : ''}${m.permiso ? '<span class="wa-msj__botones"><span>Acepto</span><span>No acepto</span></span>' : ''}<span class="wa-msj__pie">${hora(m.createdAt)}${envio ? ` <i class="ti ${envio.icono}" title="${envio.texto}" aria-label="${envio.texto}"></i>` : ''}</span>${m.errorEnvio ? `<span class="wa-msj__error">${escapeHtml(m.errorEnvio)}</span>` : ''}</div>`;
   };
   const pintarEstado = () => {
     if (!actual) return;

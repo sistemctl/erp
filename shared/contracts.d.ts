@@ -56,7 +56,10 @@ export interface InventarioExternoEstado { configurado: boolean; nombre: string 
 export type ChatbotProveedor = 'gemini' | 'deepseek';
 export interface ChatbotPregunta { pregunta: string; respuesta: string; }
 export interface ChatbotTraza { herramienta: string; args: Record<string, unknown>; resultado: Record<string, unknown>; }
+/** Hora de Bogotá en formato HH:mm. dias: 0 domingo … 6 sábado. */
+export interface HorarioAtencion { dias: number[]; abre: string; cierra: string; festivos: boolean; }
 export interface ChatbotConfigDTO {
+  horarioAtencion: HorarioAtencion | null;
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
   mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; modelosGemini: { id: string; nombre: string }[];
@@ -82,6 +85,8 @@ export interface WhatsappMensaje {
   envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null; errorEnvio: string | null; createdAt: string;
   /** Se envió con los botones Acepto y No acepto. */
   permiso: boolean;
+  /** Lo que la IA entendió de la foto o la nota de voz. */
+  lectura: string | null;
 }
 export interface WhatsappResumen { esperando: number; }
 export interface ChatbotRespuesta {

@@ -8,7 +8,7 @@ Para qué los usamos
 Para responder tus preguntas, informarte sobre productos y reparaciones y darte soporte. No vendemos tus datos ni los usamos para enviarte publicidad sin tu permiso.
 
 Quién más los procesa
-Meta, que presta el servicio de WhatsApp, y Google, cuya inteligencia artificial ayuda a redactar las respuestas. Pueden procesarlos fuera de Colombia. Antes de enviar un mensaje a la inteligencia artificial, el sistema oculta los teléfonos, documentos y correos que detecta.
+Meta, que presta el servicio de WhatsApp, y Google, cuya inteligencia artificial ayuda a redactar las respuestas. Pueden procesarlos fuera de Colombia. Antes de enviar un mensaje a la inteligencia artificial, el sistema oculta los teléfonos, documentos y correos que detecta. Las fotos y notas de voz también se le envían para poder entenderlas, tal como las mandas.
 
 Cuánto tiempo los guardamos
 Mientras hagan falta para atenderte o lo exija la ley, o hasta que pidas eliminarlos.
