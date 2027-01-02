@@ -80,6 +80,9 @@ async function run() {
     console.log('OK: integración compilada en PostgreSQL temporal; venta, seriales, stock y devolución.');
   } finally {
     if (containerImage && server) {
+      // docker-entrypoint.sh dejó la carpeta a nombre de "node": en /tmp solo su dueño puede borrarla.
+      const devolver = spawn('docker', ['exec', '--user', '0', containerName, 'chown', '-R', `${process.getuid()}:${process.getgid()}`, '/app/backend/uploads'], { stdio: 'ignore' });
+      await once(devolver, 'exit');
       const stop = spawn('docker', ['stop', containerName], { stdio: 'ignore' });
       await once(stop, 'exit');
     }
