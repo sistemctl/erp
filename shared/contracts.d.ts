@@ -53,6 +53,19 @@ export interface InventarioExternoItem {
 }
 export interface InventarioExternoDTO extends Paginated<InventarioExternoItem> { origen: string; consultadoEn: IsoDateTime; }
 export interface InventarioExternoEstado { configurado: boolean; nombre: string | null; }
+export type ChatbotProveedor = 'gemini' | 'deepseek';
+export interface ChatbotPregunta { pregunta: string; respuesta: string; }
+export interface ChatbotTraza { herramienta: string; args: Record<string, unknown>; resultado: Record<string, unknown>; }
+export interface ChatbotConfigDTO {
+  empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
+  mediosPago: string; bienvenida: string; preguntas: ChatbotPregunta[]; limiteDiario: number; maxCaracteres: number;
+  claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>;
+  deepseekAceptado: boolean; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
+}
+export interface ChatbotRespuesta {
+  conversacionId: UUID; texto: string; resultado: 'ok' | 'persona' | 'error'; motivo: string | null; proveedor: ChatbotProveedor;
+  trazas: ChatbotTraza[]; tokensEntrada: number; tokensSalida: number; costoUsd: number; duracionMs: number;
+}
 /** Los métodos de pago pueden ser personalizados en configuración. */
 export interface PagoInput { metodo: string; monto: number; }
 export interface PagoDTO { id: UUID; ventaId: UUID; metodo: string; monto: DecimalText; }

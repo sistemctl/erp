@@ -23,6 +23,7 @@ import notificacionesRoutes = require('./routes/notificaciones.routes');
 import auditlogRoutes = require('./routes/auditlog.routes');
 import geminiRoutes = require('./routes/gemini.routes');
 import analyticsRoutes = require('./routes/analytics.routes');
+import chatbotRoutes = require('./routes/chatbot.routes');
 import { startScheduler } from './jobs/scheduler';
 import { migrateAuditSchema } from './migrations/audit-2026-10';
 import { migrateCajaFacturasSchema } from './migrations/caja-facturas-2026-10';
@@ -142,6 +143,7 @@ app.use('/api/notificaciones', notificacionesRoutes);
 app.use('/api/audit-log', auditlogRoutes);
 app.use('/api/gemini', geminiRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Uploads estáticos: nombres de archivo opacos (UUID/random); sin listado de directorio
 app.use('/uploads', express.static(UPLOADS_ROOT, {

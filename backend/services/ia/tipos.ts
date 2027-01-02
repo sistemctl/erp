@@ -1,0 +1,72 @@
+/** Contrato común de los proveedores de IA del chatbot. */
+export const PROVEEDORES = ['gemini', 'deepseek'] as const;
+export type Proveedor = typeof PROVEEDORES[number];
+export const esProveedor = (valor: unknown): valor is Proveedor => PROVEEDORES.includes(valor as Proveedor);
+
+export interface Herramienta { nombre: string; descripcion: string; parametros: Record<string, unknown>; }
+export interface Llamada { id: string; nombre: string; args: Record<string, unknown>; }
+export type MensajeIA =
+  | { rol: 'usuario' | 'asistente'; texto: string }
+  /** Turno del modelo tal como llegó: algunos proveedores exigen devolverlo sin cambios. */
+  | { rol: 'nativo'; nativo: unknown }
+  | { rol: 'resultados'; resultados: { llamada: Llamada; resultado: Record<string, unknown> }[] };
+export interface UsoIA { entrada: number; salida: number; cache: number; }
+export interface PeticionIA {
+  clave: string; modelo?: string; sistema?: string; mensajes: MensajeIA[];
+  herramientas?: Herramienta[]; maxTokens?: number; signal?: AbortSignal;
+}
+export interface RespuestaIA { texto: string; llamadas: Llamada[]; nativo: unknown; uso: UsoIA; }
+export interface AdaptadorIA {
+  nombre: string; modelo: string;
+  generar(peticion: PeticionIA): Promise<RespuestaIA>;
+  /** Costo estimado en dólares según la tarifa publicada. */
+  costo(uso: UsoIA, fecha?: Date): number;
+}
+
+export type TipoErrorIA = 'clave' | 'saldo' | 'limite' | 'modelo' | 'temporal' | 'bloqueada' | 'peticion';
+const MENSAJES: Record<TipoErrorIA, string> = {
+  clave: 'La clave no es válida o no tiene permiso.',
+  saldo: 'La cuenta no tiene saldo.',
+  limite: 'Se alcanzó el límite de uso o de gasto de la cuenta.',
+  modelo: 'El modelo configurado no está disponible.',
+  temporal: 'El servicio de IA no respondió. Intente de nuevo en un momento.',
+  bloqueada: 'El servicio de IA no quiso responder a ese mensaje.',
+  peticion: 'El servicio de IA rechazó la consulta.'
+};
+/** Nunca incluye la clave ni el texto devuelto por el proveedor. */
+export class ErrorIA extends Error {
+  constructor(public readonly tipo: TipoErrorIA, public readonly estado?: number) {
+    super(MENSAJES[tipo]);
+    this.name = 'ErrorIA';
+  }
+}
+
+const esperar = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** POST JSON con tiempo límite y un solo reintento si el servicio está saturado. */
+export async function pedirJson(url: string, cabeceras: Record<string, string>, cuerpo: unknown, signal?: AbortSignal): Promise<unknown> {
+  for (let intento = 0; ; intento++) {
+    let respuesta: Response;
+    try {
+      const limite = AbortSignal.timeout(20_000);
+      respuesta = await fetch(url, {
+        method: 'POST', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...cabeceras },
+        body: JSON.stringify(cuerpo),
+        signal: signal ? AbortSignal.any([signal, limite]) : limite
+      });
+      if (respuesta.ok) return await respuesta.json();
+    } catch { throw new ErrorIA('temporal'); }
+    const estado = respuesta.status;
+    const detalle = await respuesta.text().catch(() => '');
+    if ([500, 502, 503, 504].includes(estado)) {
+      if (intento === 0 && !signal?.aborted) { await esperar(700); continue; }
+      throw new ErrorIA('temporal', estado);
+    }
+    if (estado === 401 || estado === 403 || /API_KEY_INVALID|API key not valid/i.test(detalle)) throw new ErrorIA('clave', estado);
+    if (estado === 402) throw new ErrorIA('saldo', estado);
+    if (estado === 429) throw new ErrorIA('limite', estado);
+    if (estado === 404) throw new ErrorIA('modelo', estado);
+    throw new ErrorIA('peticion', estado);
+  }
+}

@@ -64,7 +64,7 @@ const SIDEBAR_SECTIONS = [
   {
     id: 'sistema',
     label: 'Sistema',
-    hashes: ['#/config']
+    hashes: ['#/chatbot', '#/config']
   }
 ];
 
@@ -88,6 +88,7 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Cotizaciones', hash: '#/cotizaciones', icon: 'ti-file-invoice' },
     { name: 'Trade-In', hash: '#/tradein', icon: 'ti-refresh' },
     { name: 'Cartera', hash: '#/cartera', icon: 'ti-wallet' },
+    { name: 'Chatbot', hash: '#/chatbot', icon: 'ti-message-chatbot' },
     { name: 'Configuración', hash: '#/config', icon: 'ti-settings' }
   ],
   admin: [
@@ -108,7 +109,8 @@ const modulosPorRol: Record<Role, NavigationLink[]> = {
     { name: 'Proveedores', hash: '#/proveedores', icon: 'ti-building-factory' },
     { name: 'Cotizaciones', hash: '#/cotizaciones', icon: 'ti-file-invoice' },
     { name: 'Trade-In', hash: '#/tradein', icon: 'ti-refresh' },
-    { name: 'Cartera', hash: '#/cartera', icon: 'ti-wallet' }
+    { name: 'Cartera', hash: '#/cartera', icon: 'ti-wallet' },
+    { name: 'Chatbot', hash: '#/chatbot', icon: 'ti-message-chatbot' }
   ],
   gerente_sede: [
     { name: 'Inicio', hash: '#/dashboard', icon: 'ti-dashboard' },

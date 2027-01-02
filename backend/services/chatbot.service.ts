@@ -1,0 +1,90 @@
+import { Op } from 'sequelize';
+import models = require('../models');
+import type ConfigModel = require('../models/ChatbotConfig');
+import type { ChatbotRespuesta } from '../../shared/contracts';
+import { cifrar, descifrar } from '../utils/cifrado';
+import { httpError } from '../utils/http-error';
+import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
+import { ejecutarHerramienta, type ContextoHerramientas } from './chatbot-herramientas';
+import { conversar, TEXTO_PERSONA } from './chatbot-motor';
+import { ADAPTADORES } from './ia';
+import type { Proveedor } from './ia/tipos';
+
+const { ChatbotConfig, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
+export const MAX_CARACTERES = 1000;
+const CAMPO_CLAVE = { gemini: 'claveGemini', deepseek: 'claveDeepseek' } as const;
+const usoClave = (proveedor: Proveedor) => `chatbot:${proveedor}`;
+
+export async function obtenerConfig(): Promise<ConfigModel> {
+  const [config] = await ChatbotConfig.findOrCreate({ where: { nombre: 'principal' } });
+  return config;
+}
+export const leerClave = (config: ConfigModel, proveedor: Proveedor) => descifrar(config[CAMPO_CLAVE[proveedor]], usoClave(proveedor));
+export function estadoClave(config: ConfigModel, proveedor: Proveedor): 'guardada' | 'sin_clave' | 'ilegible' {
+  if (!config[CAMPO_CLAVE[proveedor]]) return 'sin_clave';
+  return leerClave(config, proveedor) ? 'guardada' : 'ilegible';
+}
+export async function guardarClave(proveedor: Proveedor, clave: string | null): Promise<void> {
+  const config = await obtenerConfig();
+  await config.update({ [CAMPO_CLAVE[proveedor]]: clave === null ? null : cifrar(clave, usoClave(proveedor)) });
+}
+
+const respuestasDeHoy = () => ChatbotMensaje.count({ where: { rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
+export async function usoActual(): Promise<{ hoy: number; mes: number; costoMesUsd: number }> {
+  const where = { rol: 'bot' as const, proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(`${hoyBogota().slice(0, 7)}-01`) } };
+  const [hoy, mes, costo] = await Promise.all([respuestasDeHoy(), ChatbotMensaje.count({ where }), ChatbotMensaje.sum('costoUsd', { where })]);
+  return { hoy, mes, costoMesUsd: Number(costo) || 0 };
+}
+
+/** Una respuesta a la vez por conversación. */
+const enCurso = new Set<string>();
+
+export async function responder(entrada: {
+  mensaje: string; conversacionId: string | null; usuarioId: string; canal: 'simulador'; proveedor?: Proveedor; urlPublica: string;
+}): Promise<ChatbotRespuesta> {
+  const config = await obtenerConfig();
+  const proveedor = entrada.proveedor ?? config.proveedor;
+  const clave = leerClave(config, proveedor);
+  if (!clave) throw httpError(409, `Falta la clave de ${ADAPTADORES[proveedor].nombre}. Un superadministrador debe guardarla en la pestaña IA.`, 'CHATBOT_SIN_CLAVE');
+  const conversacion = entrada.conversacionId
+    ? await ChatbotConversacion.findOne({ where: { id: entrada.conversacionId, canal: entrada.canal, usuarioId: entrada.usuarioId } })
+    : await ChatbotConversacion.create({ canal: entrada.canal, usuarioId: entrada.usuarioId });
+  if (!conversacion) throw httpError(404, 'Conversación no encontrada.');
+  if (enCurso.has(conversacion.id)) throw httpError(409, 'Espere la respuesta anterior.');
+  enCurso.add(conversacion.id);
+  try {
+    const previos = (await ChatbotMensaje.findAll({ where: { conversacionId: conversacion.id }, order: [['createdAt', 'DESC']], limit: 12 })).reverse();
+    await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'cliente', contenido: entrada.mensaje });
+
+    const responderSinIA = async (texto: string, resultado: ChatbotRespuesta['resultado'], motivo: string): Promise<ChatbotRespuesta> => {
+      await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'bot', contenido: texto, resultado });
+      if (conversacion.estado !== 'persona') await conversacion.update({ estado: 'persona', motivo });
+      return { conversacionId: conversacion.id, texto, resultado, motivo, proveedor, trazas: [], tokensEntrada: 0, tokensSalida: 0, costoUsd: 0, duracionMs: 0 };
+    };
+    if (conversacion.estado === 'persona') return await responderSinIA('Un asesor continuará con esta conversación.', 'persona', conversacion.motivo || 'La conversación ya está con un asesor');
+    if (await respuestasDeHoy() >= config.limiteDiario) return await responderSinIA(TEXTO_PERSONA, 'persona', 'Se alcanzó el límite diario de respuestas');
+    const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
+    const contexto: ContextoHerramientas = { config, urlPublica: entrada.urlPublica, intentosReparacion: conversacion.intentosReparacion };
+    const inicio = Date.now();
+    const r = await conversar({
+      adaptador: ADAPTADORES[proveedor], clave, empresa, mensaje: entrada.mensaje, historial: previos,
+      ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, contexto)
+    });
+    const duracionMs = Date.now() - inicio;
+    if (r.resultado === 'error') console.error(`[Chatbot] ${proveedor}: ${r.errorIA}`);
+    const primera = !previos.length && r.resultado === 'ok' && config.bienvenida.trim();
+    const texto = primera ? `${config.bienvenida.trim()}\n\n${r.texto}` : r.texto;
+    await ChatbotMensaje.create({
+      conversacionId: conversacion.id, rol: 'bot', contenido: texto, proveedor, tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida,
+      costoUsd: r.costoUsd.toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado
+    });
+    await conversacion.update({
+      intentosReparacion: contexto.intentosReparacion,
+      ...(r.resultado === 'ok' ? {} : { estado: 'persona' as const, motivo: (r.motivo ?? '').slice(0, 255) })
+    });
+    return {
+      conversacionId: conversacion.id, texto, resultado: r.resultado, motivo: r.motivo, proveedor, trazas: r.trazas,
+      tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida, costoUsd: r.costoUsd, duracionMs
+    };
+  } finally { enCurso.delete(conversacion.id); }
+}

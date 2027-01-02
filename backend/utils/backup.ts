@@ -64,6 +64,9 @@ function orderedBackupModels(input: object) {
   return ordered;
 }
 
+/** Tablas posteriores al formato actual: un respaldo anterior no las trae y al restaurarlo se conservan como están. */
+const TABLAS_OPCIONALES = new Set(['ChatbotConfig', 'ChatbotConversacion', 'ChatbotMensaje']);
+
 async function validateBackup(data: unknown, input: object, ordered: string[]): Promise<BackupData> {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw httpError(400, 'Contenido del respaldo inválido.');
   const models = getBackupModels(input);
@@ -73,6 +76,7 @@ async function validateBackup(data: unknown, input: object, ordered: string[]): 
   const namesByTable = new Map(ordered.map((name) => [models[name].getTableName(), name]));
   for (const name of ordered) {
     const rows = records[name];
+    if (rows === undefined && TABLAS_OPCIONALES.has(name)) continue;
     if (!Array.isArray(rows)) throw httpError(400, `El respaldo no incluye la tabla ${name}.`);
     const seen = new Set();
     for (const inputRow of rows) {
@@ -91,7 +95,7 @@ async function validateBackup(data: unknown, input: object, ordered: string[]): 
     validated[name] = rows as BackupRow[];
   }
   for (const name of ordered) {
-    for (const row of validated[name]) {
+    for (const row of validated[name] ?? []) {
       for (const [field, attr] of Object.entries(models[name].rawAttributes)) {
         const target = namesByTable.get(attr.references?.model || '');
         if (target && row[field] != null && !ids.get(target)?.has(row[field])) {

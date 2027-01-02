@@ -1,0 +1,43 @@
+import { DataTypes, type Model, type Optional } from 'sequelize';
+import sequelize = require('../config/database');
+import type { ChatbotPregunta } from '../../shared/contracts';
+
+interface ChatbotConfigAttributes {
+  id: string;
+  /** Fila única: siempre "principal". */
+  nombre: string;
+  activo: boolean;
+  proveedor: 'gemini' | 'deepseek';
+  /** Claves cifradas (utils/cifrado.ts); nunca salen por la API. */
+  claveGemini: string | null;
+  claveDeepseek: string | null;
+  deepseekAceptadoEn: Date | null;
+  horario: string;
+  direccion: string;
+  garantia: string;
+  mediosPago: string;
+  bienvenida: string;
+  preguntas: ChatbotPregunta[];
+  limiteDiario: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+type ChatbotConfigCreation = Optional<ChatbotConfigAttributes, keyof ChatbotConfigAttributes>;
+interface ChatbotConfig extends Model<ChatbotConfigAttributes, ChatbotConfigCreation>, ChatbotConfigAttributes {}
+
+/** Una definición nueva por campo: Sequelize escribe en ella el nombre de la columna. */
+const texto = () => ({ type: DataTypes.TEXT, allowNull: false, defaultValue: '' });
+const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttributes, 'createdAt' | 'updatedAt'>>('ChatbotConfig', {
+  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+  nombre: { type: DataTypes.STRING(20), allowNull: false, unique: true, defaultValue: 'principal' },
+  activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'deepseek']] } },
+  claveGemini: { type: DataTypes.TEXT, allowNull: true },
+  claveDeepseek: { type: DataTypes.TEXT, allowNull: true },
+  deepseekAceptadoEn: { type: DataTypes.DATE, allowNull: true },
+  horario: texto(), direccion: texto(), garantia: texto(), mediosPago: texto(), bienvenida: texto(),
+  preguntas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+  limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 }
+}, { tableName: 'ChatbotConfig' });
+
+export = ChatbotConfig;

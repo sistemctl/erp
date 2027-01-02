@@ -10,7 +10,7 @@ const {
 } = models;
 import { normalizeLogoUrl } from '../utils/branding-url';
 
-const ESTADO_LABELS: Record<string, string> = {
+export const ESTADO_LABELS: Record<string, string> = {
   recibido: 'Recibido',
   diagnostico: 'En diagnóstico',
   en_reparacion: 'En reparación',

@@ -1,0 +1,144 @@
+import type { Handler } from '../types/controller';
+import type { ChatbotConfigDTO, ChatbotPregunta } from '../../shared/contracts';
+import models = require('../models');
+import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, responder, usoActual } from '../services/chatbot.service';
+import { ADAPTADORES } from '../services/ia';
+import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
+import { httpError } from '../utils/http-error';
+import { getPublicOrigin } from '../utils/public-url';
+import { requireUser } from '../utils/request-user';
+
+type Body = Record<string, unknown>;
+const TEXTOS = { horario: 1000, direccion: 500, garantia: 3000, mediosPago: 1000, bienvenida: 500 } as const;
+
+async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
+  const [config, uso, sistema] = await Promise.all([obtenerConfig(), usoActual(), models.ConfiguracionSistema.findOne({ attributes: ['empresa'] })]);
+  return {
+    empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
+    horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
+    bienvenida: config.bienvenida, preguntas: config.preguntas, limiteDiario: config.limiteDiario, maxCaracteres: MAX_CARACTERES,
+    claves: { gemini: estadoClave(config, 'gemini'), deepseek: estadoClave(config, 'deepseek') },
+    modelos: { gemini: ADAPTADORES.gemini.modelo, deepseek: ADAPTADORES.deepseek.modelo },
+    deepseekAceptado: !!config.deepseekAceptadoEn, uso, puedeEditarIA: rol === 'superadmin'
+  };
+}
+
+export const getConfig: Handler<Body> = async (req, res, next) => {
+  try { return res.json(await respuestaConfig(requireUser(req).rol)); } catch (error) { next(error); }
+};
+
+function leerTexto(valor: unknown, maximo: number, campo: string): string {
+  if (typeof valor !== 'string' || valor.length > maximo) throw httpError(400, `El campo ${campo} admite hasta ${maximo} caracteres.`);
+  return valor.replaceAll('\0', '').trim();
+}
+function leerPreguntas(valor: unknown): ChatbotPregunta[] {
+  if (!Array.isArray(valor) || valor.length > 40) throw httpError(400, 'Se admiten hasta 40 preguntas frecuentes.');
+  return valor.map((item: unknown) => {
+    const { pregunta, respuesta } = (item ?? {}) as Record<string, unknown>;
+    const fila = { pregunta: leerTexto(pregunta, 300, 'pregunta'), respuesta: leerTexto(respuesta, 1000, 'respuesta') };
+    if (!fila.pregunta || !fila.respuesta) throw httpError(400, 'Cada pregunta frecuente necesita pregunta y respuesta.');
+    return fila;
+  });
+}
+
+export const updateConfig: Handler<Body> = async (req, res, next) => {
+  try {
+    const body = req.body ?? {};
+    const cambios: Record<string, unknown> = {};
+    for (const [campo, maximo] of Object.entries(TEXTOS)) if (body[campo] !== undefined) cambios[campo] = leerTexto(body[campo], maximo, campo);
+    if (body.preguntas !== undefined) cambios.preguntas = leerPreguntas(body.preguntas);
+    if (body.activo !== undefined) {
+      if (typeof body.activo !== 'boolean') throw httpError(400, 'El estado del bot no es válido.');
+      cambios.activo = body.activo;
+    }
+    if (body.limiteDiario !== undefined) {
+      const limite = Number(body.limiteDiario);
+      if (!Number.isInteger(limite) || limite < 0 || limite > 10_000) throw httpError(400, 'El límite diario debe estar entre 0 y 10.000.');
+      cambios.limiteDiario = limite;
+    }
+    await (await obtenerConfig()).update(cambios);
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'ajustes', valorNuevo: { campos: Object.keys(cambios) } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+
+export const updateProveedor: Handler<Body> = async (req, res, next) => {
+  try {
+    const { proveedor, aceptaDeepseek } = req.body ?? {};
+    if (!esProveedor(proveedor)) throw httpError(400, 'El proveedor de IA no es válido.');
+    const config = await obtenerConfig();
+    if (proveedor === 'deepseek' && !config.deepseekAceptadoEn && aceptaDeepseek !== true) {
+      throw httpError(409, 'Confirme primero el aviso de privacidad de DeepSeek.', 'CHATBOT_CONFIRMAR_DEEPSEEK');
+    }
+    await config.update({ proveedor, ...(proveedor === 'deepseek' && !config.deepseekAceptadoEn ? { deepseekAceptadoEn: new Date() } : {}) });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'proveedor', valorNuevo: { proveedor } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+
+function proveedorDeRuta(valor: string): Proveedor {
+  if (!esProveedor(valor)) throw httpError(404, 'El proveedor de IA no existe.');
+  return valor;
+}
+export const putClave: Handler<Body> = async (req, res, next) => {
+  try {
+    const proveedor = proveedorDeRuta(req.params.proveedor);
+    const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
+    if (!/^[\x21-\x7e]{20,300}$/.test(clave)) throw httpError(400, 'La clave no tiene un formato válido.');
+    await guardarClave(proveedor, clave);
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: `clave_${proveedor}`, valorNuevo: { info: 'Clave guardada' } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+export const deleteClave: Handler<Body> = async (req, res, next) => {
+  try {
+    const proveedor = proveedorDeRuta(req.params.proveedor);
+    await guardarClave(proveedor, null);
+    await req.logAudit?.({ accion: 'DELETE', modulo: 'Chatbot', registroId: `clave_${proveedor}`, valorNuevo: { info: 'Clave eliminada' } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+
+/** Envía un saludo fijo, sin datos del negocio ni de clientes. */
+export const probarProveedor: Handler<Body> = async (req, res, next) => {
+  try {
+    const proveedor = proveedorDeRuta(req.params.proveedor);
+    const clave = leerClave(await obtenerConfig(), proveedor);
+    if (!clave) throw httpError(409, 'Guarde primero la clave.', 'CHATBOT_SIN_CLAVE');
+    const inicio = Date.now();
+    try {
+      await ADAPTADORES[proveedor].generar({ clave, mensajes: [{ rol: 'usuario', texto: 'Responde solo: listo' }], maxTokens: 200 });
+      return res.json({ ok: true, mensaje: `${ADAPTADORES[proveedor].nombre} respondió en ${((Date.now() - inicio) / 1000).toFixed(1)} s.` });
+    } catch (error) {
+      if (!(error instanceof ErrorIA)) throw error;
+      return res.json({ ok: false, mensaje: error.message });
+    }
+  } catch (error) { next(error); }
+};
+
+export const simular: Handler<Body> = async (req, res, next) => {
+  try {
+    const { mensaje, conversacionId, proveedor } = req.body ?? {};
+    const texto = typeof mensaje === 'string' ? mensaje.replaceAll('\0', '').trim() : '';
+    if (!texto || texto.length > MAX_CARACTERES) throw httpError(400, `Escriba un mensaje de hasta ${MAX_CARACTERES} caracteres.`);
+    if (conversacionId != null && (typeof conversacionId !== 'string' || !/^[0-9a-f-]{36}$/i.test(conversacionId))) throw httpError(400, 'La conversación no es válida.');
+    if (proveedor !== undefined && !esProveedor(proveedor)) throw httpError(400, 'El proveedor de IA no es válido.');
+    if (proveedor === 'deepseek' && !(await obtenerConfig()).deepseekAceptadoEn) {
+      throw httpError(409, 'Un superadministrador debe confirmar primero el aviso de privacidad de DeepSeek en la pestaña IA.', 'CHATBOT_CONFIRMAR_DEEPSEEK');
+    }
+    return res.json(await responder({
+      mensaje: texto, conversacionId: (conversacionId as string | undefined) ?? null, usuarioId: requireUser(req).userId,
+      canal: 'simulador', proveedor, urlPublica: getPublicOrigin(req) ?? ''
+    }));
+  } catch (error) { next(error); }
+};
+
+/** El aviso se puede aceptar sin activar DeepSeek, para compararlo en el simulador. */
+export const aceptarDeepseek: Handler<Body> = async (req, res, next) => {
+  try {
+    const config = await obtenerConfig();
+    if (!config.deepseekAceptadoEn) await config.update({ deepseekAceptadoEn: new Date() });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'aviso_deepseek', valorNuevo: { info: 'Aviso de privacidad aceptado' } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};

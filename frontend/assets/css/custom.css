@@ -12275,3 +12275,19 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
   [data-bs-theme="dark"] :is(#app, .modal) kbd { background: #2a3852; color: #e2e8f0; }
   [data-bs-theme="dark"] #app .inv-chip.is-active { color: #9cc3ff; }
 }
+
+/* Chatbot: simulador y ajustes de IA. */
+.chatbot-card { height: min(70vh, 640px); min-height: 420px; }
+.chatbot-mensajes { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.chatbot-vacio { margin: auto; max-width: 42ch; text-align: center; }
+.chatbot-msj { max-width: 82%; padding: 9px 13px; border-radius: var(--radius-lg); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.chatbot-msj--cliente { align-self: flex-end; background: var(--accent-color); color: #fff; border-bottom-right-radius: 4px; }
+.chatbot-msj--bot { align-self: flex-start; background: var(--accent-soft); color: var(--ink); border-bottom-left-radius: 4px; }
+.chatbot-msj--nota { align-self: center; max-width: 100%; padding: 2px 8px; color: var(--ink-secondary); font-size: var(--type-caption); text-align: center; }
+.chatbot-traza { border-top: 1px solid var(--border-subtle); padding: 8px 0; }
+.chatbot-traza summary { cursor: pointer; color: var(--ink); }
+.chatbot-traza pre { margin: 8px 0 0; max-height: 260px; overflow: auto; font-size: var(--type-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chatbot-pregunta + .chatbot-pregunta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+#chatbot-proveedor-prueba { min-width: 190px; padding-right: 36px; }
+.chatbot-ia { height: 100%; }
+.chatbot-ia.is-activa { border-color: var(--accent-color); }

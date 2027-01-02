@@ -747,13 +747,14 @@ export const importarBackup: Handler<Body> = async (req, res, next) => {
 
     const ordered = orderedBackupModels(models);
     const data = await validateBackup(decryptBackup(req.body.backup, req.body.password), models, ordered);
+    const incluidas = ordered.filter((name) => data[name]);
     await sequelize.transaction(async (transaction) => {
-      const tables = ordered.map((name) => quoteBackupTable(sequelize.getQueryInterface(), backupModels[name].getTableName())).join(', ');
+      const tables = incluidas.map((name) => quoteBackupTable(sequelize.getQueryInterface(), backupModels[name].getTableName())).join(', ');
       await sequelize.query('LOCK TABLE ' + tables + ' IN ACCESS EXCLUSIVE MODE', { transaction });
       const versions = new Map((await Usuario.findAll({ attributes: ['id', 'sessionVersion'], raw: true, transaction }))
         .map((row) => [row.id, Number(row.sessionVersion) || 0]));
       await sequelize.query('TRUNCATE TABLE ' + tables + ' RESTART IDENTITY', { transaction });
-      for (const name of ordered) {
+      for (const name of incluidas) {
         const rows = data[name].map((row) => name === 'Usuario'
           ? { ...row, sessionVersion: Math.max(Number(row.sessionVersion) || 0, versions.get(row.id) || 0) + 1 }
           : row);

@@ -8,7 +8,7 @@ import geminiService = require('../services/gemini.service');
 export const getStatus: Handler<Body> = async (req, res) => {
   return res.json({
     configured: geminiService.isConfigured(),
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: geminiService.defaultModel(),
   });
 };
 
@@ -20,7 +20,7 @@ export const generate: Handler<Body> = async (req, res, next) => {
     }
 
     const text = await geminiService.generateText(String(prompt).trim(), { model });
-    return res.json({ text, model: model || process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+    return res.json({ text, model: model || geminiService.defaultModel() });
   } catch (error) {
     next(error);
   }
@@ -34,7 +34,7 @@ export const chat: Handler<Body> = async (req, res, next) => {
     }
 
     const text = await geminiService.chat(messages, { model });
-    return res.json({ text, model: model || process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+    return res.json({ text, model: model || geminiService.defaultModel() });
   } catch (error) {
     next(error);
   }

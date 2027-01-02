@@ -105,7 +105,7 @@ Copia la plantilla según el método de instalación:
 |----------|-------------|
 | `JWT_EXPIRES_IN` | Expiración del token (por defecto `8h`) |
 | `GEMINI_API_KEY` | API de Google Gemini |
-| `GEMINI_MODEL` | Modelo Gemini (por defecto `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | Modelo Gemini (por defecto `gemini-3.5-flash-lite`) |
 | `SMTP_*` | Correo saliente (también configurable en la UI) |
 | `TWILIO_*` | SMS/WhatsApp (también configurable en la UI) |
 

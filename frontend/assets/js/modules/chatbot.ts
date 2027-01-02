@@ -1,0 +1,272 @@
+import type { ChatbotConfigDTO, ChatbotPregunta, ChatbotProveedor, ChatbotRespuesta } from '../../../../shared/contracts.js';
+import { requireUsuario } from '../auth.js';
+import { apiRequired } from '../utils/api-required.js';
+import { eventElement, requireElement } from '../utils/dom.js';
+import { errorMessage } from '../utils/errors.js';
+import { escapeHtml } from '../utils/html.js';
+import { erpHeader } from '../utils/module-shell.js';
+import { showConfirm, showToast } from '../utils/toast.js';
+
+const NOMBRES: Record<ChatbotProveedor, string> = { gemini: 'Gemini', deepseek: 'DeepSeek' };
+const PROVEEDORES: ChatbotProveedor[] = ['gemini', 'deepseek'];
+const AVISO_DEEPSEEK = 'DeepSeek guarda los datos en China y puede usarlos para entrenar sus modelos. El sistema oculta teléfonos, documentos y correos, pero el resto de lo que escriba el cliente sí se envía. ¿Confirma que conoce este aviso?';
+const HERRAMIENTAS: Record<string, string> = {
+  buscar_productos: 'Buscó productos', estado_reparacion: 'Consultó una reparación', info_negocio: 'Leyó los datos del negocio', pasar_a_persona: 'Pasó a un asesor'
+};
+const usd = (valor: number) => `US$ ${valor.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: valor < 0.1 ? 5 : 2 })}`;
+/** Texto seguro con enlaces http(s) activos. */
+const textoMensaje = (texto: string) => escapeHtml(texto).replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+
+let limpiar: (() => void) | null = null;
+
+export async function initChatbot(container: HTMLElement): Promise<void> {
+  destroyChatbot();
+  const usuario = requireUsuario();
+  if (!['admin', 'superadmin'].includes(usuario.rol)) {
+    container.innerHTML = '<div class="container-xl erp-module py-5"><div class="alert alert-danger">No tienes permisos para administrar el chatbot.</div></div>';
+    return;
+  }
+  const eventos = new AbortController();
+  const opciones = { signal: eventos.signal };
+  limpiar = () => eventos.abort();
+
+  let config: ChatbotConfigDTO;
+  try {
+    config = await apiRequired<ChatbotConfigDTO>('/chatbot/config');
+  } catch (error) {
+    container.innerHTML = `<div class="container-xl erp-module py-5"><div class="alert alert-warning">No se pudo abrir el chatbot. ${escapeHtml(errorMessage(error))}</div></div>`;
+    return;
+  }
+  if (eventos.signal.aborted) return;
+  let preguntas: ChatbotPregunta[] = [];
+  let conversacionId: string | null = null;
+  let ocupado = false;
+  let turno = 0;
+
+  const area = (id: string, etiqueta: string, ayuda: string, filas: number, maximo: number) => `
+    <div class="mb-3"><label class="form-label" for="${id}">${etiqueta}</label>
+      <textarea id="${id}" class="form-control" rows="${filas}" maxlength="${maximo}" placeholder="${ayuda}"></textarea></div>`;
+
+  container.innerHTML = `
+    <div class="container-xl erp-module chatbot-module">
+      ${erpHeader({ title: 'Chatbot', subtitle: 'Prueba las respuestas antes de conectar WhatsApp' })}
+      <ul class="nav nav-tabs mb-3" data-bs-toggle="tabs" role="tablist">
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-simulador" class="nav-link active" data-bs-toggle="tab" role="tab" aria-selected="true"><i class="ti ti-messages me-1" aria-hidden="true"></i>Simulador</a></li>
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-ajustes" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-building-store me-1" aria-hidden="true"></i>Negocio</a></li>
+        <li class="nav-item" role="presentation"><a href="#tab-chatbot-ia" class="nav-link" data-bs-toggle="tab" role="tab" aria-selected="false" tabindex="-1"><i class="ti ti-cpu me-1" aria-hidden="true"></i>IA</a></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane active show" id="tab-chatbot-simulador" role="tabpanel">
+          <div class="row g-3">
+            <div class="col-lg-7"><div class="card chatbot-card">
+              <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                <label class="form-label mb-0" for="chatbot-proveedor-prueba">Probar con</label>
+                <select id="chatbot-proveedor-prueba" class="form-select w-auto"></select>
+                <button type="button" id="chatbot-nueva" class="btn btn-outline-secondary ms-auto"><i class="ti ti-plus me-1" aria-hidden="true"></i>Nueva conversación</button>
+              </div>
+              <div id="chatbot-aviso" class="alert alert-warning m-3 mb-0" hidden></div>
+              <div id="chatbot-mensajes" class="chatbot-mensajes" role="log" aria-live="polite" aria-label="Conversación de prueba"></div>
+              <form id="chatbot-form" class="card-footer d-flex gap-2">
+                <input type="text" id="chatbot-texto" class="form-control" maxlength="${config.maxCaracteres}" placeholder="Escribe como si fueras un cliente…" aria-label="Mensaje del cliente" autocomplete="off">
+                <button type="submit" id="chatbot-enviar" class="btn btn-primary"><i class="ti ti-send me-1" aria-hidden="true"></i>Enviar</button>
+              </form>
+            </div></div>
+            <div class="col-lg-5"><div class="card"><div class="card-header"><h2 class="card-title">Cómo respondió</h2></div>
+              <div id="chatbot-detalle" class="card-body text-secondary">Envía un mensaje para ver qué datos consultó la IA, cuánto tardó y cuánto costó.</div></div></div>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-chatbot-ajustes" role="tabpanel">
+          <form id="chatbot-ajustes"><div class="row g-3">
+            <div class="col-lg-6"><div class="card"><div class="card-header"><h2 class="card-title">Lo que el bot puede contar</h2></div><div class="card-body">
+              ${area('chatbot-horario', 'Horario de atención', 'Lunes a viernes de 8 a. m. a 6 p. m.…', 2, 1000)}
+              ${area('chatbot-direccion', 'Dirección y cómo llegar', 'Dirección de cada sede', 2, 500)}
+              ${area('chatbot-garantia', 'Garantía', 'Tiempos y condiciones por tipo de producto o servicio', 4, 3000)}
+              ${area('chatbot-medios', 'Medios de pago', 'Efectivo, Nequi, tarjeta…', 2, 1000)}
+              ${area('chatbot-bienvenida', 'Mensaje de bienvenida', 'Se agrega a la primera respuesta (opcional)', 2, 500)}
+            </div></div></div>
+            <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h2 class="card-title">Preguntas frecuentes</h2>
+                <button type="button" id="chatbot-agregar" class="btn btn-sm btn-outline-primary ms-auto"><i class="ti ti-plus me-1" aria-hidden="true"></i>Agregar</button></div>
+              <div id="chatbot-preguntas" class="card-body"></div></div>
+              <div class="card"><div class="card-header"><h2 class="card-title">Control</h2></div><div class="card-body">
+                <div class="mb-3"><label class="form-label" for="chatbot-limite">Máximo de respuestas con IA al día</label>
+                  <input type="number" id="chatbot-limite" class="form-control" min="0" max="10000" step="1" inputmode="numeric">
+                  <div class="form-hint">Al llegar al límite, el bot pasa las conversaciones a un asesor.</div></div>
+                <label class="form-check form-switch mb-0"><input type="checkbox" id="chatbot-activo" class="form-check-input"><span class="form-check-label">Atender clientes</span></label>
+                <div class="form-hint">Todavía no tiene efecto: falta conectar WhatsApp. El simulador funciona siempre.</div>
+              </div></div></div>
+          </div><div class="mt-3 text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></form>
+        </div>
+        <div class="tab-pane" id="tab-chatbot-ia" role="tabpanel"><div id="chatbot-ia"></div></div>
+      </div>
+    </div>`;
+
+  const mensajes = requireElement('chatbot-mensajes', HTMLElement);
+  const texto = requireElement('chatbot-texto', HTMLInputElement);
+  const enviar = requireElement('chatbot-enviar', HTMLButtonElement);
+  const selector = requireElement('chatbot-proveedor-prueba', HTMLSelectElement);
+  const detalle = requireElement('chatbot-detalle', HTMLElement);
+  const aviso = requireElement('chatbot-aviso', HTMLElement);
+  const panelIA = requireElement('chatbot-ia', HTMLElement);
+  const listaPreguntas = requireElement('chatbot-preguntas', HTMLElement);
+  const campos = {
+    horario: requireElement('chatbot-horario', HTMLTextAreaElement), direccion: requireElement('chatbot-direccion', HTMLTextAreaElement),
+    garantia: requireElement('chatbot-garantia', HTMLTextAreaElement), mediosPago: requireElement('chatbot-medios', HTMLTextAreaElement),
+    bienvenida: requireElement('chatbot-bienvenida', HTMLTextAreaElement)
+  };
+  const limite = requireElement('chatbot-limite', HTMLInputElement);
+  const activo = requireElement('chatbot-activo', HTMLInputElement);
+
+  // ── Simulador ──
+  const disponible = (p: ChatbotProveedor) => config.claves[p] === 'guardada' && (p !== 'deepseek' || config.deepseekAceptado);
+  const pintarSelector = () => {
+    const elegido = PROVEEDORES.find(p => p === selector.value && disponible(p)) ?? (disponible(config.proveedor) ? config.proveedor : PROVEEDORES.find(disponible));
+    selector.innerHTML = PROVEEDORES.map(p => `<option value="${p}" ${disponible(p) ? '' : 'disabled'} ${p === elegido ? 'selected' : ''}>${NOMBRES[p]}${p === config.proveedor ? ' (activa)' : ''}${disponible(p) ? '' : ' — sin configurar'}</option>`).join('');
+    aviso.hidden = !!elegido;
+    aviso.textContent = config.puedeEditarIA ? 'Para probar, guarda la clave de Gemini o DeepSeek en la pestaña IA.' : 'Falta configurar la IA. Pídele a un superadministrador que guarde la clave.';
+    texto.disabled = enviar.disabled = !elegido || ocupado;
+  };
+  const agregar = (rol: 'cliente' | 'bot' | 'nota', contenido: string) => {
+    mensajes.querySelector('.chatbot-vacio')?.remove();
+    const burbuja = document.createElement('div');
+    burbuja.className = `chatbot-msj chatbot-msj--${rol}`;
+    burbuja.innerHTML = rol === 'bot' ? textoMensaje(contenido) : escapeHtml(contenido);
+    mensajes.append(burbuja);
+    mensajes.scrollTop = mensajes.scrollHeight;
+    return burbuja;
+  };
+  const nueva = () => {
+    turno++; conversacionId = null; ocupado = false;
+    mensajes.innerHTML = '<div class="chatbot-vacio text-secondary">Prueba, por ejemplo: «¿Tienes controles de PS4?», «¿Cómo va mi reparación?» o «¿A qué hora abren?»</div>';
+    pintarSelector();
+  };
+  const pintarDetalle = (r: ChatbotRespuesta) => {
+    const estado = r.resultado === 'ok' ? '<span class="badge bg-success-lt">Respondió la IA</span>' : r.resultado === 'persona' ? '<span class="badge bg-warning-lt">Pasó a un asesor</span>' : '<span class="badge bg-danger-lt">Falló la IA</span>';
+    detalle.innerHTML = `<div class="mb-2">${estado}</div>${r.motivo ? `<p class="text-body">${escapeHtml(r.motivo)}</p>` : ''}
+      <dl class="row mb-2"><dt class="col-5">IA</dt><dd class="col-7">${NOMBRES[r.proveedor]}</dd><dt class="col-5">Tiempo</dt><dd class="col-7">${(r.duracionMs / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} s</dd>
+        <dt class="col-5">Costo estimado</dt><dd class="col-7">${usd(r.costoUsd)}</dd><dt class="col-5">Tokens</dt><dd class="col-7">${(r.tokensEntrada + r.tokensSalida).toLocaleString('es-CO')}</dd></dl>
+      ${r.trazas.map(t => `<details class="chatbot-traza"><summary>${escapeHtml(HERRAMIENTAS[t.herramienta] ?? t.herramienta)}</summary><pre>${escapeHtml(JSON.stringify({ consulta: t.args, respuesta: t.resultado }, null, 2))}</pre></details>`).join('') || '<p class="mb-0">No consultó datos del sistema.</p>'}`;
+  };
+
+  requireElement('chatbot-form', HTMLFormElement).addEventListener('submit', async event => {
+    event.preventDefault();
+    const mensaje = texto.value.trim();
+    if (!mensaje || ocupado) return;
+    const actual = turno;
+    ocupado = true; texto.value = ''; pintarSelector();
+    agregar('cliente', mensaje);
+    const espera = agregar('nota', 'Escribiendo…');
+    try {
+      const r = await apiRequired<ChatbotRespuesta>('/chatbot/simulador', { method: 'POST', body: JSON.stringify({ mensaje, conversacionId, proveedor: selector.value }) });
+      if (eventos.signal.aborted || actual !== turno) return;
+      conversacionId = r.conversacionId;
+      espera.remove(); agregar('bot', r.texto); pintarDetalle(r);
+      if (r.resultado !== 'ok') agregar('nota', 'La conversación quedó en manos de un asesor. Inicia una nueva para seguir probando.');
+    } catch (error) {
+      if (eventos.signal.aborted || actual !== turno) return;
+      espera.remove(); agregar('nota', errorMessage(error)); texto.value = mensaje;
+    } finally {
+      if (!eventos.signal.aborted && actual === turno) { ocupado = false; pintarSelector(); texto.focus(); }
+    }
+  }, opciones);
+  requireElement('chatbot-nueva', HTMLButtonElement).addEventListener('click', () => { nueva(); texto.focus(); }, opciones);
+
+  // ── Negocio ──
+  const leerPreguntas = (): ChatbotPregunta[] => [...listaPreguntas.querySelectorAll<HTMLElement>('.chatbot-pregunta')].map(fila => ({
+    pregunta: fila.querySelector('input')?.value.trim() ?? '', respuesta: fila.querySelector('textarea')?.value.trim() ?? ''
+  }));
+  const pintarPreguntas = () => {
+    listaPreguntas.innerHTML = preguntas.length ? preguntas.map((p, i) => `<div class="chatbot-pregunta">
+      <div class="d-flex gap-2 mb-2"><input type="text" class="form-control" maxlength="300" value="${escapeHtml(p.pregunta)}" placeholder="¿Hacen domicilios?" aria-label="Pregunta ${i + 1}">
+        <button type="button" class="btn btn-icon btn-ghost-danger" data-quitar="${i}" aria-label="Quitar pregunta ${i + 1}"><i class="ti ti-trash" aria-hidden="true"></i></button></div>
+      <textarea class="form-control" rows="2" maxlength="1000" placeholder="Respuesta" aria-label="Respuesta ${i + 1}">${escapeHtml(p.respuesta)}</textarea></div>`).join('')
+      : '<p class="text-secondary mb-0">Agrega las preguntas que más te hacen y su respuesta.</p>';
+  };
+  const pintarAjustes = () => {
+    for (const clave of Object.keys(campos) as (keyof typeof campos)[]) campos[clave].value = config[clave];
+    limite.value = String(config.limiteDiario); activo.checked = config.activo;
+    preguntas = config.preguntas.map(p => ({ ...p })); pintarPreguntas();
+  };
+  requireElement('chatbot-agregar', HTMLButtonElement).addEventListener('click', () => {
+    preguntas = [...leerPreguntas(), { pregunta: '', respuesta: '' }]; pintarPreguntas();
+    listaPreguntas.querySelector<HTMLInputElement>('.chatbot-pregunta:last-child input')?.focus();
+  }, opciones);
+  listaPreguntas.addEventListener('click', event => {
+    const boton = eventElement(event).closest<HTMLElement>('[data-quitar]');
+    if (!boton) return;
+    preguntas = leerPreguntas().filter((_, i) => i !== Number(boton.dataset.quitar)); pintarPreguntas();
+  }, opciones);
+  requireElement('chatbot-ajustes', HTMLFormElement).addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
+        ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
+        preguntas: leerPreguntas().filter(p => p.pregunta || p.respuesta), limiteDiario: Number(limite.value), activo: activo.checked
+      }) });
+      if (eventos.signal.aborted) return;
+      pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');
+    } catch (error) { showToast('No se guardó', errorMessage(error), 'error'); }
+  }, opciones);
+
+  // ── IA ──
+  const pintarIA = () => {
+    const editable = config.puedeEditarIA;
+    const datos: Record<ChatbotProveedor, { detalle: string; enlace: string }> = {
+      gemini: { detalle: 'Unos US$ 3 por cada 1.000 respuestas. Con facturación activa, Google no usa los chats para mejorar sus productos; en el plan gratuito sí puede.', enlace: 'https://aistudio.google.com' },
+      deepseek: { detalle: 'Unos US$ 1,20 por cada 1.000 respuestas. Guarda los datos en China y puede usarlos para entrenar sus modelos.', enlace: 'https://platform.deepseek.com' }
+    };
+    panelIA.innerHTML = `
+      <p class="text-secondary">Hoy: ${config.uso.hoy.toLocaleString('es-CO')} de ${config.limiteDiario.toLocaleString('es-CO')} respuestas · Este mes: ${config.uso.mes.toLocaleString('es-CO')} respuestas, ${usd(config.uso.costoMesUsd)} (estimado)</p>
+      ${editable ? '' : '<div class="alert alert-info">Solo un superadministrador puede cambiar la IA o las claves.</div>'}
+      <div class="row g-3">${PROVEEDORES.map(p => {
+        const clave = config.claves[p], esActiva = config.proveedor === p;
+        const estado = clave === 'guardada' ? '<span class="badge bg-success-lt">Clave guardada</span>' : clave === 'ilegible' ? '<span class="badge bg-danger-lt">Hay que escribir la clave de nuevo</span>' : '<span class="badge bg-secondary-lt">Sin clave</span>';
+        return `<div class="col-lg-6"><div class="card chatbot-ia${esActiva ? ' is-activa' : ''}"><div class="card-header"><h2 class="card-title">${NOMBRES[p]}</h2><div class="ms-auto d-flex gap-2">${esActiva ? '<span class="badge bg-primary-lt">Activa</span>' : ''}${estado}</div></div>
+          <div class="card-body"><p>${datos[p].detalle}</p><p class="text-secondary small">Modelo: ${escapeHtml(config.modelos[p])} · <a href="${datos[p].enlace}" target="_blank" rel="noopener noreferrer">Obtener la clave</a></p>
+          ${editable ? `<form data-clave="${p}" class="d-flex gap-2 mb-3"><input type="password" class="form-control" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Clave de ${NOMBRES[p]}" placeholder="${clave === 'guardada' ? 'Pegar una clave nueva para reemplazarla' : 'Pegar la clave de API'}"><button type="submit" class="btn btn-outline-primary">Guardar</button></form>
+            <div class="btn-list"><button type="button" class="btn btn-primary" data-activar="${p}" ${esActiva ? 'disabled' : ''}>${esActiva ? 'En uso' : `Usar ${NOMBRES[p]}`}</button>
+              ${p === 'deepseek' && !config.deepseekAceptado ? '<button type="button" class="btn btn-outline-secondary" data-aceptar>Permitir en el simulador</button>' : ''}
+              <button type="button" class="btn btn-outline-secondary" data-probar="${p}" ${clave === 'guardada' ? '' : 'disabled'}>Probar conexión</button>
+              ${clave === 'sin_clave' ? '' : `<button type="button" class="btn btn-ghost-danger" data-borrar="${p}">Borrar clave</button>`}</div>` : ''}
+          </div></div></div>`;
+      }).join('')}</div>`;
+  };
+  const guardarIA = async (ruta: string, method: string, cuerpo: unknown, mensaje: string) => {
+    try {
+      config = await apiRequired<ChatbotConfigDTO>(ruta, { method, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
+      if (eventos.signal.aborted) return;
+      pintarIA(); pintarSelector(); showToast('Listo', mensaje);
+    } catch (error) { showToast('No se pudo completar', errorMessage(error), 'error'); }
+  };
+  panelIA.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = eventElement(event).closest<HTMLFormElement>('[data-clave]');
+    const campo = form?.querySelector('input');
+    if (!form || !campo?.value.trim()) return;
+    const clave = campo.value.trim(); campo.value = '';
+    void guardarIA(`/chatbot/claves/${form.dataset.clave}`, 'PUT', { clave }, 'La clave quedó guardada y cifrada. Usa «Probar conexión» para comprobarla.');
+  }, opciones);
+  panelIA.addEventListener('click', async event => {
+    const boton = eventElement(event).closest<HTMLButtonElement>('button[data-activar], button[data-probar], button[data-borrar], button[data-aceptar]');
+    if (!boton) return;
+    const { activar, probar, borrar } = boton.dataset;
+    if (activar) {
+      const requiereAviso = activar === 'deepseek' && !config.deepseekAceptado;
+      if (requiereAviso && !await showConfirm('Aviso de privacidad', AVISO_DEEPSEEK)) return;
+      await guardarIA('/chatbot/proveedor', 'PUT', { proveedor: activar, aceptaDeepseek: requiereAviso }, `El bot ahora usa ${NOMBRES[activar as ChatbotProveedor]}.`);
+    } else if ('aceptar' in boton.dataset) {
+      if (await showConfirm('Aviso de privacidad', AVISO_DEEPSEEK)) await guardarIA('/chatbot/aviso-deepseek', 'POST', {}, 'Ya puedes comparar DeepSeek en el simulador.');
+    } else if (borrar) {
+      if (await showConfirm('Borrar clave', `El bot no podrá usar ${NOMBRES[borrar as ChatbotProveedor]} hasta guardar otra clave.`)) await guardarIA(`/chatbot/claves/${borrar}`, 'DELETE', undefined, 'Clave borrada.');
+    } else if (probar) {
+      boton.disabled = true;
+      try {
+        const r = await apiRequired<{ ok: boolean; mensaje: string }>(`/chatbot/claves/${probar}/probar`, { method: 'POST', body: '{}' });
+        showToast(r.ok ? 'Conexión correcta' : 'No funcionó', r.mensaje, r.ok ? 'success' : 'error');
+      } catch (error) { showToast('No funcionó', errorMessage(error), 'error'); } finally { boton.disabled = false; }
+    }
+  }, opciones);
+
+  nueva(); pintarAjustes(); pintarIA();
+}
+
+export function destroyChatbot(): void { limpiar?.(); limpiar = null; }

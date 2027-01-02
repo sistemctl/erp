@@ -42,6 +42,9 @@ import ItemDevolucion = require('./ItemDevolucion');
 import ReclamoGarantia = require('./ReclamoGarantia');
 import ComboComponente = require('./ComboComponente');
 import ItemVentaComponente = require('./ItemVentaComponente');
+import ChatbotConfig = require('./ChatbotConfig');
+import ChatbotConversacion = require('./ChatbotConversacion');
+import ChatbotMensaje = require('./ChatbotMensaje');
 
 // --- Relaciones ---
 
@@ -278,6 +281,10 @@ ReclamoGarantia.belongsTo(Venta, { foreignKey: 'ventaId', as: 'venta' });
 ReclamoGarantia.belongsTo(NumeroSerie, { foreignKey: 'numeroSerieId', as: 'numeroSerie' });
 ReclamoGarantia.belongsTo(OrdenReparacion, { foreignKey: 'ordenReparacionId', as: 'ordenReparacion' });
 
+// Chatbot (sin llaves foráneas hacia el resto del ERP; ver utils/backup.ts)
+ChatbotConversacion.hasMany(ChatbotMensaje, { foreignKey: 'conversacionId', as: 'mensajes', onDelete: 'CASCADE' });
+ChatbotMensaje.belongsTo(ChatbotConversacion, { foreignKey: 'conversacionId', as: 'conversacion' });
+
 export = {
   sequelize,
   Sequelize,
@@ -320,5 +327,8 @@ export = {
   ItemDevolucion,
   ReclamoGarantia,
   ComboComponente,
-  ItemVentaComponente
+  ItemVentaComponente,
+  ChatbotConfig,
+  ChatbotConversacion,
+  ChatbotMensaje
 };

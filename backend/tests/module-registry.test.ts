@@ -23,6 +23,6 @@ test('registro conserva entrada y limpieza correctas para módulos existentes', 
   module.destroy?.();
   assert.equal(mounted, 1);
   assert.equal(disposed, 1);
-  assert.equal(Object.keys(r.moduleRegistry).length, 20);
+  assert.equal(Object.keys(r.moduleRegistry).length, 21);
   assert.equal(Object.hasOwn(r.moduleRegistry, '#/pos'), true);
 });
