@@ -23,7 +23,7 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
   return {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
     horarioAtencion: config.horarioAtencion, proximosFestivos: proximosFestivos(), horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
-    bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, leerArchivos: config.leerArchivos, maxCaracteres: MAX_CARACTERES,
+    bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, retomarMinutos: config.retomarMinutos, leerArchivos: config.leerArchivos, maxCaracteres: MAX_CARACTERES,
     claves: { gemini: estadoClave(config, 'gemini'), openai: estadoClave(config, 'openai'), deepseek: estadoClave(config, 'deepseek'), ollama: estadoClave(config, 'ollama') },
     modelos: { gemini: adaptadorDe('gemini', config).modelo, openai: adaptadorDe('openai', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo, ollama: config.modeloOllama },
     ollamaUrl: rol === 'superadmin' ? config.ollamaUrl : '',
@@ -81,6 +81,11 @@ export const updateConfig: Handler<Body> = async (req, res, next) => {
       const limite = Number(body.limiteDiario);
       if (!Number.isInteger(limite) || limite < 0 || limite > 10_000) throw httpError(400, 'El límite diario debe estar entre 0 y 10.000.');
       cambios.limiteDiario = limite;
+    }
+    if (body.retomarMinutos !== undefined) {
+      const minutos = body.retomarMinutos;
+      if (typeof minutos !== 'number' || !Number.isInteger(minutos) || minutos < 15 || minutos > 1440) throw httpError(400, 'El bot puede volver a atender entre 15 minutos y 24 horas después.');
+      cambios.retomarMinutos = minutos;
     }
     await (await obtenerConfig()).update(cambios);
     await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'ajustes', valorNuevo: { campos: Object.keys(cambios) } });

@@ -118,6 +118,9 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
                 <div><label class="form-label" for="chatbot-limite">Máximo de respuestas con IA al día</label>
                   <input type="number" id="chatbot-limite" class="form-control" min="0" max="10000" step="1" inputmode="numeric">
                   <div class="form-hint">Al llegar al límite, el bot pasa las conversaciones a un asesor.</div></div>
+                <div class="mt-3"><label class="form-label" for="chatbot-retomar">Si un asesor no contesta, el bot vuelve a atender después de</label>
+                  <select id="chatbot-retomar" class="form-select"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option><option value="480">8 horas</option><option value="1440">1 día</option></select>
+                  <div class="form-hint">Cuenta desde el último mensaje del equipo o del bot. El chat sigue marcado como pendiente para tu equipo.</div></div>
               </div></div></div>
           </div><div class="mt-3 text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></form>
         </div>
@@ -141,7 +144,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     garantia: requireElement('chatbot-garantia', HTMLTextAreaElement), mediosPago: requireElement('chatbot-medios', HTMLTextAreaElement),
     bienvenida: requireElement('chatbot-bienvenida', HTMLTextAreaElement), expresiones: requireElement('chatbot-expresiones', HTMLTextAreaElement)
   };
-  const limite = requireElement('chatbot-limite', HTMLInputElement);
+  const limite = requireElement('chatbot-limite', HTMLInputElement), retomar = requireElement('chatbot-retomar', HTMLSelectElement);
   const estilo = requireElement('chatbot-estilo', HTMLSelectElement);
 
   // ── Simulador ──
@@ -233,7 +236,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
   const pintarAjustes = () => {
     pintarAtencion();
     for (const clave of Object.keys(campos) as (keyof typeof campos)[]) campos[clave].value = config[clave];
-    limite.value = String(config.limiteDiario);
+    limite.value = String(config.limiteDiario); retomar.value = String(config.retomarMinutos);
     estilo.value = config.estiloHabla;
     preguntas = config.preguntas.map(p => ({ ...p })); pintarPreguntas();
   };
@@ -256,7 +259,7 @@ export async function initChatbot(container: HTMLElement): Promise<void> {
     try {
       config = await apiRequired<ChatbotConfigDTO>('/chatbot/config', { method: 'PUT', body: JSON.stringify({
         ...Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value])),
-        preguntas: leerPreguntas().filter(p => p.respuesta || (p.pregunta && !SUGERIDAS.includes(p.pregunta))), horarioAtencion: leerAtencion(), limiteDiario: Number(limite.value), estiloHabla: estilo.value
+        preguntas: leerPreguntas().filter(p => p.respuesta || (p.pregunta && !SUGERIDAS.includes(p.pregunta))), horarioAtencion: leerAtencion(), limiteDiario: Number(limite.value), ...(retomar.value ? { retomarMinutos: Number(retomar.value) } : {}), estiloHabla: estilo.value
       }) });
       if (eventos.signal.aborted) return;
       pintarAjustes(); showToast('Guardado', 'El bot usará estos datos desde la próxima respuesta.');

@@ -12351,6 +12351,9 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
   .wa-panel.is-chat .wa-lista { display: none; }
   .wa-panel.is-chat .wa-chat { display: flex; }
   .wa-volver { display: inline-flex; }
+  .wa-cabecera { flex-wrap: wrap; }
+  .wa-nombre { flex: 1 1 0; }
+  .wa-cabecera .btn-list { flex-basis: 100%; }
 }
 
 /* Chatbot: informe semanal */

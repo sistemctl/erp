@@ -62,7 +62,7 @@ export interface HorarioAtencion { dias: number[]; abre: string; cierra: string;
 export interface ChatbotConfigDTO {
   horarioAtencion: HorarioAtencion | null; proximosFestivos: { fecha: string; nombre: string }[];
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
-  mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; leerArchivos: boolean; maxCaracteres: number;
+  mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; retomarMinutos: number; leerArchivos: boolean; maxCaracteres: number;
   claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; ollamaUrl: string; modelosGemini: { id: string; nombre: string }[];
   deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }

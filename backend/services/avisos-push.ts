@@ -82,5 +82,5 @@ export async function revisarApertura(ahora = new Date()): Promise<void> {
   const abierto = horarioAtencion ? estadoAtencion(horarioAtencion, ahora).abierto : null;
   const abrio = abierto === true && estabaAbierto === false;
   estabaAbierto = abierto;
-  if (abrio && await models.ChatbotConversacion.count({ where: { canal: 'whatsapp', estado: 'persona', esperandoDesde: { [Op.ne]: null } } })) lanzar();
+  if (abrio && await models.ChatbotConversacion.count({ where: { canal: 'whatsapp', esperandoDesde: { [Op.ne]: null } } })) lanzar();
 }

@@ -93,7 +93,15 @@ export function leerMensaje(m: Objeto): Contenido | null {
   return { tipo: 'otro', contenido: '', archivo: null };
 }
 
-async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string | null> {
+/** El equipo lleva un rato sin escribir ni tomar el chat: si el cliente vuelve, lo atiende el bot. */
+export function puedeRetomar(c: Pick<ConversacionModel, 'estado' | 'consentimiento' | 'esperandoDesde' | 'equipoEn' | 'ultimoMensajeEn'>, minutos: number, ahora: Date): boolean {
+  if (c.estado !== 'persona') return false;
+  const quieto = ahora.getTime() - ((c.equipoEn ?? c.ultimoMensajeEn)?.getTime() ?? 0);
+  // Quien no aceptó el uso de sus datos sigue con el equipo; solo se le vuelve a preguntar si ya lo atendieron y pasó un día.
+  return c.consentimiento === 'rechazado' ? !c.esperandoDesde && quieto > DIA_MS : quieto > minutos * 60_000;
+}
+
+async function guardarEntrante(config: ConfigModel, m: Objeto, contactos: Objeto[]): Promise<string | null> {
   const telefono = /^\d{6,20}$/.exec(cadena(m.from, 30))?.[0] ?? null;
   const contacto = cadena(m.from_user_id, 160) || telefono;
   const waId = cadena(m.id, 255), datos = leerMensaje(m);
@@ -109,20 +117,21 @@ async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string |
     if (await ChatbotMensaje.count({ where: { waId }, transaction })) return null;
     const conversacion = await ChatbotConversacion.findOne({ where: { contacto }, transaction, lock: transaction.LOCK.UPDATE })
       ?? await ChatbotConversacion.create({ canal: 'whatsapp', contacto }, { transaction });
-    // Ya atendida y sin movimiento en un día: el bot vuelve a recibir.
-    const descansado = conversacion.estado === 'persona' && !conversacion.esperandoDesde && ahora.getTime() - (conversacion.ultimoMensajeEn?.getTime() ?? 0) > DIA_MS;
+    const descansado = puedeRetomar(conversacion, config.retomarMinutos, ahora) && !motivoSinBot(config, telefono ?? conversacion.telefono);
     // Pasó al equipo solo por no dar permiso, nadie lo ha tomado y ahora lo da.
     const porPermiso = conversacion.estado === 'persona' && !conversacion.asignadoA && [MOTIVO_RECHAZO, MOTIVO_SIN_RESPUESTA].includes(conversacion.motivo ?? '');
     const decision = decisionDeBoton(objeto(objeto(m.interactive).button_reply).id)
       ?? (datos.tipo !== 'texto' ? null : porPermiso ? (aceptaExpresamente(datos.contenido) ? 'acepto' as const : null)
         : conversacion.estado === 'bot' && conversacion.permisoVeces > 0 ? leerDecision(datos.contenido) : null);
-    const retoma = descansado || (porPermiso && decision === 'acepto');
+    const aceptaAhora = porPermiso && decision === 'acepto', retoma = descansado || aceptaAhora;
+    // Lo que el equipo dejó sin contestar sigue pendiente aunque el bot vuelva a atender.
+    const sigue = descansado && !porPermiso && !!conversacion.esperandoDesde;
     const conBot = conversacion.estado === 'bot' || retoma;
     empiezaAEsperar = !conBot && !conversacion.esperandoDesde;
     await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'cliente', waId, ...datos, resultado: decision, atendido: !conBot }, { transaction });
     await conversacion.update({
       ...(telefono ? { telefono } : {}), ...(nombre ? { nombre } : {}),
-      ...(retoma ? { estado: 'bot' as const, motivo: null, asignadoA: null, intentosReparacion: 0, permisoVeces: 0, esperandoDesde: null } : {}),
+      ...(retoma ? { estado: 'bot' as const, asignadoA: null, intentosReparacion: 0, permisoVeces: 0, ...(sigue ? {} : { motivo: null, esperandoDesde: null }) } : {}),
       ...(decision ? { consentimiento: decision === 'acepto' ? 'aceptado' as const : 'rechazado' as const, consentimientoEn: ahora } : {}),
       noLeidos: conversacion.noLeidos + 1, ultimoMensajeEn: ahora,
       ultimoClienteEn: new Date(Math.max(enviado.getTime(), conversacion.ultimoClienteEn?.getTime() ?? 0)),
@@ -157,7 +166,7 @@ export async function recibirWebhook(config: ConfigModel, cuerpo: unknown): Prom
     const valor = objeto(cambio.value);
     if (cambio.field !== 'messages' || objeto(valor.metadata).phone_number_id !== config.waPhoneId) continue;
     for (const m of lista(valor.messages)) {
-      const pendiente = await guardarEntrante(m, lista(valor.contacts));
+      const pendiente = await guardarEntrante(config, m, lista(valor.contacts));
       if (pendiente) programar(pendiente);
       hubo = true;
     }
@@ -315,8 +324,8 @@ async function cerrarTurno(id: string, ids: string[], turno: Turno): Promise<Men
     const ahora = new Date();
     await actual.update({
       ...(turno.intentosReparacion === undefined ? {} : { intentosReparacion: turno.intentosReparacion }),
-      permisoVeces: turno.permisoVeces ?? 0, ...(turno.resultado === PERMISO ? { avisoEn: ahora } : {}), ...(turno.texto ? { ultimoMensajeEn: ahora } : {}),
-      ...(turno.motivo ? { estado: 'persona' as const, motivo: turno.motivo.slice(0, 255), esperandoDesde: ahora } : { noLeidos: 0 })
+      equipoEn: ahora, permisoVeces: turno.permisoVeces ?? 0, ...(turno.resultado === PERMISO ? { avisoEn: ahora } : {}), ...(turno.texto ? { ultimoMensajeEn: ahora } : {}),
+      ...(turno.motivo ? { estado: 'persona' as const, motivo: turno.motivo.slice(0, 255), esperandoDesde: actual.esperandoDesde ?? ahora } : { noLeidos: 0 })
     }, { transaction });
     // Lo que llegó mientras tanto queda para la persona que atienda.
     if (turno.motivo) await ChatbotMensaje.update({ atendido: true }, { where: { conversacionId: id, atendido: false }, transaction });
@@ -326,6 +335,17 @@ async function cerrarTurno(id: string, ids: string[], turno: Turno): Promise<Men
   avisar();
   if (turno.motivo) void avisarEspera();
   return mensaje;
+}
+
+/** El equipo devuelve el chat. Si el cliente acaba de escribir y nadie le ha contestado, el bot le responde. */
+export async function devolverAlBot(conversacion: ConversacionModel): Promise<void> {
+  const config = await obtenerConfig(), { id, estado } = conversacion;
+  await conversacion.update({ estado: 'bot', asignadoA: null, motivo: null, esperandoDesde: null, intentosReparacion: 0, permisoVeces: 0, noLeidos: 0 });
+  if (estado !== 'persona' || !credenciales(config) || motivoSinBot(config, conversacion.telefono)) return;
+  const ultima = await ChatbotMensaje.findOne({ attributes: ['createdAt'], where: { conversacionId: id, rol: { [Op.ne]: 'cliente' } }, order: [['createdAt', 'DESC']] });
+  const desde = new Date(Math.max(ultima?.createdAt.getTime() ?? 0, Date.now() - MAX_RETRASO_MS + 60_000));
+  const [abiertos] = await ChatbotMensaje.update({ atendido: false }, { where: { conversacionId: id, rol: 'cliente', resultado: null, createdAt: { [Op.gt]: desde } } });
+  if (abiertos) programar(id);
 }
 
 async function marcarFallido(mensaje: MensajeModel, error: ErrorWhatsapp): Promise<void> {

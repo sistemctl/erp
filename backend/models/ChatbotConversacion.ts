@@ -20,7 +20,9 @@ interface ChatbotConversacionAttributes {
   ultimoMensajeEn: Date | null;
   /** Último mensaje del cliente: WhatsApp permite responder durante las 24 horas siguientes. */
   ultimoClienteEn: Date | null;
-  /** Desde cuándo espera a una persona; null si nadie debe responder. */
+  /** Última vez que el bot o el equipo escribió o tomó el chat. */
+  equipoEn: Date | null;
+  /** Desde cuándo hay algo pendiente para el equipo, aunque el bot haya vuelto a atender; null si no hay nada. */
   esperandoDesde: Date | null;
   /** Última vez que se le preguntó si acepta el tratamiento de sus datos. */
   avisoEn: Date | null;
@@ -31,7 +33,7 @@ interface ChatbotConversacionAttributes {
   createdAt: Date;
   updatedAt: Date;
 }
-type ChatbotConversacionCreation = Optional<ChatbotConversacionAttributes, 'id' | 'usuarioId' | 'estado' | 'motivo' | 'intentosReparacion' | 'contacto' | 'telefono' | 'nombre' | 'asignadoA' | 'noLeidos' | 'ultimoMensajeEn' | 'ultimoClienteEn' | 'esperandoDesde' | 'avisoEn' | 'consentimiento' | 'consentimientoEn' | 'permisoVeces' | 'createdAt' | 'updatedAt'>;
+type ChatbotConversacionCreation = Optional<ChatbotConversacionAttributes, 'id' | 'usuarioId' | 'estado' | 'motivo' | 'intentosReparacion' | 'contacto' | 'telefono' | 'nombre' | 'asignadoA' | 'noLeidos' | 'ultimoMensajeEn' | 'ultimoClienteEn' | 'equipoEn' | 'esperandoDesde' | 'avisoEn' | 'consentimiento' | 'consentimientoEn' | 'permisoVeces' | 'createdAt' | 'updatedAt'>;
 interface ChatbotConversacion extends Model<ChatbotConversacionAttributes, ChatbotConversacionCreation>, ChatbotConversacionAttributes { mensajes?: ChatbotMensaje[]; }
 
 const ChatbotConversacion = sequelize.define<ChatbotConversacion, Omit<ChatbotConversacionAttributes, 'createdAt' | 'updatedAt'>>('ChatbotConversacion', {
@@ -48,6 +50,7 @@ const ChatbotConversacion = sequelize.define<ChatbotConversacion, Omit<ChatbotCo
   noLeidos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   ultimoMensajeEn: { type: DataTypes.DATE, allowNull: true },
   ultimoClienteEn: { type: DataTypes.DATE, allowNull: true },
+  equipoEn: { type: DataTypes.DATE, allowNull: true },
   esperandoDesde: { type: DataTypes.DATE, allowNull: true },
   avisoEn: { type: DataTypes.DATE, allowNull: true },
   consentimiento: { type: DataTypes.STRING(20), allowNull: true },

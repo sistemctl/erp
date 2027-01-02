@@ -7,7 +7,7 @@ import type MensajeModel = require('../models/ChatbotMensaje');
 import { estadoClave, obtenerConfig } from '../services/chatbot.service';
 import { clavePublica, endpointValido, guardarDispositivo } from '../services/avisos-push';
 import { AVISO_DATOS, PERMISO } from '../services/chatbot-permiso';
-import { credenciales, entregar, recibirWebhook, secretoApp, USO_SECRETO, USO_TOKEN, ventanaHasta } from '../services/chatbot-whatsapp.service';
+import { credenciales, devolverAlBot, entregar, recibirWebhook, secretoApp, USO_SECRETO, USO_TOKEN, ventanaHasta } from '../services/chatbot-whatsapp.service';
 import { consultarNumero, descargarArchivo, ErrorWhatsapp, firmaValida, registrarNumero, suscribirCuenta, tokenVerificacion } from '../services/whatsapp-api';
 import { cifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
@@ -198,7 +198,7 @@ async function detalle(id: string): Promise<{ chat: WhatsappChat; mensajes: What
 }
 
 export const resumen: Handler<Body> = async (_req, res, next) => {
-  try { return res.json({ esperando: await ChatbotConversacion.count({ where: { canal: 'whatsapp', estado: 'persona', esperandoDesde: { [Op.ne]: null } } }) }); } catch (error) { next(error); }
+  try { return res.json({ esperando: await ChatbotConversacion.count({ where: { canal: 'whatsapp', esperandoDesde: { [Op.ne]: null } } }) }); } catch (error) { next(error); }
 };
 export const listarChats: Handler<Body> = async (req, res, next) => {
   try {
@@ -224,7 +224,7 @@ export const tomarChat: Handler<Body> = async (req, res, next) => {
     const chat = await buscarChat(req.params.id), { userId } = requireUser(req);
     await sequelize.transaction(async transaction => {
       const actual = await ChatbotConversacion.findByPk(chat.id, { transaction, lock: transaction.LOCK.UPDATE });
-      await actual?.update({ estado: 'persona', asignadoA: userId, motivo: actual.estado === 'bot' ? null : actual.motivo, noLeidos: 0 }, { transaction });
+      await actual?.update({ estado: 'persona', asignadoA: userId, motivo: actual.estado === 'bot' && !actual.esperandoDesde ? null : actual.motivo, equipoEn: new Date(), noLeidos: 0 }, { transaction });
       await ChatbotMensaje.update({ atendido: true }, { where: { conversacionId: chat.id, atendido: false }, transaction });
     });
     emitirCambio('whatsapp', null);
@@ -234,7 +234,7 @@ export const tomarChat: Handler<Body> = async (req, res, next) => {
 export const devolverChat: Handler<Body> = async (req, res, next) => {
   try {
     const chat = await buscarChat(req.params.id);
-    await chat.update({ estado: 'bot', asignadoA: null, motivo: null, esperandoDesde: null, intentosReparacion: 0, permisoVeces: 0, noLeidos: 0 });
+    await devolverAlBot(chat);
     emitirCambio('whatsapp', null);
     return res.json(await detalle(chat.id));
   } catch (error) { next(error); }
@@ -250,7 +250,8 @@ export const responderChat: Handler<Body> = async (req, res, next) => {
     if (!hasta || hasta.getTime() <= Date.now()) throw httpError(409, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp no permite escribirle hasta que vuelva a escribir.', 'WHATSAPP_VENTANA');
     const mensaje = await sequelize.transaction(async transaction => {
       const actual = await ChatbotConversacion.findByPk(chat.id, { transaction, lock: transaction.LOCK.UPDATE });
-      await actual?.update({ estado: 'persona', asignadoA: userId, noLeidos: 0, ultimoMensajeEn: new Date() }, { transaction });
+      const ahora = new Date();
+      await actual?.update({ estado: 'persona', asignadoA: userId, noLeidos: 0, ultimoMensajeEn: ahora, equipoEn: ahora }, { transaction });
       await ChatbotMensaje.update({ atendido: true }, { where: { conversacionId: chat.id, atendido: false }, transaction });
       return ChatbotMensaje.create({ conversacionId: chat.id, rol: 'asesor', usuarioId: userId, contenido: texto, envio: 'enviando' }, { transaction });
     });

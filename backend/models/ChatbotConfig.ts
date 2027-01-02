@@ -31,6 +31,8 @@ interface ChatbotConfigAttributes {
   expresiones: string;
   preguntas: ChatbotPregunta[];
   limiteDiario: number;
+  /** Minutos sin respuesta del equipo para que el bot vuelva a atender un chat. */
+  retomarMinutos: number;
   /** Fotos y notas de voz gastan más: apagado, pasan al equipo sin usar la IA. */
   leerArchivos: boolean;
   /** WhatsApp (API oficial de Meta). El token y el secreto de la app se guardan cifrados. */
@@ -74,6 +76,7 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   expresiones: texto(),
   preguntas: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
   limiteDiario: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 200 },
+  retomarMinutos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 60 },
   leerArchivos: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   waPhoneId: { type: DataTypes.STRING(40), allowNull: true },
   waWabaId: { type: DataTypes.STRING(40), allowNull: true },

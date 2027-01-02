@@ -122,7 +122,7 @@ export async function informeSemanal(fecha: string | undefined, horario: Horario
     leer(desde), leer(previa),
     models.sequelize.query<{ reconocidos: number; personas: number; ventas: number; total: string }>(COMPRAS_SQL, { type: QueryTypes.SELECT, bind: rango(desde) }),
     models.ChatbotConversacion.count({ where: { canal: 'whatsapp', createdAt: { [Op.between]: [rango(desde).desde, rango(desde).hasta] } } }),
-    models.ChatbotConversacion.count({ where: { canal: 'whatsapp', estado: 'persona', esperandoDesde: { [Op.ne]: null } } })
+    models.ChatbotConversacion.count({ where: { canal: 'whatsapp', esperandoDesde: { [Op.ne]: null } } })
   ]);
   const { personas, soloBot, conAsesor } = resumir(anteriores, previa, null);
   return { desde, hasta, enCurso: hasta >= hoy, ...resumir(mensajes, desde, horario), nuevas, esperando, compras: { ...compras, total: Number(compras.total) }, anterior: { personas, soloBot, conAsesor } };

@@ -62,7 +62,7 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
     lista.innerHTML = chats.map(c => `<button type="button" class="wa-item${c.id === abierto ? ' is-abierto' : ''}" data-chat="${c.id}">
       <span class="wa-item__fila"><strong>${escapeHtml(c.nombre)}</strong><small>${momento(c.ultimoMensajeEn)}</small></span>
       <span class="wa-item__fila"><span class="wa-item__texto">${escapeHtml(c.ultimoTexto)}</span>${c.noLeidos ? `<span class="badge bg-primary text-white">${c.noLeidos}</span>` : ''}</span>
-      <span class="wa-item__fila">${c.esperandoDesde ? `<span class="badge bg-warning-lt">${espera(c.esperandoDesde)}</span>` : c.estado === 'bot' ? '<span class="badge bg-secondary-lt">Bot</span>' : `<span class="badge bg-success-lt">${escapeHtml(c.asignadoNombre ?? 'Asesor')}</span>`}</span>
+      <span class="wa-item__fila">${c.esperandoDesde ? `<span class="badge bg-warning-lt">${espera(c.esperandoDesde)}</span>${c.estado === 'bot' ? '<span class="badge bg-secondary-lt">Bot</span>' : ''}` : c.estado === 'bot' ? '<span class="badge bg-secondary-lt">Bot</span>' : `<span class="badge bg-success-lt">${escapeHtml(c.asignadoNombre ?? 'Asesor')}</span>`}</span>
     </button>`).join('') || `<p class="text-secondary p-3 mb-0">${buscar.value.trim() || soloEspera.checked ? 'No hay chats con ese filtro.' : 'Aquí aparecerán los chats cuando un cliente escriba a tu WhatsApp.'}</p>`;
   };
   const cargarLista = async () => {
@@ -83,9 +83,9 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
     const { chat } = actual, vencida = !chat.ventanaHasta || Date.parse(chat.ventanaHasta) <= Date.now();
     requireElement('wa-nombre', HTMLElement).innerHTML = `<strong>${escapeHtml(chat.nombre)}</strong><small>${chat.telefono ? `+${escapeHtml(chat.telefono)}` : 'Número oculto por el cliente'}</small>`;
     requireElement('wa-acciones', HTMLElement).innerHTML = `${chat.estado === 'bot' || chat.asignadoA !== usuario.id ? '<button type="button" class="btn btn-sm btn-primary" data-accion="tomar">Tomar chat</button>' : ''}
-      ${chat.estado === 'persona' ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-accion="devolver">Devolver al bot</button>' : ''}
+      ${chat.estado === 'persona' ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-accion="devolver">Devolver al bot</button>' : chat.esperandoDesde ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-accion="devolver">Ya no espera</button>' : ''}
       ${usuario.rol === 'gerente_sede' ? '' : '<button type="button" class="btn btn-sm btn-icon btn-ghost-danger" data-accion="eliminar" aria-label="Eliminar chat" title="Eliminar chat"><i class="ti ti-trash" aria-hidden="true"></i></button>'}`;
-    requireElement('wa-estado', HTMLElement).textContent = (chat.estado === 'bot' ? 'El bot está respondiendo. Si escribes, tomas el chat.'
+    requireElement('wa-estado', HTMLElement).textContent = (chat.estado === 'bot' ? `El bot está respondiendo. Si escribes, tomas el chat.${chat.esperandoDesde ? ` · Pendiente para el equipo${chat.motivo ? `: ${chat.motivo}` : ''}` : ''}`
       : `${chat.asignadoNombre ? `Atiende ${chat.asignadoNombre}` : 'Espera a un asesor'}${chat.motivo ? ` · ${chat.motivo}` : ''}`)
       + (chat.consentimiento && chat.consentimientoEn ? ` · ${chat.consentimiento === 'aceptado' ? 'Aceptó' : 'No aceptó'} el uso de sus datos el ${dia(chat.consentimientoEn)}, ${hora(chat.consentimientoEn)}` : ' · Aún no acepta el uso de sus datos');
     const campo = requireElement('wa-texto', HTMLTextAreaElement);

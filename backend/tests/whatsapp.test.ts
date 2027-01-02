@@ -3,7 +3,7 @@ import assert = require('node:assert/strict');
 import crypto = require('crypto');
 import { describirCodigo, descargarArchivo, enviarTexto, ErrorWhatsapp, firmaValida, tokenVerificacion } from '../services/whatsapp-api';
 import { aceptaExpresamente, AVISO_DATOS, BOTONES_PERMISO, decisionDeBoton, leerDecision, textoPermiso } from '../services/chatbot-permiso';
-import { formatoWhatsapp, leerMensaje, motivoSinBot } from '../services/chatbot-whatsapp.service';
+import { formatoWhatsapp, leerMensaje, motivoSinBot, puedeRetomar } from '../services/chatbot-whatsapp.service';
 import { paginaPrivacidad, TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { normalizarNumero } from '../controllers/whatsapp.controller';
 
@@ -94,4 +94,16 @@ test('permiso de datos: cabe en los límites de Meta y siempre lleva el aviso y 
   assert.equal(cuerpo.type, 'interactive'); assert.ok(!('text' in cuerpo));
   assert.deepEqual(cuerpo.interactive, { type: 'button', body: { text: '¿Aceptas?' }, action: { buttons: [{ type: 'reply', reply: { id: 'permiso:acepto', title: 'Acepto' } }, { type: 'reply', reply: { id: 'permiso:no_acepto', title: 'No acepto' } }] } });
   assert.ok(BOTONES_PERMISO.every(b => b.titulo.length <= 20));
+});
+
+test('el bot vuelve a atender si el equipo no contesta', () => {
+  const ahora = new Date('2027-01-02T15:19:00Z'), hace = (min: number) => new Date(ahora.getTime() - min * 60_000);
+  const base = { estado: 'persona' as const, consentimiento: 'aceptado' as const, esperandoDesde: hace(120), equipoEn: hace(120), ultimoMensajeEn: hace(1) };
+  assert.equal(puedeRetomar(base, 60, ahora), true, 'nadie contestó en 2 horas, aunque el cliente siga escribiendo');
+  assert.equal(puedeRetomar(base, 240, ahora), false); assert.equal(puedeRetomar({ ...base, equipoEn: hace(59) }, 60, ahora), false);
+  assert.equal(puedeRetomar({ ...base, esperandoDesde: null }, 60, ahora), true, 'el asesor contestó y pasó el tiempo');
+  assert.equal(puedeRetomar({ ...base, estado: 'bot' }, 60, ahora), false);
+  assert.equal(puedeRetomar({ ...base, equipoEn: null, ultimoMensajeEn: hace(90) }, 60, ahora), true, 'chats anteriores a este cambio');
+  const no = { ...base, consentimiento: 'rechazado' as const, equipoEn: hace(3000) };
+  assert.equal(puedeRetomar(no, 60, ahora), false); assert.equal(puedeRetomar({ ...no, esperandoDesde: null }, 60, ahora), true); assert.equal(puedeRetomar({ ...no, esperandoDesde: null, equipoEn: hace(120) }, 60, ahora), false);
 });
