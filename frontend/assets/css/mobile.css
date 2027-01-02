@@ -1,0 +1,493 @@
+/*
+ * Interfaz móvil del ERP. Se carga después de custom.css. Ver docs/movil.md.
+ * Teléfono: < 768 px · Tableta: 768–991 px · Escritorio (sin cambios): ≥ 992 px.
+ * 1. Estructura  2. Tarjetas data-m  3. Hojas inferiores  4. Módulos  5. Controles
+ */
+
+/* Elementos que solo existen en móvil */
+.m-menu, .m-nav, .m-more, .m-theme, .m-filters, .m-stages, .m-only { display: none; }
+
+/* ---------- 1. Estructura ---------- */
+@media screen and (max-width: 991.98px) {
+  :root {
+    --erp-mobile-nav-height: 60px;
+    --erp-shell-gutter: 16px;
+    --erp-shell-header-height: 52px;
+    --m-tap: 44px;
+    --m-gap: 8px;
+  }
+  .page-wrapper { padding-bottom: calc(var(--erp-mobile-nav-height) + env(safe-area-inset-bottom) + 16px); }
+  .page-body { margin-top: 12px; }
+  #sidebar-container.navbar-vertical.navbar-expand-lg { display: none !important; }
+
+  /* Cabecera: el título del módulo aparece una sola vez */
+  .erp-topbar > .erp-topbar-inner { gap: 8px; padding-inline: var(--erp-shell-gutter) 8px; }
+  .erp-quick-actions-label { display: none; }
+  .erp-topbar-title { font-size: 20px; line-height: 1.3; }
+  .erp-topbar-actions { gap: 4px; }
+  .erp-user-chip { min-width: var(--m-tap); min-height: var(--m-tap); padding: 4px; justify-content: center; }
+  .erp-topbar .erp-quick-actions { position: static; }
+  .erp-topbar .erp-quick-actions-menu { top: 100%; right: 12px; left: auto; }
+  .erp-topbar .erp-quick-actions-trigger { width: var(--m-tap); min-width: var(--m-tap); padding: 0; }
+  .m-theme { display: flex; gap: 8px; padding: 4px 12px 8px; }
+  .m-theme .erp-theme-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: var(--m-tap); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 14px; }
+
+  .erp-header { margin-bottom: 12px; padding-bottom: 0; border-bottom: 0; justify-content: flex-end; }
+  .erp-header__main:not(:has(input,select,button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .erp-header:not(:has(.erp-header__actions)) { margin: 0; }
+
+  /* Barra inferior: accesos por rol; el menú completo está en ☰ */
+  .m-nav {
+    position: fixed; inset: auto 0 0; z-index: 1020; display: flex;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border-subtle);
+  }
+  .m-nav__item {
+    flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 0; border-radius: var(--radius-sm); background: transparent;
+    color: var(--ink-secondary); font-size: 12px; line-height: 1.2;
+  }
+  .m-nav__item:hover { color: var(--accent-color); text-decoration: none; }
+  .m-nav__item .ti { font-size: 22px; }
+  .m-nav__item.is-active { color: var(--accent-color); background: var(--accent-soft); font-weight: 700; }
+  .m-nav__item:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+  body.erp-keyboard-open { --erp-mobile-nav-height: 0px; }
+  body.erp-keyboard-open .m-nav { display: none; }
+}
+
+@media screen and (max-width: 767.98px) {
+  /* El encabezado del módulo conserva sus acciones; el texto queda para lectores de pantalla */
+  .erp-header { margin-bottom: 8px; padding-bottom: 0; border-bottom: 0; }
+  .erp-header__actions { flex: 1 1 100%; flex-wrap: nowrap; gap: 8px; }
+  .erp-header__actions :is(.btn-list) { flex: 1; flex-wrap: nowrap; }
+  .erp-module .erp-header__actions .btn { min-height: var(--m-tap); font-size: 14px !important; padding: 8px 16px !important; }
+  /* Una acción principal a la vista; las demás, en la hoja del botón ⋯ */
+  .erp-header__actions :is(.btn:not(.btn-primary), .dropdown) { display: none !important; }
+  .erp-header__actions:has(.btn:not(.btn-primary, .dropdown-toggle), .dropdown-item) > .m-more { display: inline-flex; align-items: center; justify-content: center; width: var(--m-tap); height: var(--m-tap); margin-left: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-secondary); font-size: 20px; }
+
+  /* Filtros: la búsqueda queda fija; el resto se despliega en su sitio */
+  .m-filters { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--m-tap); padding: 8px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; }
+  .m-filters .ti { font-size: 20px; }
+  .m-filters[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-color); }
+  .m-filters.has-filters::after { content: ''; position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-color); }
+  .m-filters:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+  :is(.erp-filter-card, [data-m-filter]):has([data-m-keep]) { position: relative; }
+  :is(.erp-filter-card, [data-m-filter]):has([data-m-keep]) .m-filters { position: absolute; z-index: 2; top: 0; right: 0; width: var(--m-tap); padding: 0; }
+  :is(.erp-filter-card, [data-m-filter]):has([data-m-keep]) .m-filters span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.erp-filter-card, [data-m-filter]) [data-m-keep]:has(input) { padding-right: 52px !important; }
+  :is(.erp-filter-card, [data-m-filter]) [data-m-keep]:has(input) .form-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.erp-filter-card, [data-m-filter]):has(.m-filters) .row { margin-top: 0; }
+  :is(.erp-filter-card, [data-m-filter]):has(.m-filters) .row > [data-m-keep]:has(input) { order: -1; }
+  :is(.erp-filter-card, [data-m-filter]):has(.m-filters):not(.is-open) .row > :not([data-m-keep]), .compras-oc-filtros[data-m-filter]:not(.is-open) > :not([data-m-keep], .m-filters), :is(.erp-filter-card, [data-m-filter]):has(.m-filters):not(.is-open) [data-m-extra] { display: none !important; }
+
+  .erp-module [data-m-filter], .erp-module [data-m-filter] > .card-body { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  :is(.erp-filter-card, [data-m-filter]) .row { row-gap: 8px; margin-top: 0 !important; }
+  :is(.erp-filter-card, [data-m-filter]) .row > * { margin-top: 0 !important; }
+  :is(.erp-filter-card, [data-m-filter]) .row > :has(> input[type="date"]) { flex: 0 0 50%; width: 50%; }
+  .erp-module :is(.erp-filter-card, [data-m-filter]) { margin-bottom: 12px !important; }
+  .compras-oc-filtros[data-m-filter] { gap: 8px 12px; }
+
+  /* Título de una lista de tarjetas: sin franja de fondo */
+  .erp-module .card:has(table[data-m-cards]) > .card-header, .compras-table-panel__head { min-height: 0; padding: 8px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .erp-module .compras-table-panel:has(table[data-m-cards]) { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+  .compras-table-scroll:has(> table[data-m-cards]) { overflow: visible; }
+  .compras-table-panel .compras-oc-filtros { padding: 0 0 12px; border: 0; }
+  .erp-module .card-body > .card-title { margin-bottom: 12px !important; }
+  #caja-modulo-body .card-header > .text-end { text-align: left !important; }
+
+  /* Módulos con pestañas: sin recuadro alrededor y pestañas en una fila deslizable */
+  .erp-module .card:has(> .card-header > .card-header-tabs) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .erp-module .card:has(> .card-header > .card-header-tabs) > .card-header { min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; margin-bottom: 12px; }
+  .erp-module .card:has(> .card-header > .card-header-tabs) > .card-body { padding: 0 !important; }
+  body #app .erp-module .nav-tabs { display: flex; padding: 0 !important; background: transparent !important; flex-wrap: nowrap !important; gap: 4px; width: 100%; min-width: 0; margin: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--border-subtle); }
+  body #app .erp-module .nav-tabs::-webkit-scrollbar { display: none; }
+  body #app .erp-module .nav-tabs .nav-item { flex: 0 0 auto; }
+  body #app .erp-module .nav-tabs .nav-link { min-height: var(--m-tap); padding: 8px 12px; white-space: nowrap; font-size: 14px; }
+  body #app .erp-module .nav-tabs .nav-link .ti { display: none; }
+
+  /* Los filtros no necesitan un recuadro propio en el teléfono */
+  .erp-module .card.erp-filter-card { background: transparent !important; border: 0 !important; box-shadow: none !important; margin-bottom: 8px; }
+  .erp-module .erp-filter-card > .card-body { padding: 0 !important; }
+  .erp-module .erp-list-workspace { border: 0 !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
+}
+
+/* ---------- 2. Tarjetas declaradas con data-m ----------
+ *  title  | value  | ⋯
+ *  meta   | status |
+ *  note   | flag   |
+ *  field: control editable con su rótulo, a todo el ancho.
+ *  detail: dato secundario; se despliega al tocar la tarjeta.
+ *  lead: casilla de selección junto al título.
+ *  hide: dato que ya se ve al abrir el registro.
+ *  data-m-label antepone un rótulo al dato.
+ */
+@media screen and (max-width: 991.98px) {
+  .card:has(table[data-m-cards]) { background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  .table-responsive:has(> table[data-m-cards]) { overflow: visible !important; }
+  table[data-m-cards] { display: block; width: 100% !important; min-width: 0 !important; border: 0; background: transparent; }
+  table[data-m-cards] > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table[data-m-cards] > tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--m-gap); }
+  table[data-m-cards] > tbody > tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+    padding: 12px; background: var(--surface) !important; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  }
+  table[data-m-cards] > tbody > tr:has(> [data-m="actions"]) { grid-template-columns: minmax(0, 1fr) auto var(--m-tap); padding-right: 4px; }
+  table[data-m-cards] > tbody > tr.is-clickable:active { background: var(--accent-soft) !important; }
+  table[data-m-cards] > tbody > tr > td {
+    display: block; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 0 !important;
+    border: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere;
+  }
+  table[data-m-cards] > tbody > tr > td[colspan]:not([data-m]) { grid-column: 1 / -1; padding: 12px !important; text-align: center !important; }
+  table[data-m-cards] [data-m="title"] { grid-area: 1 / 1; font-size: 15px; font-weight: 650; line-height: 1.35; color: var(--ink); }
+  table[data-m-cards] [data-m="meta"] { grid-area: 2 / 1; font-size: 13px; color: var(--ink-secondary); }
+  table[data-m-cards] [data-m="note"] { grid-area: 3 / 1; font-size: 13px; color: var(--ink-secondary); }
+  table[data-m-cards] > tbody > tr > :is([data-m="value"], [data-m="status"], [data-m="flag"]) { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap !important; }
+  table[data-m-cards] [data-m="value"] { grid-area: 1 / 2; align-self: start; font-size: 16px; font-weight: 700; color: var(--ink); }
+  table[data-m-cards] [data-m="status"] { grid-area: 2 / 2; font-size: 13px; color: var(--ink-secondary); }
+  table[data-m-cards] [data-m="flag"] { grid-area: 3 / 2; font-size: 13px; color: var(--ink-secondary); }
+  table[data-m-cards] td:not(:has(.erp-actions :is(button, a))) > .m-more { display: none !important; }
+  table[data-m-cards] > tbody > tr > [data-m="hide"] { display: none; }
+  table[data-m-cards] > tbody > tr > [data-m="actions"] { grid-area: 1 / 3 / span 2; align-self: center; }
+  table[data-m-cards] [data-m="actions"] .erp-actions { display: none; }
+  .erp-module table[data-m-cards] .m-more { display: inline-flex; align-items: center; justify-content: center; width: var(--m-tap); height: var(--m-tap); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-secondary); font-size: 20px; }
+  table[data-m-cards] [data-m-label]::before { content: attr(data-m-label); margin-right: .35em; font-weight: 400; font-size: 13px; color: var(--ink-secondary); }
+  table[data-m-cards] > tbody > tr > [data-m="detail"] { display: none; grid-column: 1 / -1; font-size: 14px; }
+  table[data-m-cards] > tbody > tr.is-expanded > [data-m="detail"] { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px 0 0 !important; }
+  table[data-m-cards] > tbody > tr:has(> [data-m="detail"])::after { content: 'Ver más datos'; grid-column: 1 / -1; margin-top: 4px; font-size: 13px; color: var(--accent-color); }
+  table[data-m-cards] > tbody > tr.is-expanded:has(> [data-m="detail"])::after { content: 'Ver menos'; }
+  table[data-m-cards] > tbody > tr > [data-m="field"] { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+  table[data-m-cards] > tbody > tr > [data-m="field"]::before { flex: 0 0 auto; }
+  table[data-m-cards] [data-m="field"] > :is(input, select, div) { flex: 0 1 60%; min-width: 0; margin: 0 !important; }
+  table[data-m-cards] [data-m="field"] > .btn { flex: 1; }
+  table[data-m-cards] > tbody > tr > [data-m="field"]:not(:has(*)) { justify-content: flex-start; margin-top: 0; }
+  table[data-m-cards] > tbody > tr > [data-m="lead"] { grid-area: 1 / 1; align-self: start; }
+  table[data-m-cards] > tbody > tr:has(> [data-m="lead"]) > [data-m="title"] { padding-left: 32px !important; }
+  table[data-m-cards] > tbody > tr > [data-m="title"]:has(textarea) { grid-column: 1 / -1; }
+  table[data-m-cards] .m-hide, table[data-m-cards] [data-m="note"] br, table[data-m-cards] [data-m="meta"] br { display: none; }
+  /* Una sola acción de consulta: basta una flecha, y toda la tarjeta la abre */
+  body #app .erp-module table[data-m-cards] [data-m="actions"] > :is(.erp-action-btn--view, [data-m-open]) { display: flex; align-items: center; justify-content: center; width: var(--m-tap) !important; min-width: var(--m-tap) !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ink-secondary) !important; font-size: 0 !important; }
+  body #app .erp-module table[data-m-cards] [data-m="actions"] > :is(.erp-action-btn--view, [data-m-open]) > * { display: none !important; }
+  body #app .erp-module table[data-m-cards] [data-m="actions"] > :is(.erp-action-btn--view, [data-m-open])::before { content: '\203A'; font-size: 26px; line-height: 1; }
+  .m-more:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+}
+@media screen and (min-width: 768px) and (max-width: 991.98px) {
+  table[data-m-cards] > tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  table[data-m-cards] > tbody > tr:has(> td[colspan]:not([data-m])) { grid-column: 1 / -1; }
+}
+
+/* ---------- 3. Hojas inferiores ---------- */
+.m-sheet .modal-title { font-size: 17px; overflow-wrap: anywhere; }
+.m-sheet__option {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: 16px; text-align: left;
+}
+.m-sheet__option .ti { font-size: 22px; color: var(--ink-secondary); }
+.m-sheet__option:is(:hover, :focus-visible) { background: var(--accent-soft); }
+.m-sheet__option.is-danger, .m-sheet__option.is-danger .ti { color: var(--tblr-danger, #c62828); }
+.m-sheet__option:disabled { opacity: .5; }
+.m-modules__group h3 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-secondary); }
+.m-modules__group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.m-modules__group .nav-link { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--canvas); color: var(--ink); font-size: 14px; }
+.m-modules__group .nav-link .ti { font-size: 20px; color: var(--ink-secondary); }
+.m-modules__group .active .nav-link, .m-modules__group .active .ti { color: var(--accent-color); background: var(--accent-soft); }
+.m-modules [hidden] { display: none !important; }
+@media screen and (max-width: 991.98px) {
+  body .modal.m-sheet .modal-dialog { position: fixed; inset: auto 0 0; width: 100% !important; max-width: 560px !important; height: auto; min-height: 0; max-height: calc(var(--erp-visible-height, 100dvh) - 48px); margin: 0 auto !important; }
+  body .modal.m-sheet .modal-content { max-height: calc(var(--erp-visible-height, 100dvh) - 48px); overflow: hidden; border-radius: 16px 16px 0 0; border-bottom: 0; background: var(--surface); }
+  .m-sheet .modal-header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; min-height: 56px; }
+  .m-sheet .modal-title { flex: 1; min-width: 0; }
+  .m-sheet .modal-header .btn-close { position: static; }
+  .m-sheet .modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .m-sheet .m-sheet__list { padding-inline: 8px; }
+  .modal.fade.m-sheet .modal-dialog { transform: translateY(24px); }
+  .modal.show.m-sheet .modal-dialog { transform: none; }
+}
+
+/* Menú lateral: sale desde la izquierda con el orden del menú del computador */
+@media screen and (max-width: 991.98px) {
+  .m-menu { flex: 0 0 var(--m-tap); display: grid; place-items: center; height: var(--m-tap); margin: 0 -4px 0 -12px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink); font-size: 24px; }
+  .m-menu:active { background: var(--accent-soft); }
+  .m-menu:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+  body .modal.m-sheet.m-drawer .modal-dialog { inset: 0 auto 0 0; width: min(84vw, 320px) !important; max-width: none !important; height: var(--erp-visible-height, 100dvh); max-height: none; margin: 0 !important; }
+  :is(#app, body) .modal.m-sheet.m-drawer .modal-dialog > .modal-content { height: 100%; max-height: none; border: 0; border-radius: 0 20px 20px 0 !important; }
+  .modal.fade.m-drawer .modal-dialog { transform: translateX(-100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+  .modal.show.m-drawer .modal-dialog { transform: none; }
+  .m-drawer .modal-header { flex: none; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 8px 12px 20px; border-bottom: 1px solid var(--border-subtle); }
+  .m-drawer__logo { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; }
+  .m-drawer__brand { flex: 1; min-width: 0; }
+  .m-drawer__brand .modal-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
+  .m-drawer__brand p { margin: 0; color: var(--ink-secondary); font-size: 13px; }
+  .m-drawer .modal-header .btn-close { flex: none; }
+  .m-drawer .modal-body { flex: 1; min-height: 0; padding: 4px 12px calc(20px + env(safe-area-inset-bottom)); }
+  .m-drawer__search { flex: none; padding: 12px 12px 0; }
+  .m-drawer__search input { min-height: var(--m-tap); border-radius: 12px; }
+  .m-drawer .m-modules__group h3 { margin: 18px 12px 4px; font-size: 13px; }
+  .m-drawer .m-modules__group:first-of-type h3 { margin-top: 8px; }
+  .m-drawer .m-modules__group ul { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .m-drawer .m-modules__group .nav-link { gap: 14px; padding: 8px 12px; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 500; }
+  .m-drawer .m-modules__group .nav-link .ti { font-size: 22px; background: none; }
+  .m-drawer .m-modules__group .nav-link:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .m-drawer .m-modules__group .active .nav-link { background: var(--accent-soft); font-weight: 700; }
+  .m-drawer .nav-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) { .modal.fade.m-drawer .modal-dialog { transition: none; } }
+
+/* Comparaciones: se desplazan dentro de su recuadro con la primera columna fija */
+@media screen and (max-width: 991.98px) {
+  :is(.table-responsive, .card-body):has(> table[data-m-scroll]) { overflow-x: auto; overscroll-behavior-x: contain; }
+  table[data-m-scroll] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; min-width: 120px; max-width: 180px; white-space: normal; background: var(--surface) !important; box-shadow: 1px 0 0 var(--border-subtle); }
+  table[data-m-scroll] :is(th, td):not(:first-child) { white-space: nowrap; }
+  table[data-m-scroll] td[colspan]:first-child { position: static; max-width: none; text-align: left !important; }
+}
+
+/* ---------- 4. Módulos ---------- */
+@media screen and (max-width: 991.98px) {
+  /* El catálogo de venta se desplaza con la página, sin una caja con altura propia */
+  .page-body:has(.pos-module) { overflow: visible; }
+  .pos-module .pos-workspace { grid-template-columns: minmax(0, 1fr); }
+  .pos-module .pos-panel--catalog, .pos-module .pos-panel--catalog .pos-panel__body { overflow: visible; min-height: 0; }
+  .pos-module .pos-panel--catalog .pos-results { max-height: none; overflow: visible; }
+}
+@media screen and (min-width: 768px) and (max-width: 991.98px) {
+  .erp-filter-card .erp-filter-submit { padding-inline: 4px !important; }
+  .erp-filter-card .erp-filter-submit .ti { display: none; }
+}
+@media screen and (max-width: 767.98px) {
+  /* Taller: una etapa a la vez */
+  .m-stages { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .m-stages::-webkit-scrollbar { display: none; }
+  .erp-module .m-stage { flex: 0 0 auto; min-height: var(--m-tap); padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; }
+  .erp-module .m-stage[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); }
+  .rep-module .rep-toolbar { display: none; }
+  .rep-module .rep-header-tools { display: flex; flex: 1; gap: 8px; min-width: 0; }
+  .rep-module .rep-search-wrap { flex: 1; min-width: 0; width: auto; max-width: none; }
+  .rep-module #btn-nueva-orden { width: var(--m-tap); min-width: var(--m-tap); padding: 0 !important; font-size: 0 !important; }
+  .rep-module #btn-nueva-orden .ti { margin: 0 !important; font-size: 22px; }
+  .rep-module .rep-kanban-board { overflow: visible !important; margin: 0; padding: 0; border: 0; background: transparent; }
+  .rep-module .rep-kanban-track { display: block !important; min-width: 0 !important; width: 100%; }
+  .rep-module .rep-kanban-col { display: none !important; }
+  .rep-module .rep-kanban-col.m-current { display: block !important; min-height: 0; width: 100% !important; min-width: 0 !important; max-height: none; border: 0; background: transparent; box-shadow: none; }
+  .rep-module .rep-kanban-col__head { display: none; }
+  .rep-module .rep-kanban-col__body { max-height: none; min-height: 0; overflow: visible; padding: 0; margin: 0; }
+  .rep-module .rep-card { margin-inline: 0; }
+  .rep-module .rep-card__actions { display: flex; gap: 8px; }
+  .rep-module .rep-card__actions .m-only { display: inline-flex; align-items: center; gap: 6px; }
+  .rep-module .rep-card__actions .btn-ver-orden-rep { display: none; }
+
+  /* Caja: saldo y acciones primero; los medios de pago, en una lista */
+  #caja-modulo-body { display: flex; flex-direction: column; }
+  #caja-modulo-body > .alert { order: -3; }
+  .erp-module .row:has(> * > .caja-metodo-card) { --tblr-gutter-y: 0px; }
+  .erp-module .caja-metodo-card { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: transparent; box-shadow: none; }
+  .erp-module .caja-metodo-card > .d-flex { margin: 0 !important; }
+  .erp-module .caja-metodo-card :is(.caja-metodo-bar, .caja-metodo-pct) { display: none; }
+
+  /* Cifras de resumen: la primera a todo el ancho; las demás en pareja */
+  .m-kpis { --tblr-gutter-x: 8px; --tblr-gutter-y: 8px; }
+  .m-kpis > :not(:first-child) { flex: 0 0 50%; width: 50%; }
+  .m-kpis > :not(:first-child) :is(.h1, .h2, .h3) { font-size: 17px; overflow-wrap: anywhere; }
+
+  /* Nueva orden: se desplaza el contenido; los botones quedan fijos abajo */
+  #modal-orden-reparacion.modal .rep-orden-form { flex: 1; min-height: 0; max-height: none; overflow: hidden !important; scrollbar-gutter: auto; }
+  #modal-orden-reparacion.modal .rep-orden-form > .rep-orden-modal__body { flex: 1 1 0; min-height: 0; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; }
+
+  /* Venta: buscar, tocar y cobrar */
+  .pos-module .pos-session-bar { padding: 0; margin-bottom: 8px; border: 0; background: transparent; box-shadow: none; }
+  .pos-module .pos-session-bar__meta, .pos-module .pos-session-chip--scan, .pos-module .pos-session-bar__primary .pos-session-chip:not(.pos-session-chip--live, .pos-session-chip--warn) { display: none; }
+  .pos-module .pos-session-bar__meta:has(select) { display: flex; }
+  .pos-module .pos-session-bar__meta:has(select) > .pos-session-chip { display: none; }
+  .pos-module .pos-panel--catalog { border: 0; background: transparent; box-shadow: none; }
+  .pos-module .pos-panel--catalog > .pos-panel__head { display: none; }
+  .pos-module .pos-toolbar { padding: 4px 0 8px; }
+  .pos-module .pos-panel--catalog .pos-results { padding: 0; background: transparent; }
+  .pos-module .pos-toolbar { position: sticky; top: var(--erp-shell-header-height); z-index: 5; background: var(--canvas); border: 0; }
+  .pos-module .pos-product-grid { grid-template-columns: minmax(0, 1fr); gap: var(--m-gap); }
+  .pos-module .pos-product-card { display: block; width: 100%; min-height: 60px; padding: 0; text-align: left; }
+  .pos-module .pos-product-card-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 12px !important; }
+  .pos-module .pos-product-card :is(.pos-product-card-brand, .pos-product-card-img, .pos-product-card-fallback) { display: none; }
+  .pos-module .pos-product-card-title { grid-column: 1; min-height: 0; height: auto; font-size: 15px; line-height: 1.35; }
+  .pos-module .pos-product-card-combo { grid-column: 1; }
+  .pos-module .pos-product-card-footer { grid-area: 1 / 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin: 0; padding: 0; border: 0; }
+  .pos-module .pos-product-card-price { font-size: 16px; }
+  .pos-module .pos-product-card-stock { font-size: 13px; }
+  .pos-module .pos-panel--sale[data-mobile-open="true"] { inset: 0; z-index: 1050; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  body.erp-keyboard-open .pos-module .pos-panel--sale[data-mobile-open="true"] { height: var(--erp-visible-height); max-height: var(--erp-visible-height); }
+}
+
+/* Inventario: precio y existencias a la vista; la inicial del producto no aporta en el teléfono */
+@media screen and (max-width: 991.98px) {
+  .inv-ledger .inv-thumb--letter { display: none; }
+  .inv-ledger .inv-product { gap: 8px; }
+  .inv-ledger .inv-product__name { white-space: normal !important; max-width: none !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ---------- 5. Controles, formularios y diálogos ---------- */
+.erp-mobile-field-error { display: block; margin-top: 4px; color: var(--tblr-danger, #c62828); font-size: 12px; }
+.erp-mobile-load-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 16px; padding: 12px; border-radius: var(--radius-sm); background: var(--canvas); color: var(--ink-secondary); font-size: 14px; }
+.erp-mobile-load-error { border: 1px solid var(--border-subtle); color: var(--ink); }
+.erp-mobile-load-state .btn { min-height: 44px; flex-shrink: 0; }
+
+@media screen and (max-width: 991.98px) {
+  body { font-size: 14px; }
+  body :is(#app, .modal) :is(button, input, select, textarea) { font-family: inherit; }
+  body[data-bs-theme="dark"] { --ink: #eef3fa; --ink-secondary: #afbed1; --ink-muted: #9aacbf; --border-subtle: rgba(190, 207, 229, .18); }
+  .erp-module .form-label, .modal .form-label { font-size: 12px; color: var(--ink-secondary); margin-bottom: 8px; }
+  .erp-module :is(.btn,.erp-action-btn,.nav-link), .modal :is(.btn,.erp-action-btn,.btn-close), .login-panel :is(button,input) { min-height: 44px; }
+  body #app :is(.erp-module,.modal) button { min-height: 44px; }
+  body #app :is(.erp-module,.modal) :is(.form-control,.form-select) { min-height: 44px; font-size: 16px !important; }
+  body #app .erp-module .erp-action-btn { min-width: 44px !important; min-height: 44px !important; width: auto !important; padding: 8px 12px !important; font-size: 14px !important; }
+  body #app .erp-module .erp-action-btn > span { display: inline !important; }
+  body #app .erp-module .erp-action-btn--view { color: var(--accent-color); background: var(--accent-soft); }
+  .modal .btn-close { box-sizing: border-box; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 12px; margin: 0 !important; flex-shrink: 0; }
+  .erp-module :is(button,a[role="button"]):empty { min-width: 44px; }
+  .erp-module :is(.form-control,.form-select), .modal :is(.form-control,.form-select), .login-panel input { min-height: 44px; font-size: 16px !important; line-height: 1.5; }
+  .erp-module .form-control, .modal .form-control { color: var(--ink) !important; background-color: var(--surface) !important; border-color: var(--border-subtle) !important; }
+  .erp-module .form-select, .modal .form-select { color: var(--ink) !important; background-color: var(--surface) !important; }
+  .erp-module .form-control::placeholder, .modal .form-control::placeholder { color: color-mix(in srgb, var(--ink-muted) 88%, var(--surface)); opacity: 1; }
+  .erp-module :is(.form-control,.form-select):disabled, .modal :is(.form-control,.form-select):disabled { opacity: .72; background-color: var(--canvas) !important; }
+  .erp-module :is(.text-muted,.text-secondary,.small,small), .modal :is(.small,small) { font-size: 12px; }
+  .erp-module :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+  .erp-module [aria-invalid="true"], .modal [aria-invalid="true"] { border-color: var(--tblr-danger, #c62828) !important; }
+  .erp-module :is(.badge,[class*="total"],[class*="amount"]), .modal [class*="total"] { font-variant-numeric: tabular-nums; }
+  .premium-toast-container { width: min(360px, calc(100vw - 24px)); max-width: calc(100vw - 24px); top: 68px !important; bottom: auto !important; right: 12px !important; }
+  .modal-open .premium-toast-container { z-index: 1100; }
+  .premium-toast { min-width: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; background: var(--surface); color: var(--ink); }
+  .premium-toast-title { color: var(--ink); }
+  .premium-toast-msg { color: var(--ink-secondary); font-size: 14px; }
+  .pos-module { padding-bottom: 100px; }
+  .pos-mobile-summary { font-size: 14px; }
+  .pos-mobile-summary small { font-size: 12px; }
+  .pos-panel--sale .pos-cart-line { gap: 8px; }
+  .pos-panel--sale input:not([type="checkbox"], [type="radio"]) { font-size: 16px !important; min-height: 44px; }
+  .pos-panel--sale .form-switch { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; padding-left: 0; }
+  .pos-panel--sale .form-switch .form-check-input { float: none; margin: 0 12px 0 0; }
+  .pos-panel--sale .pos-qty-stepper { height: 46px; }
+  .pos-panel--sale .pos-qty-stepper > * { height: 44px; line-height: 1; padding-block: 0; }
+  .pos-product-card__name { font-size: 14px; }
+  body.erp-keyboard-open .pos-panel--sale[data-mobile-open="true"] { bottom: auto; height: calc(var(--erp-visible-height) - 72px); max-height: calc(var(--erp-visible-height) - 72px); }
+  body.erp-keyboard-open .modal-dialog { max-height: calc(var(--erp-visible-height) - 16px); }
+  #app.login-page-wrap {
+    --login-gutter: clamp(12px, 3vw, 16px);
+    min-height: 100svh; min-height: 100dvh;
+    padding: max(var(--login-gutter), env(safe-area-inset-top)) max(var(--login-gutter), env(safe-area-inset-right)) max(var(--login-gutter), env(safe-area-inset-bottom)) max(var(--login-gutter), env(safe-area-inset-left));
+    background: var(--login-canvas, var(--canvas));
+  }
+  .login-page { max-width: 480px; min-width: 0; }
+  .login-panel { grid-template-columns: minmax(0, 1fr); min-height: 0; height: auto; }
+  .login-panel__stage { display: none; }
+  .login-panel__form { min-width: 0; min-height: 0; padding: 28px clamp(20px, 5vw, 32px) 24px; }
+  .login-panel__form::before { left: clamp(20px, 5vw, 32px); }
+  .login-panel__brand { margin-bottom: 32px; }
+  .login-panel__brand-text { min-width: 0; overflow-wrap: anywhere; }
+  .login-panel__product { font-size: 18px; }
+  .login-panel__company { font-size: 12px; }
+  .login-panel__welcome { margin-bottom: 24px; }
+  .login-panel__eyebrow, .login-panel__label { font-size: 12px; }
+  .login-panel__label { color: var(--login-muted, var(--ink-secondary)); }
+  .login-panel__title { font-size: 28px; line-height: 1.2; }
+  .login-panel__subtitle { max-width: none; font-size: 14px; }
+  .login-panel__input { min-width: 0; min-height: 52px; padding-right: 52px; color: var(--login-ink, var(--ink)); background: var(--login-input-bg, var(--canvas)); border-color: var(--border-subtle); }
+  .login-panel__input:hover { background: var(--login-input-hover, var(--canvas)); }
+  .login-panel__password-toggle { width: 44px; height: 44px; right: 4px; }
+  .login-panel__error { min-width: 0; overflow-wrap: anywhere; }
+  .login-panel__footer { padding-top: 24px; text-align: center; }
+}
+
+@media screen and (max-width: 767.98px) {
+  .erp-module { padding-inline: var(--erp-shell-gutter) !important; }
+  :is(#app, body) .modal.erp-mobile-long-modal .modal-dialog { margin: 0 !important; width: 100% !important; max-width: 100% !important; height: var(--erp-visible-height, 100dvh) !important; max-height: var(--erp-visible-height, 100dvh) !important; }
+  :is(#app, body) .modal.erp-mobile-long-modal .modal-content { height: 100% !important; max-height: 100% !important; display: flex; flex-direction: column; border-radius: 0; overflow: hidden; }
+  :is(#app, body) .modal.erp-mobile-long-modal .modal-content > form, :is(#app, body) .modal.erp-mobile-long-modal form.modal-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  :is(#app, body) .modal.erp-mobile-long-modal .modal-content > .modal-body, :is(#app, body) .modal.erp-mobile-long-modal .modal-content > form > .modal-body { flex: 1; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; padding: 16px !important; }
+  .erp-mobile-long-modal :is(.modal-header,.modal-footer) { flex-shrink: 0; padding: 12px 16px; background: var(--surface); }
+  .modal .modal-footer { gap: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .modal .modal-title { font-size: 20px; overflow-wrap: anywhere; }
+  .modal .row > [class*="col-"], .modal :is(.cli-field-grid,.rep-field-grid) { width: 100% !important; flex: 0 0 100%; grid-template-columns: minmax(0,1fr) !important; }
+  .modal :is(.form-control,.form-select) { max-width: 100%; min-width: 0; }
+  .modal form :is(.form-label,label) { white-space: normal; }
+  .modal .table-responsive { max-width: 100%; }
+  .track-card { max-width: 100%; }
+}
+
+@media screen and (max-width: 389.98px) {
+  :root { --erp-shell-gutter: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .erp-mobile-long-modal * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+@media print {
+  .erp-mobile-load-state { display: none !important; }
+}
+
+@media screen and (max-width: 991.98px) {
+  .inv-investment-summary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .inv-investment-main { grid-column: 1 / -1; }
+  .inv-investment-summary .card-body { padding: 16px; }
+  .inv-investment-toolbar { align-items: stretch; gap: 12px; }
+  .inv-investment-scope { width: 100%; }
+  .inv-investment :is(select,button) { min-height: 44px; font-size: 16px; }
+  .inv-investment-total { font-size: clamp(24px,5vw,32px); }
+  .inv-investment-total[data-long="true"] { font-size: clamp(16px,3.8vw,26px); }
+}
+
+/* Pulido 2026-11: chips y píldoras compactos en una fila desplazable (no heredan los 44px de los botones). */
+@media screen and (max-width: 991.98px) {
+  body #app .erp-module :is(.inv-chip, .pos-cat-pill, .pos-session-chip) { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+  body #app .erp-module .inv-chips,
+  body #app .erp-module #pos-categories-container {
+    display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+  }
+  body #app .erp-module .inv-chips::-webkit-scrollbar,
+  body #app .erp-module #pos-categories-container::-webkit-scrollbar { display: none; }
+  body #app .erp-module :is(.inv-chip, .pos-cat-pill) { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* ---------- 6. Cámara ---------- */
+.m-scan-btn { display: none; }
+@media screen and (max-width: 991.98px) {
+  body :is(#app, .modal) .m-scan-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: var(--m-tap); min-width: var(--m-tap); height: var(--m-tap); min-height: var(--m-tap); padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-color); font-size: 22px; }
+  .m-scan-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+  /* El botón ocupa el final del campo, a la altura del control */
+  :is(.erp-module, .modal) :has(> .m-scan-btn):not(.prod-barcode-ticket__row, .input-group, .prod-form-serial-input) { position: relative; padding-right: 52px; }
+  :is(.erp-module, .modal) :has(> .m-scan-btn):not(.prod-barcode-ticket__row, .input-group, .prod-form-serial-input) > .m-scan-btn { position: absolute; right: 0; bottom: 0; }
+  .erp-module [class*="col-"]:has(> .m-scan-btn) { padding-right: calc(52px + var(--tblr-gutter-x, 1rem) * .5) !important; }
+  .erp-module [class*="col-"]:has(> .m-scan-btn) > .m-scan-btn { right: calc(var(--tblr-gutter-x, 1rem) * .5) !important; }
+  .erp-module .pos-search-wrap:has(> .m-scan-btn) { padding: 0 52px 8px 0; }
+  .erp-module .pos-search-wrap > .m-scan-btn { bottom: 8px !important; }
+  /* Listas de seriales: botón propio debajo del cuadro */
+  :is(.erp-module, .modal) :has(> textarea ~ .m-scan-btn) { padding-right: 0 !important; }
+  body :is(#app, .modal) textarea ~ .m-scan-btn { position: static !important; width: 100%; margin-top: 8px; gap: 8px; }
+  textarea ~ .m-scan-btn::after { content: 'Escanear con la cámara'; font-size: 14px; }
+  .input-group > .m-scan-btn { border-radius: 0 !important; }
+}
+.m-scan { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; }
+.m-scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.m-scan__bar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; background: rgba(0, 0, 0, .6); }
+.m-scan__title { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 17px; font-weight: 600; }
+.m-scan__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 22px; }
+.m-scan__btn[hidden] { display: none; }
+.m-scan__btn[aria-pressed="true"] { background: #fff; color: #000; }
+.m-scan__frame { position: absolute; top: 42%; left: 50%; width: min(88vw, 520px); height: min(32vh, 220px); transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); }
+.m-scan[data-state="ok"] .m-scan__frame { border-color: #4ade80; }
+.m-scan[data-state="warn"] .m-scan__frame { border-color: #fbbf24; }
+.m-scan[data-state="error"] .m-scan__frame { display: none; }
+.m-scan__foot { position: absolute; inset: auto 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .7); }
+.m-scan__status { min-height: 48px; margin: 0 0 12px; font-size: 16px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+.m-scan__done { width: 100%; min-height: 48px; }
+.m-scan :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.m-scan .premium-toast-container { top: calc(68px + env(safe-area-inset-top)) !important; }
+
+/* ---------- 8. Colores legibles ----------
+   Las clases de color fijo de Tabler no se adaptan al tema; aquí se ajusta el tema claro, en todos los tamaños. El oscuro está al final de custom.css. */
+@media screen {
+  :is(#app, .modal) .badge.bg-yellow.text-white { color: #2b1d00 !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .text-success { color: #18794e !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .badge:is(.bg-success-lt, .bg-green-lt) { color: #18794e !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .table thead th { color: #526077 !important; }
+  [data-bs-theme="light"] :is(#app, .modal) .badge:is(.bg-orange-lt, .bg-warning-lt, .bg-yellow-lt) { color: #a03d00 !important; }
+  :is(#app, .modal) .btn-success:not(:disabled) { background-color: #18794e; border-color: #18794e; color: #fff; }
+}

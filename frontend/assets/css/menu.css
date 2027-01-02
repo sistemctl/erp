@@ -1,0 +1,119 @@
+/*
+ * Panel izquierdo del computador (≥ 992 px). En celular y tableta manda mobile.css.
+ * El ancho sale de --sidebar-width (Configuración → Apariencia).
+ */
+.side { display: none; }
+.side__theme .erp-theme-btn.is-active { display: none; } /* un solo botón: ofrece el tema contrario */
+.pos-session-bar__title { display: none; }
+
+/* Botones de la cabecera de cada pantalla: uno principal y los demás discretos */
+#app .erp-module .erp-header__actions .btn:is(.btn-warning, .btn-outline-secondary, .btn-outline-primary) {
+  border: 1px solid var(--border-subtle); background: var(--surface); color: var(--ink); box-shadow: none;
+}
+#app .erp-module .erp-header__actions .btn:is(.btn-warning, .btn-outline-secondary, .btn-outline-primary):is(:hover, .show) { background: var(--accent-soft); border-color: var(--accent-color); }
+
+/* Acciones rápidas: visibles sin competir con el botón principal de la pantalla */
+.erp-quick-actions-trigger, .erp-quick-actions-trigger:disabled { --q: var(--accent-color); border: 1px solid color-mix(in srgb, var(--q) 22%, transparent); background: color-mix(in srgb, var(--q) 9%, var(--surface)); color: var(--accent-hover); box-shadow: none; font-weight: 700; }
+.erp-quick-actions-trigger:is(:hover, .show, :active) { background: color-mix(in srgb, var(--q) 16%, var(--surface)); color: var(--accent-hover); border-color: var(--q); }
+[data-bs-theme="dark"] .erp-quick-actions-trigger { --q: #7db0ff; color: #a9caff; }
+
+/* Filtros: el buscador primero y todo en una fila mientras quepa (en teléfono se pliegan, ver mobile.css) */
+@media screen and (min-width: 768px) {
+  .erp-module :is(.erp-filter-card, [data-m-filter]) .row.align-items-end { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .erp-module :is(.erp-filter-card, [data-m-filter]) .row.align-items-end > * { flex: 1 1 128px; width: auto; max-width: 210px; margin: 0; padding: 0; }
+  .erp-module :is(.erp-filter-card, [data-m-filter]) .row.align-items-end > :has(input:is([type="text"], [type="search"])) { order: -1; flex: 3 1 210px; max-width: 420px; }
+  .erp-module :is(.erp-filter-card, [data-m-filter]) .row.align-items-end > :not(:has(input, select)) { flex: 0 0 auto; max-width: none; }
+  .erp-module :is(.erp-filter-card, [data-m-filter]) .row.align-items-end > :has(.inv-filter-inline) { flex: 1 1 700px; max-width: none; }
+  .erp-module .inv-filter-meta { margin-left: auto; }
+  .erp-module .card-header > .card-header-tabs { margin: 0 -8px; padding: 0; }
+}
+
+@media screen and (min-width: 768px) and (max-width: 991.98px) {
+  .erp-module .inv-chip { padding-inline: 10px; }
+  body #app .erp-module .inv-filter-meta .inv-clear-filters { width: 44px; min-width: 44px; padding: 0 !important; font-size: 0 !important; }
+  body #app .erp-module .inv-filter-meta .inv-clear-filters .ti { margin: 0 !important; font-size: 18px !important; }
+}
+
+@media screen and (min-width: 992px) {
+  :root { --side-w: var(--sidebar-width); --side-pad: 12px; --erp-shell-header-height: 0px; }
+  .menu-compacto { --side-w: 68px; }
+  .page-wrapper > .navbar.erp-topbar { display: none !important; }
+  .page > .page-wrapper { margin-left: var(--side-w) !important; transition: margin-left .2s var(--ease-fluid); }
+  .page-body { margin-top: 0; padding-top: 18px !important; }
+  body:has(.page-body .pos-module) .page-body { padding-top: 10px !important; }
+
+  #sidebar-container.navbar-vertical.navbar-expand-lg { width: var(--side-w) !important; padding: 0; overflow: visible; align-items: stretch; transition: width .2s var(--ease-fluid); }
+  .side { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+
+  .side__head { flex: none; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px 0 var(--side-pad); }
+  .side__head .navbar-brand { flex: 1; min-width: 0; height: auto; min-height: 0; margin: 0 !important; padding: 0 4px !important; border: 0; overflow: hidden; }
+  .side__head .navbar-brand { justify-content: flex-start; }
+  .side__head .navbar-brand a { flex: 1; min-width: 0; }
+  /* El nombre del negocio pasa a una segunda línea si no cabe junto al logo. */
+  .side__head .navbar-brand a > div > div { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+  .side__head .sidebar-logo { flex: none; }
+  .side__icon-btn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-size: 18px; }
+  .side__icon-btn:hover { background: var(--accent-soft); color: var(--accent-color); }
+
+  .side__quick { flex: none; padding: 0 var(--side-pad); }
+  .side__quick .erp-quick-actions-trigger { width: 100%; min-height: 38px; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
+  .side__quick .dropdown-menu { top: 100%; left: var(--side-pad); margin-top: 6px; }
+
+  .side__search { flex: none; position: relative; margin: 8px var(--side-pad) 4px; }
+  .side__search .ti { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
+  .side__search .form-control { min-height: 34px; padding: 4px 10px 4px 34px !important; border-radius: 10px; font-size: 13px; background: var(--canvas); }
+
+  .side__list { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px var(--side-pad) 12px; scrollbar-width: thin; }
+  .side__group { margin-top: 6px; }
+  .side__label { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 28px; margin: 0; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: left; }
+  .side__toggle:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .side__toggle .ti { font-size: 14px; transform: rotate(-90deg); transition: transform .15s; }
+  .side__group.is-open .side__toggle .ti { transform: none; }
+  .side__group > ul { display: none; flex-direction: column; margin: 0; padding: 0; }
+  .side__group.is-open > ul, .is-filtering .side__group > ul { display: flex; }
+  .side .navbar-nav .nav-item { margin: 1px 0 !important; }
+  .side .navbar-nav .nav-link { display: flex; align-items: center; justify-content: flex-start; min-height: 34px; padding: 5px 10px !important; border-radius: 9px !important; font-size: 13px !important; }
+  .side .navbar-nav .nav-link-icon { display: grid; place-items: center; width: 20px; height: 20px; margin-right: 10px !important; }
+  .side .navbar-nav .nav-item.active .nav-link { font-weight: 700 !important; }
+  .side .navbar-nav .nav-item::after, .side .navbar-nav .nav-link::after { content: none !important; }
+  .side__empty { margin: 16px 10px; color: var(--ink-secondary); font-size: 13px; }
+  .side [hidden] { display: none !important; }
+
+  .side__foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px; border-top: 1px solid var(--border-subtle); }
+  .side__user { flex: 1; min-width: 0; position: relative; }
+  .side__user-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; }
+  .side__user-btn:is(:hover, .show) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .side__user-btn .erp-user-avatar { flex: none; }
+  .side__user-meta { min-width: 0; line-height: 1.3; }
+  .side__user-meta :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side__user-meta strong { font-size: 13px; }
+  .side__user-meta small { color: var(--ink-secondary); font-size: 12px; }
+  .side__user .dropdown-menu { inset: auto auto 100% 0; margin-bottom: 8px; min-width: 240px; }
+  .side__theme { flex: none; }
+  .side__theme .erp-theme-btn { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
+  .side :is(.side__icon-btn, .side__label, .side__user-btn, .nav-link, .erp-theme-btn, .erp-quick-actions-trigger):focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+
+  /* Solo iconos */
+  .menu-compacto .side { --side-pad: 10px; }
+  .menu-compacto .side :is(.navbar-brand, .side__search, .nav-link-title, .side__user-meta, .erp-quick-actions-label, .side__label) { display: none !important; }
+  .menu-compacto .side__head { justify-content: center; padding: 0; }
+  .menu-compacto .side__quick .erp-quick-actions-trigger { padding: 0; font-size: 18px; }
+  .menu-compacto .side__group > ul { display: flex; }
+  .menu-compacto .side__group + .side__group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+  .menu-compacto .side__list { scrollbar-width: none; }
+  .menu-compacto .side__list::-webkit-scrollbar { display: none; }
+  .menu-compacto .side .navbar-nav .nav-link { justify-content: center; min-height: 36px; padding: 0 !important; }
+  .menu-compacto .side .navbar-nav .nav-link-icon { margin: 0 !important; }
+  .menu-compacto .side__foot { flex-direction: column; }
+  .menu-compacto .side__user { flex: none; }
+
+  /* Un solo título por pantalla */
+  .erp-header { gap: 8px 16px; margin-bottom: 12px; padding-bottom: 0; border-bottom: 0; }
+  #app .erp-header__title { font-size: 22px; }
+  #app .erp-header__sub { font-size: 13px; }
+  .erp-header__actions { gap: 8px; }
+  .erp-header__actions .rep-header-tools { flex-wrap: nowrap; }
+  .erp-module .erp-header__actions .btn { min-height: 36px; padding: 6px 14px !important; font-size: 13px !important; }
+  .pos-session-bar__title { display: block; margin: 0 8px 0 4px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { #sidebar-container.navbar-vertical.navbar-expand-lg, .page > .page-wrapper, .side__toggle .ti { transition: none; } }

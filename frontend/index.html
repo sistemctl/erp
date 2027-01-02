@@ -3,19 +3,29 @@
   <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
+    <meta name="theme-color" content="#ffffff"/>
     <title>ERP TechStore Colombia</title>
-    <!-- Google Fonts Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="/assets/img/app-favicon.svg">
+    <!-- Icono de pantalla de inicio (iPhone y Android): ver backend/utils/iconos.ts -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta id="app-title" name="apple-mobile-web-app-title" content="ERP">
+    <!-- Estilos, letra, iconos y gráficas salen del propio servidor: el ERP abre aunque fallen otros sitios -->
+    <link rel="preload" href="/assets/vendor/plus-jakarta-sans-5.3.1/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Tabler CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/tabler.min.css">
+    <link rel="stylesheet" href="/assets/vendor/tabler-core-1.0.0-beta20/css/tabler.min.css">
     <!-- Tabler Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link rel="stylesheet" href="/assets/vendor/tabler-icons-3.50.0/tabler-icons.min.css">
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="/assets/css/custom.css">
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/assets/css/custom.css?v=3.0.125">
+    <link rel="stylesheet" href="/assets/css/base.css?v=3.0.125">
+    <link rel="stylesheet" href="/assets/css/menu.css?v=3.0.125">
+    <link rel="stylesheet" href="/assets/css/panel.css?v=3.0.125">
+    <link rel="stylesheet" href="/assets/css/mobile.css?v=3.0.125">
+    <!-- Chart.js -->
+    <script src="/assets/vendor/chart.js-4.6.1/chart.umd.min.js" defer></script>
+    <!-- JsBarcode para etiquetas de inventario -->
+    <script src="/assets/vendor/jsbarcode-3.11.6/JsBarcode.all.min.js" defer></script>
   </head>
   <body class="layout-fluid">
     <div id="app" class="page">
@@ -25,14 +35,14 @@
           <div class="mb-3">
             <div class="spinner-border text-primary" role="status"></div>
           </div>
-          <div class="text-secondary">Cargando sistema...</div>
+          <div class="text-secondary">Cargando sistema…</div>
         </div>
       </div>
     </div>
 
-    <!-- Tabler Core JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/js/tabler.min.js"></script>
+    <!-- Tabler Core JS (data-cfasync evita que Cloudflare Rocket Loader rompa los scripts) -->
+    <script data-cfasync="false" src="/assets/vendor/tabler-core-1.0.0-beta20/js/tabler.min.js" defer></script>
     <!-- App Entry Point: defer garantiza que el DOM está listo antes de ejecutar el módulo -->
-    <script type="module" src="/assets/js/app.js" defer></script>
+    <script data-cfasync="false" type="module" src="/assets/js/app.js?v=3.0.125" defer></script>
   </body>
 </html>
