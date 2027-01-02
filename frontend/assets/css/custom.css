@@ -12315,6 +12315,8 @@ body.una-sede .pos-session-chip[title="Sede"] { display: none !important; }
 .wa-msj--bot { background: #475569; }
 .wa-msj__autor, .wa-msj__pie, .wa-msj__error { display: block; font-size: var(--type-caption); opacity: .85; }
 .wa-msj__pie { margin-top: 3px; text-align: right; }
+.wa-msj__botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wa-msj__botones span { padding: 3px 12px; border: 1px solid currentColor; border-radius: 999px; font-size: var(--type-caption); }
 .wa-msj__pie .ti { color: inherit !important; }
 .wa-msj__error { font-weight: 600; opacity: 1; }
 .chatbot-msj--cliente a { color: inherit; text-decoration: underline; }

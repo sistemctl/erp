@@ -74,10 +74,14 @@ export interface WhatsappEstadoDTO {
 export interface WhatsappChat {
   id: UUID; nombre: string; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: UUID | null; asignadoNombre: string | null;
   noLeidos: number; esperandoDesde: string | null; ultimoMensajeEn: string | null; ventanaHasta: string | null; ultimoTexto: string;
+  /** Si el cliente autorizó el tratamiento de sus datos; null: no ha respondido. */
+  consentimiento: 'aceptado' | 'rechazado' | null; consentimientoEn: string | null;
 }
 export interface WhatsappMensaje {
   id: UUID; rol: 'cliente' | 'bot' | 'asesor'; tipo: string; contenido: string; archivo: { mime: string; nombre: string | null } | null; autor: string | null;
   envio: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido' | null; errorEnvio: string | null; createdAt: string;
+  /** Se envió con los botones Acepto y No acepto. */
+  permiso: boolean;
 }
 export interface WhatsappResumen { esperando: number; }
 export interface ChatbotRespuesta {

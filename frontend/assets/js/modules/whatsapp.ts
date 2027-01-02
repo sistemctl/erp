@@ -73,7 +73,7 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
     const envio = m.envio ? ENVIOS[m.envio] : null;
     const archivo = m.archivo ? `<div class="wa-archivo" data-archivo="${m.id}"><button type="button" class="btn btn-sm btn-outline-secondary">${ARCHIVOS[m.tipo] ?? 'Abrir archivo'}</button></div>` : '';
     const texto = m.contenido ? conFormato(m.contenido) : m.archivo ? '' : '<em>Mensaje que no se puede mostrar. Revísalo con el cliente.</em>';
-    return `<div class="chatbot-msj chatbot-msj--${m.rol === 'cliente' ? 'bot' : 'cliente'}${m.rol === 'bot' ? ' wa-msj--bot' : ''}">${m.rol === 'cliente' ? '' : `<span class="wa-msj__autor">${m.rol === 'bot' ? 'Bot' : escapeHtml(m.autor ?? 'Asesor')}</span>`}${archivo}${texto}<span class="wa-msj__pie">${hora(m.createdAt)}${envio ? ` <i class="ti ${envio.icono}" title="${envio.texto}" aria-label="${envio.texto}"></i>` : ''}</span>${m.errorEnvio ? `<span class="wa-msj__error">${escapeHtml(m.errorEnvio)}</span>` : ''}</div>`;
+    return `<div class="chatbot-msj chatbot-msj--${m.rol === 'cliente' ? 'bot' : 'cliente'}${m.rol === 'bot' ? ' wa-msj--bot' : ''}">${m.rol === 'cliente' ? '' : `<span class="wa-msj__autor">${m.rol === 'bot' ? 'Bot' : escapeHtml(m.autor ?? 'Asesor')}</span>`}${archivo}${texto}${m.permiso ? '<span class="wa-msj__botones"><span>Acepto</span><span>No acepto</span></span>' : ''}<span class="wa-msj__pie">${hora(m.createdAt)}${envio ? ` <i class="ti ${envio.icono}" title="${envio.texto}" aria-label="${envio.texto}"></i>` : ''}</span>${m.errorEnvio ? `<span class="wa-msj__error">${escapeHtml(m.errorEnvio)}</span>` : ''}</div>`;
   };
   const pintarEstado = () => {
     if (!actual) return;
@@ -82,8 +82,9 @@ export async function initWhatsapp(container: HTMLElement): Promise<void> {
     requireElement('wa-acciones', HTMLElement).innerHTML = `${chat.estado === 'bot' || chat.asignadoA !== usuario.id ? '<button type="button" class="btn btn-sm btn-primary" data-accion="tomar">Tomar chat</button>' : ''}
       ${chat.estado === 'persona' ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-accion="devolver">Devolver al bot</button>' : ''}
       ${usuario.rol === 'gerente_sede' ? '' : '<button type="button" class="btn btn-sm btn-icon btn-ghost-danger" data-accion="eliminar" aria-label="Eliminar chat" title="Eliminar chat"><i class="ti ti-trash" aria-hidden="true"></i></button>'}`;
-    requireElement('wa-estado', HTMLElement).textContent = chat.estado === 'bot' ? 'El bot está respondiendo. Si escribes, tomas el chat.'
-      : `${chat.asignadoNombre ? `Atiende ${chat.asignadoNombre}` : 'Espera a un asesor'}${chat.motivo ? ` · ${chat.motivo}` : ''}`;
+    requireElement('wa-estado', HTMLElement).textContent = (chat.estado === 'bot' ? 'El bot está respondiendo. Si escribes, tomas el chat.'
+      : `${chat.asignadoNombre ? `Atiende ${chat.asignadoNombre}` : 'Espera a un asesor'}${chat.motivo ? ` · ${chat.motivo}` : ''}`)
+      + (chat.consentimiento && chat.consentimientoEn ? ` · ${chat.consentimiento === 'aceptado' ? 'Aceptó' : 'No aceptó'} el uso de sus datos el ${dia(chat.consentimientoEn)}, ${hora(chat.consentimientoEn)}` : ' · Aún no acepta el uso de sus datos');
     const campo = requireElement('wa-texto', HTMLTextAreaElement);
     campo.disabled = vencida; requireElement('wa-enviar', HTMLButtonElement).disabled = vencida || ocupado;
     campo.placeholder = vencida ? 'Pasaron 24 horas. Podrás escribir cuando el cliente vuelva a escribirte.' : 'Escribe una respuesta…';

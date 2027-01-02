@@ -46,12 +46,18 @@ async function graph(token: string, ruta: string, cuerpo?: unknown): Promise<Rec
 
 const id = (valor: string) => encodeURIComponent(valor);
 
+/** Límites de Meta para mensajes con botones: 1.024 caracteres de texto y 20 por título. */
+export const MAX_TEXTO_BOTONES = 1024;
+export interface BotonWhatsapp { id: string; titulo: string; }
 /** Devuelve el identificador del mensaje. Aceptado no es entregado: eso llega por el webhook. */
-export async function enviarTexto({ phoneId, token }: CredencialesWhatsapp, destino: DestinoWhatsapp, texto: string): Promise<string | null> {
+export async function enviarTexto({ phoneId, token }: CredencialesWhatsapp, destino: DestinoWhatsapp, texto: string, botones: readonly BotonWhatsapp[] = []): Promise<string | null> {
   const datos = await graph(token, `${id(phoneId)}/messages`, {
     messaging_product: 'whatsapp', recipient_type: 'individual',
     ...(destino.telefono ? { to: destino.telefono } : { recipient: destino.contacto }),
-    type: 'text', text: { preview_url: false, body: texto }
+    ...(botones.length ? {
+      type: 'interactive',
+      interactive: { type: 'button', body: { text: texto.slice(0, MAX_TEXTO_BOTONES) }, action: { buttons: botones.map(b => ({ type: 'reply', reply: { id: b.id, title: b.titulo } })) } }
+    } : { type: 'text', text: { preview_url: false, body: texto } })
   });
   return (datos.messages as { id?: string }[] | undefined)?.[0]?.id ?? null;
 }

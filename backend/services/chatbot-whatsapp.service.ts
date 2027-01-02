@@ -10,6 +10,10 @@ import { TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { getPublicOrigin } from '../utils/public-url';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 import { TEXTO_PERSONA } from './chatbot-motor';
+import {
+  aceptaExpresamente, AVISO_DATOS, BOTONES_PERMISO, decisionDeBoton, leerDecision, MOTIVO_RECHAZO, MOTIVO_SIN_RESPUESTA, PERMISO, PERMISO_FIN, RESULTADOS_PERMISO,
+  TEXTO_GRACIAS, TEXTO_RECHAZO, TEXTO_RECORDATORIO, TEXTO_SIN_RESPUESTA, textoPermiso
+} from './chatbot-permiso';
 import { consultarIA, leerClave, MAX_CARACTERES, obtenerConfig, respuestasDeHoy } from './chatbot.service';
 import { enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
 
@@ -23,7 +27,8 @@ const MAX_RETRASO_MS = 30 * 60_000;
 const MAX_POR_CONTACTO = 30;
 export const USO_TOKEN = 'whatsapp:token';
 export const USO_SECRETO = 'whatsapp:secreto';
-export const AVISO_DATOS = 'Este chat usa un asistente con inteligencia artificial. Al continuar, autorizas a {empresa} a tratar los datos que nos escribas para atender tu solicitud. Puedes pedir por aquí que los consultemos, corrijamos o eliminemos.';
+/** Lo que el cliente alcanzó a escribir antes de ver la pregunta del permiso no merece un recordatorio. */
+const MARGEN_PERMISO_MS = 20_000;
 
 export function credenciales(config: ConfigModel): CredencialesWhatsapp | null {
   const token = descifrar(config.waToken, USO_TOKEN);
@@ -96,12 +101,19 @@ async function guardarEntrante(m: Objeto, contactos: Objeto[]): Promise<string |
     const conversacion = await ChatbotConversacion.findOne({ where: { contacto }, transaction, lock: transaction.LOCK.UPDATE })
       ?? await ChatbotConversacion.create({ canal: 'whatsapp', contacto }, { transaction });
     // Ya atendida y sin movimiento en un día: el bot vuelve a recibir.
-    const retoma = conversacion.estado === 'persona' && !conversacion.esperandoDesde && ahora.getTime() - (conversacion.ultimoMensajeEn?.getTime() ?? 0) > DIA_MS;
+    const descansado = conversacion.estado === 'persona' && !conversacion.esperandoDesde && ahora.getTime() - (conversacion.ultimoMensajeEn?.getTime() ?? 0) > DIA_MS;
+    // Pasó al equipo solo por no dar permiso, nadie lo ha tomado y ahora lo da.
+    const porPermiso = conversacion.estado === 'persona' && !conversacion.asignadoA && [MOTIVO_RECHAZO, MOTIVO_SIN_RESPUESTA].includes(conversacion.motivo ?? '');
+    const decision = decisionDeBoton(objeto(objeto(m.interactive).button_reply).id)
+      ?? (datos.tipo !== 'texto' ? null : porPermiso ? (aceptaExpresamente(datos.contenido) ? 'acepto' as const : null)
+        : conversacion.estado === 'bot' && conversacion.permisoVeces > 0 ? leerDecision(datos.contenido) : null);
+    const retoma = descansado || (porPermiso && decision === 'acepto');
     const conBot = conversacion.estado === 'bot' || retoma;
-    await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'cliente', waId, ...datos, atendido: !conBot }, { transaction });
+    await ChatbotMensaje.create({ conversacionId: conversacion.id, rol: 'cliente', waId, ...datos, resultado: decision, atendido: !conBot }, { transaction });
     await conversacion.update({
       ...(telefono ? { telefono } : {}), ...(nombre ? { nombre } : {}),
-      ...(retoma ? { estado: 'bot' as const, motivo: null, asignadoA: null, intentosReparacion: 0 } : {}),
+      ...(retoma ? { estado: 'bot' as const, motivo: null, asignadoA: null, intentosReparacion: 0, permisoVeces: 0, esperandoDesde: null } : {}),
+      ...(decision ? { consentimiento: decision === 'acepto' ? 'aceptado' as const : 'rechazado' as const, consentimientoEn: ahora } : {}),
       noLeidos: conversacion.noLeidos + 1, ultimoMensajeEn: ahora,
       ultimoClienteEn: new Date(Math.max(enviado.getTime(), conversacion.ultimoClienteEn?.getTime() ?? 0)),
       ...(conBot || conversacion.esperandoDesde ? {} : { esperandoDesde: ahora })
@@ -171,18 +183,33 @@ export async function atender(id: string): Promise<void> {
   try { while (await atenderPendientes(id)); } finally { enCurso.delete(id); }
 }
 
-/** El aviso de datos va con la primera respuesta; si esa no se entregó, hay que repetirlo. */
-async function faltaAviso({ id, avisoEn }: ConversacionModel): Promise<boolean> {
-  if (!avisoEn) return true;
-  const conAviso = await ChatbotMensaje.findOne({ attributes: ['envio'], where: { conversacionId: id, rol: 'bot', createdAt: { [Op.gte]: avisoEn } }, order: [['createdAt', 'ASC']] });
-  return conAviso?.envio === 'fallido';
+/** Qué hacer mientras el cliente no haya aceptado: preguntar, recordar una vez o pasar al equipo. */
+async function turnoPermiso(config: ConfigModel, conversacion: ConversacionModel, pendientes: MensajeModel[]): Promise<Turno> {
+  if (pendientes.some(m => m.resultado === 'no_acepto')) return { motivo: MOTIVO_RECHAZO, texto: TEXTO_RECHAZO, resultado: PERMISO_FIN };
+  const veces = conversacion.permisoVeces;
+  if (!veces) {
+    const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda', origen = getPublicOrigin();
+    return { motivo: null, texto: textoPermiso(config, empresa, config.privacidad?.publicada && origen ? `${origen}/privacidad` : null), resultado: PERMISO, permisoVeces: 1 };
+  }
+  const ultimo = pendientes[pendientes.length - 1].createdAt.getTime();
+  if (ultimo - (conversacion.avisoEn?.getTime() ?? 0) < MARGEN_PERMISO_MS) return { motivo: null, permisoVeces: veces };
+  return veces === 1 ? { motivo: null, texto: TEXTO_RECORDATORIO, resultado: PERMISO, permisoVeces: 2 }
+    : { motivo: MOTIVO_SIN_RESPUESTA, texto: TEXTO_SIN_RESPUESTA, resultado: PERMISO_FIN };
+}
+
+const FUERA_DEL_PERMISO = { [Op.or]: [{ resultado: null }, { resultado: { [Op.notIn]: RESULTADOS_PERMISO } }] };
+/** Lo que el cliente preguntó antes de aceptar y nadie le ha contestado. */
+async function sinResponder(id: string): Promise<MensajeModel[]> {
+  const ultima = await ChatbotMensaje.findOne({ attributes: ['createdAt'], where: { conversacionId: id, rol: { [Op.ne]: 'cliente' }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']] });
+  const desde = new Date(Math.max(ultima?.createdAt.getTime() ?? 0, Date.now() - DIA_MS));
+  return (await ChatbotMensaje.findAll({ where: { conversacionId: id, rol: 'cliente', createdAt: { [Op.gt]: desde }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 10 })).reverse();
 }
 
 /** Contesta los mensajes acumulados. Devuelve true si conviene revisar si llegaron más. */
 async function atenderPendientes(id: string): Promise<boolean> {
-  const [config, conversacion, pendientes] = await Promise.all([
-    obtenerConfig(), ChatbotConversacion.findByPk(id), ChatbotMensaje.findAll({ where: { conversacionId: id, rol: 'cliente', atendido: false }, order: [['createdAt', 'ASC']] })
-  ]);
+  // La conversación se lee después: así nunca es más vieja que una aceptación ya recibida.
+  const pendientes = await ChatbotMensaje.findAll({ where: { conversacionId: id, rol: 'cliente', atendido: false }, order: [['createdAt', 'ASC']] });
+  const [config, conversacion] = await Promise.all([obtenerConfig(), ChatbotConversacion.findByPk(id)]);
   if (!conversacion || conversacion.estado !== 'bot' || !pendientes.length) return false;
   const ids = pendientes.map(m => m.id), cred = credenciales(config);
 
@@ -190,12 +217,23 @@ async function atenderPendientes(id: string): Promise<boolean> {
     ?? (Date.now() - pendientes[0].createdAt.getTime() > MAX_RETRASO_MS || Date.now() - (conversacion.ultimoClienteEn?.getTime() ?? 0) > MAX_RETRASO_MS ? 'El mensaje llegó con retraso' : null);
   if (silencio || !cred) { await cerrarTurno(id, ids, { motivo: silencio ?? '' }); return false; }
 
+  const responder = async (turno: Turno) => {
+    if (turno.texto && turno.motivo && config.horario.trim()) turno.texto += `\n\nHorario de atención: ${config.horario.trim()}`;
+    const mensaje = await cerrarTurno(id, ids, turno);
+    if (mensaje) await entregar(config, cred, conversacion, mensaje);
+    return !!mensaje;
+  };
+  if (conversacion.consentimiento !== 'aceptado') return responder(await turnoPermiso(config, conversacion, pendientes));
+
   const ultimoWaId = pendientes[pendientes.length - 1].waId;
   if (ultimoWaId) void mostrarEscribiendo(cred, ultimoWaId).catch(() => { /* solo es un detalle visual */ });
 
+  const preguntas = pendientes.some(m => m.resultado === 'acepto') ? await sinResponder(id) : pendientes;
+  if (!preguntas.length) return responder({ motivo: null, texto: TEXTO_GRACIAS, resultado: 'ok' });
+
   const clave = leerClave(config, config.proveedor);
   const delContacto = await ChatbotMensaje.count({ where: { conversacionId: id, rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
-  const sinIA = pendientes.some(m => m.tipo !== 'texto') ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
+  const sinIA = preguntas.some(m => m.tipo !== 'texto') ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
     : !clave ? 'Falta la clave de la IA'
     : delContacto >= MAX_POR_CONTACTO ? 'El cliente llegó al máximo de respuestas del bot por hoy'
     : await respuestasDeHoy() >= config.limiteDiario ? 'Se alcanzó el límite diario de respuestas' : null;
@@ -204,10 +242,10 @@ async function atenderPendientes(id: string): Promise<boolean> {
   let texto: string;
   if (sinIA || !clave) { texto = TEXTO_PERSONA; turno.motivo = sinIA; }
   else {
-    const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: ids } }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()
+    const historial = (await ChatbotMensaje.findAll({ where: { conversacionId: id, id: { [Op.notIn]: [...ids, ...preguntas.map(m => m.id)] }, ...FUERA_DEL_PERMISO }, order: [['createdAt', 'DESC']], limit: 12 })).reverse()
       .filter(m => m.rol === 'cliente' || m.envio !== 'fallido').map(m => ({ rol: m.rol, contenido: aTexto(m), trazas: m.trazas }));
     const { r, duracionMs, intentosReparacion } = await consultarIA({
-      config, proveedor: config.proveedor, clave, mensaje: pendientes.map(m => m.contenido).join('\n').slice(-MAX_CARACTERES), historial,
+      config, proveedor: config.proveedor, clave, mensaje: preguntas.map(m => m.contenido).join('\n').slice(-MAX_CARACTERES), historial,
       intentosReparacion: conversacion.intentosReparacion, urlPublica: getPublicOrigin() ?? ''
     });
     texto = r.texto;
@@ -215,22 +253,14 @@ async function atenderPendientes(id: string): Promise<boolean> {
     turno.intentosReparacion = intentosReparacion;
     turno.ia = { proveedor: config.proveedor, tokensEntrada: r.uso.entrada, tokensSalida: r.uso.salida, costoUsd: r.costoUsd.toFixed(6), duracionMs, trazas: r.trazas, resultado: r.resultado };
   }
-  if (turno.motivo && config.horario.trim()) texto += `\n\nHorario de atención: ${config.horario.trim()}`;
-  if (await faltaAviso(conversacion)) {
-    const empresa = (await ConfiguracionSistema.findOne({ attributes: ['empresa'] }))?.empresa || 'la tienda';
-    const enlace = config.privacidad?.publicada && getPublicOrigin() ? `\nPolítica de privacidad: ${getPublicOrigin()}/privacidad` : '';
-    texto = [config.bienvenida.trim(), texto, `_${(config.avisoDatos || AVISO_DATOS).replaceAll('{empresa}', empresa)}_${enlace}`].filter(Boolean).join('\n\n');
-    turno.aviso = true;
-  }
   turno.texto = formatoWhatsapp(texto);
-  const mensaje = await cerrarTurno(id, ids, turno);
-  if (!mensaje) return false;
-  await entregar(config, cred, conversacion, mensaje);
-  return true;
+  return responder(turno);
 }
 
 interface Turno {
-  motivo: string | null; texto?: string; intentosReparacion?: number; aviso?: boolean;
+  motivo: string | null; texto?: string; intentosReparacion?: number; resultado?: string;
+  /** Preguntas del permiso que siguen sin respuesta; si falta, ya no hay ninguna pendiente. */
+  permisoVeces?: number;
   ia?: Pick<MensajeModel, 'proveedor' | 'tokensEntrada' | 'tokensSalida' | 'costoUsd' | 'duracionMs' | 'trazas' | 'resultado'>;
 }
 /** Registra el turno antes de enviarlo. null: no hay nada que enviar (por ejemplo, un asesor tomó el chat mientras tanto). */
@@ -242,13 +272,13 @@ async function cerrarTurno(id: string, ids: string[], turno: Turno): Promise<Men
     const ahora = new Date();
     await actual.update({
       ...(turno.intentosReparacion === undefined ? {} : { intentosReparacion: turno.intentosReparacion }),
-      ...(turno.aviso ? { avisoEn: ahora } : {}), ...(turno.texto ? { ultimoMensajeEn: ahora } : {}),
+      permisoVeces: turno.permisoVeces ?? 0, ...(turno.resultado === PERMISO ? { avisoEn: ahora } : {}), ...(turno.texto ? { ultimoMensajeEn: ahora } : {}),
       ...(turno.motivo ? { estado: 'persona' as const, motivo: turno.motivo.slice(0, 255), esperandoDesde: ahora } : { noLeidos: 0 })
     }, { transaction });
     // Lo que llegó mientras tanto queda para la persona que atienda.
     if (turno.motivo) await ChatbotMensaje.update({ atendido: true }, { where: { conversacionId: id, atendido: false }, transaction });
     if (!turno.texto) return null;
-    return ChatbotMensaje.create({ conversacionId: id, rol: 'bot', contenido: turno.texto, envio: 'enviando', ...(turno.ia ?? { resultado: 'persona' }) }, { transaction });
+    return ChatbotMensaje.create({ conversacionId: id, rol: 'bot', contenido: turno.texto, envio: 'enviando', ...(turno.ia ?? { resultado: turno.resultado ?? 'persona' }) }, { transaction });
   });
   avisar();
   return mensaje;
@@ -267,7 +297,7 @@ async function marcarFallido(mensaje: MensajeModel, error: ErrorWhatsapp): Promi
 /** Envía un mensaje ya registrado. No se reintenta: repetirlo podría duplicarlo. */
 export async function entregar(config: ConfigModel, cred: CredencialesWhatsapp, conversacion: ConversacionModel, mensaje: MensajeModel): Promise<void> {
   try {
-    const waId = await enviarTexto(cred, conversacion, mensaje.contenido);
+    const waId = await enviarTexto(cred, conversacion, mensaje.contenido, mensaje.resultado === PERMISO ? BOTONES_PERMISO : []);
     await mensaje.update({ waId, envio: 'enviado' });
     if (config.waError) await config.update({ waError: null });
   } catch (error) {

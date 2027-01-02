@@ -5,7 +5,8 @@ import type { WhatsappChat, WhatsappMensaje } from '../../shared/contracts';
 import models = require('../models');
 import type MensajeModel = require('../models/ChatbotMensaje');
 import { estadoClave, obtenerConfig } from '../services/chatbot.service';
-import { AVISO_DATOS, credenciales, entregar, recibirWebhook, secretoApp, USO_SECRETO, USO_TOKEN, ventanaHasta } from '../services/chatbot-whatsapp.service';
+import { AVISO_DATOS, PERMISO } from '../services/chatbot-permiso';
+import { credenciales, entregar, recibirWebhook, secretoApp, USO_SECRETO, USO_TOKEN, ventanaHasta } from '../services/chatbot-whatsapp.service';
 import { consultarNumero, descargarArchivo, ErrorWhatsapp, firmaValida, registrarNumero, suscribirCuenta, tokenVerificacion } from '../services/whatsapp-api';
 import { cifrar } from '../utils/cifrado';
 import { emitirCambio } from '../utils/eventos';
@@ -148,9 +149,10 @@ export const guardarPrivacidad: Handler<Body> = async (req, res, next) => {
 interface FilaChat {
   id: string; nombre: string | null; telefono: string | null; estado: 'bot' | 'persona'; motivo: string | null; asignadoA: string | null; asignadoNombre: string | null;
   noLeidos: number; esperandoDesde: Date | null; ultimoMensajeEn: Date | null; ultimoClienteEn: Date | null; tipo: string | null; contenido: string | null;
+  consentimiento: WhatsappChat['consentimiento']; consentimientoEn: Date | null;
 }
 const CHATS_SQL = `
-SELECT c.id, c.nombre, c.telefono, c.estado, c.motivo, c."asignadoA", u.nombre AS "asignadoNombre", c."noLeidos", c."esperandoDesde", c."ultimoMensajeEn", c."ultimoClienteEn", m.tipo, left(m.contenido, 120) AS contenido
+SELECT c.id, c.nombre, c.telefono, c.estado, c.motivo, c."asignadoA", u.nombre AS "asignadoNombre", c."noLeidos", c."esperandoDesde", c."ultimoMensajeEn", c."ultimoClienteEn", c.consentimiento, c."consentimientoEn", m.tipo, left(m.contenido, 120) AS contenido
 FROM "ChatbotConversaciones" c LEFT JOIN "Usuarios" u ON u.id = c."asignadoA"
 LEFT JOIN LATERAL (SELECT tipo, contenido FROM "ChatbotMensajes" WHERE "conversacionId" = c.id ORDER BY "createdAt" DESC LIMIT 1) m ON true
 WHERE c.canal = 'whatsapp'`;
@@ -158,6 +160,7 @@ const aChat = (f: FilaChat): WhatsappChat => ({
   id: f.id, nombre: f.nombre || (f.telefono ? `+${f.telefono}` : 'Cliente'), telefono: f.telefono, estado: f.estado, motivo: f.motivo, asignadoA: f.asignadoA, asignadoNombre: f.asignadoNombre,
   noLeidos: f.noLeidos, esperandoDesde: f.esperandoDesde?.toISOString() ?? null, ultimoMensajeEn: f.ultimoMensajeEn?.toISOString() ?? null,
   ventanaHasta: f.ultimoClienteEn ? new Date(f.ultimoClienteEn.getTime() + 24 * 3600_000).toISOString() : null,
+  consentimiento: f.consentimiento, consentimientoEn: f.consentimientoEn?.toISOString() ?? null,
   ultimoTexto: f.tipo && f.tipo !== 'texto' ? `[${f.tipo}] ${f.tipo === 'ubicacion' ? '' : f.contenido ?? ''}`.trim() : f.contenido ?? ''
 });
 
@@ -176,7 +179,7 @@ async function detalle(id: string): Promise<{ chat: WhatsappChat; mensajes: What
   const autores = new Map((await Usuario.findAll({ attributes: ['id', 'nombre'], where: { id: [...new Set(mensajes.flatMap(m => m.usuarioId ?? []))] } })).map(u => [u.id, u.nombre]));
   const aMensaje = (m: MensajeModel): WhatsappMensaje => ({
     id: m.id, rol: m.rol, tipo: m.tipo, contenido: m.contenido, archivo: m.archivo ? { mime: m.archivo.mime, nombre: m.archivo.nombre } : null,
-    autor: m.usuarioId ? autores.get(m.usuarioId) ?? 'Asesor' : null, envio: m.envio, errorEnvio: m.errorEnvio, createdAt: m.createdAt.toISOString()
+    autor: m.usuarioId ? autores.get(m.usuarioId) ?? 'Asesor' : null, envio: m.envio, errorEnvio: m.errorEnvio, permiso: m.resultado === PERMISO, createdAt: m.createdAt.toISOString()
   });
   return { chat: aChat(fila), mensajes: mensajes.reverse().map(aMensaje) };
 }
@@ -218,7 +221,7 @@ export const tomarChat: Handler<Body> = async (req, res, next) => {
 export const devolverChat: Handler<Body> = async (req, res, next) => {
   try {
     const chat = await buscarChat(req.params.id);
-    await chat.update({ estado: 'bot', asignadoA: null, motivo: null, esperandoDesde: null, intentosReparacion: 0, noLeidos: 0 });
+    await chat.update({ estado: 'bot', asignadoA: null, motivo: null, esperandoDesde: null, intentosReparacion: 0, permisoVeces: 0, noLeidos: 0 });
     emitirCambio('whatsapp', null);
     return res.json(await detalle(chat.id));
   } catch (error) { next(error); }

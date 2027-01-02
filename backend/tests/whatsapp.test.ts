@@ -2,6 +2,7 @@ import { test, afterEach } from 'node:test';
 import assert = require('node:assert/strict');
 import crypto = require('crypto');
 import { describirCodigo, descargarArchivo, enviarTexto, ErrorWhatsapp, firmaValida, tokenVerificacion } from '../services/whatsapp-api';
+import { aceptaExpresamente, AVISO_DATOS, BOTONES_PERMISO, decisionDeBoton, leerDecision, textoPermiso } from '../services/chatbot-permiso';
 import { formatoWhatsapp, leerMensaje, motivoSinBot } from '../services/chatbot-whatsapp.service';
 import { paginaPrivacidad, TEXTO_PRIVACIDAD } from '../utils/privacidad';
 import { normalizarNumero } from '../controllers/whatsapp.controller';
@@ -71,4 +72,26 @@ test('política de privacidad: escapa los datos y separa las secciones', () => {
   const html = paginaPrivacidad(base, new Date('2027-01-02T03:00:00Z'));
   assert.ok(!html.includes('<script>x') && !html.includes('<b>')); assert.ok(html.includes('<h2>Título</h2><p>Uno<br>Dos</p>') && html.includes('<p>Suelto &lt;b&gt;</p>')); assert.match(html, /1 de enero de 2027/);
   assert.equal((paginaPrivacidad({ ...base, texto: TEXTO_PRIVACIDAD }, new Date()).match(/<h2>/g) ?? []).length, 7);
+});
+
+test('permiso de datos: reconoce la respuesta solo cuando es clara', () => {
+  for (const si of ['Sí', 'SI.', 'acepto', 'Sí, acepto 👍', 'ok', 'de acuerdo']) assert.equal(leerDecision(si), 'acepto', si);
+  for (const no of ['No', 'no acepto', 'No, gracias', 'NO ACEPTO!!']) assert.equal(leerDecision(no), 'no_acepto', no);
+  for (const otra of ['', 'hola', '¿aceptan tarjeta?', 'sí, ¿tienen play 5?', 'no me prende', 'acepto cambios?', '👍', 'nosi']) assert.equal(leerDecision(otra), null, otra);
+  assert.equal(aceptaExpresamente('Acepto'), true); for (const ambiguo of ['ok', 'sí', 'no acepto']) assert.equal(aceptaExpresamente(ambiguo), false);
+  assert.deepEqual(BOTONES_PERMISO.map(b => decisionDeBoton(b.id)), ['acepto', 'no_acepto']); assert.equal(decisionDeBoton('otro'), null); assert.equal(decisionDeBoton(undefined), null);
+});
+
+test('permiso de datos: cabe en los límites de Meta y siempre lleva el aviso y el enlace', async () => {
+  const base = { bienvenida: '', avisoDatos: '', estiloHabla: 'costeno' as const }, enlace = 'https://ejemplo.co/privacidad';
+  assert.equal(textoPermiso(base, 'Demo', enlace), `¡Quiubo! ${AVISO_DATOS.replace('{empresa}', 'Demo')}\n\nPolítica de privacidad: ${enlace}`);
+  assert.match(textoPermiso({ ...base, estiloHabla: 'neutral' }, 'Demo', null), /^¡Hola! Soy/); assert.ok(!textoPermiso(base, 'Demo', null).includes('Política'));
+  const largo = textoPermiso({ ...base, bienvenida: 'b'.repeat(500), avisoDatos: 'a'.repeat(800) }, 'Demo', enlace);
+  assert.ok(largo.length <= 1024 && largo.startsWith('a') && largo.endsWith(enlace));
+  let cuerpo: Record<string, any> = {};
+  globalThis.fetch = (async (_u: string, init: RequestInit) => { cuerpo = JSON.parse(String(init.body)); return Response.json({ messages: [{ id: 'w' }] }); }) as typeof fetch;
+  await enviarTexto(cred, { telefono: '573001234567', contacto: null }, '¿Aceptas?', BOTONES_PERMISO);
+  assert.equal(cuerpo.type, 'interactive'); assert.ok(!('text' in cuerpo));
+  assert.deepEqual(cuerpo.interactive, { type: 'button', body: { text: '¿Aceptas?' }, action: { buttons: [{ type: 'reply', reply: { id: 'permiso:acepto', title: 'Acepto' } }, { type: 'reply', reply: { id: 'permiso:no_acepto', title: 'No acepto' } }] } });
+  assert.ok(BOTONES_PERMISO.every(b => b.titulo.length <= 20));
 });

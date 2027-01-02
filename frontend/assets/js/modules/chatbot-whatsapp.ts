@@ -26,7 +26,7 @@ export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO,
         <div class="form-hint mb-3">El bot solo responde a los números de esta lista. Los demás chats pasan al equipo.</div>
         <div class="mb-3"><label class="form-label" for="wa-numeros">Números del equipo, uno por línea</label><textarea id="wa-numeros" class="form-control" rows="3" inputmode="tel" placeholder="300 123 4567">${escapeHtml(w.numerosPrueba.map(n => `+${n}`).join('\n'))}</textarea></div>
         <div class="mb-3"><label class="form-label" for="wa-aviso">Aviso de tratamiento de datos</label><textarea id="wa-aviso" class="form-control" rows="5" maxlength="800" required>${escapeHtml(w.avisoDatos)}</textarea>
-          <div class="form-hint">Se envía con la primera respuesta. {empresa} se cambia por el nombre de tu negocio.</div></div>
+          <div class="form-hint">El cliente lo ve primero, con los botones Acepto y No acepto. El bot solo responde si acepta. {empresa} se cambia por el nombre de tu negocio.</div></div>
         <p class="text-secondary">Este mes: ${w.enviadosMes.toLocaleString('es-CO')} respuestas enviadas. Meta regala 1.000 al mes por número.</p>
         <div class="text-end"><button type="submit" class="btn btn-primary">Guardar cambios</button></div></div></form></div>
       <div class="col-lg-6">${config.puedeEditarIA ? `<form id="wa-conexion" class="card mb-3" autocomplete="off"><div class="card-header"><h2 class="card-title">Conexión con Meta</h2></div><div class="card-body">
