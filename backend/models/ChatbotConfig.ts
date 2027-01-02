@@ -7,8 +7,11 @@ interface ChatbotConfigAttributes {
   /** Fila única: siempre "principal". */
   nombre: string;
   activo: boolean;
-  proveedor: 'gemini' | 'openai' | 'deepseek';
+  proveedor: 'gemini' | 'openai' | 'deepseek' | 'ollama';
   modeloGemini: string;
+  /** Equipo propio con Ollama y modelo instalado en él; vacíos: sin configurar. */
+  ollamaUrl: string;
+  modeloOllama: string;
   /** Claves cifradas (utils/cifrado.ts); nunca salen por la API. */
   claveGemini: string | null;
   claveOpenai: string | null;
@@ -56,8 +59,10 @@ const ChatbotConfig = sequelize.define<ChatbotConfig, Omit<ChatbotConfigAttribut
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
   nombre: { type: DataTypes.STRING(20), allowNull: false, unique: true, defaultValue: 'principal' },
   activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-  proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'openai', 'deepseek']] } },
+  proveedor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'gemini', validate: { isIn: [['gemini', 'openai', 'deepseek', 'ollama']] } },
   modeloGemini: { type: DataTypes.STRING(60), allowNull: false, defaultValue: 'gemini-3.5-flash-lite' },
+  ollamaUrl: { type: DataTypes.STRING(200), allowNull: false, defaultValue: '' },
+  modeloOllama: { type: DataTypes.STRING(100), allowNull: false, defaultValue: '' },
   claveGemini: { type: DataTypes.TEXT, allowNull: true },
   claveOpenai: { type: DataTypes.TEXT, allowNull: true },
   claveDeepseek: { type: DataTypes.TEXT, allowNull: true },

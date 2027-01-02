@@ -108,7 +108,7 @@ export async function conversar(entrada: EntradaMotor): Promise<SalidaMotor> {
     { rol: 'usuario', texto: ocultarDatosPersonales(entrada.mensaje) }
   ];
   const datosPrevios = JSON.stringify(previos.flatMap(t => t.trazas.map(z => z.resultado)));
-  const signal = AbortSignal.timeout(TIEMPO_TOTAL_MS);
+  const signal = AbortSignal.timeout(adaptador.tiempoMs ?? TIEMPO_TOTAL_MS);
   let corregido = false;
 
   try {

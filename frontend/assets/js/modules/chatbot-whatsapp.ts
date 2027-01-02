@@ -66,7 +66,7 @@ export function montarWhatsapp(panel: HTMLElement, leer: () => ChatbotConfigDTO,
     if (form?.id === 'wa-ajustes') {
       const activo = requireElement('wa-activo', HTMLInputElement).checked, modoPrueba = requireElement('wa-prueba', HTMLInputElement).checked;
       const antes = leer();
-      if (activo && !modoPrueba && (!antes.activo || antes.whatsapp.modoPrueba) && !await showConfirm('Abrir a todos los clientes', `El bot responderá a cualquier persona que escriba.${antes.proveedor === 'gemini' ? ' Confirma que Gemini tiene el pago activado: en el plan gratuito, Google puede usar los chats de tus clientes.' : ' Confirma que la cuenta de la IA tiene saldo.'}`)) return;
+      if (activo && !modoPrueba && (!antes.activo || antes.whatsapp.modoPrueba) && !await showConfirm('Abrir a todos los clientes', `El bot responderá a cualquier persona que escriba.${antes.proveedor === 'gemini' ? ' Confirma que Gemini tiene el pago activado: en el plan gratuito, Google puede usar los chats de tus clientes.' : antes.proveedor === 'ollama' ? ' Confirma que el equipo con Ollama queda siempre encendido y responde rápido.' : ' Confirma que la cuenta de la IA tiene saldo.'}`)) return;
       await ejecutar(boton, '/whatsapp/ajustes', 'PUT', { activo, modoPrueba, avisoDatos: requireElement('wa-aviso', HTMLTextAreaElement).value, numerosPrueba: requireElement('wa-numeros', HTMLTextAreaElement).value.split(/[\n,;]+/).map(n => n.trim()).filter(Boolean) }, activo ? 'El bot está encendido.' : 'Cambios guardados.');
     } else if (form?.id === 'wa-privacidad') {
       const publicada = requireElement('wa-pv-publicada', HTMLInputElement).checked;

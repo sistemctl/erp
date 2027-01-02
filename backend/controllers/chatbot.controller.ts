@@ -5,7 +5,8 @@ import { estadoClave, guardarClave, leerClave, MAX_CARACTERES, obtenerConfig, re
 import { estadoWhatsapp } from '../services/chatbot-whatsapp.service';
 import { adaptadorDe } from '../services/ia';
 import { esModeloGemini, MODELOS_GEMINI } from '../services/ia/gemini';
-import { ErrorIA, esProveedor, type Proveedor } from '../services/ia/tipos';
+import { direccionOllama, esModeloLocal, modelosOllama } from '../services/ia/ollama';
+import { ErrorIA, esProveedor, usaClave, type Proveedor, type ProveedorNube } from '../services/ia/tipos';
 import { proximosFestivos, validarHorario } from '../utils/horario-atencion';
 import { politicaConIA } from '../utils/privacidad';
 import { httpError } from '../utils/http-error';
@@ -22,8 +23,9 @@ export async function respuestaConfig(rol: string): Promise<ChatbotConfigDTO> {
     empresa: sistema?.empresa || '', activo: config.activo, proveedor: config.proveedor,
     horarioAtencion: config.horarioAtencion, proximosFestivos: proximosFestivos(), horario: config.horario, direccion: config.direccion, garantia: config.garantia, mediosPago: config.mediosPago,
     bienvenida: config.bienvenida, estiloHabla: config.estiloHabla, expresiones: config.expresiones, preguntas: config.preguntas, limiteDiario: config.limiteDiario, leerArchivos: config.leerArchivos, maxCaracteres: MAX_CARACTERES,
-    claves: { gemini: estadoClave(config, 'gemini'), openai: estadoClave(config, 'openai'), deepseek: estadoClave(config, 'deepseek') },
-    modelos: { gemini: adaptadorDe('gemini', config).modelo, openai: adaptadorDe('openai', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo },
+    claves: { gemini: estadoClave(config, 'gemini'), openai: estadoClave(config, 'openai'), deepseek: estadoClave(config, 'deepseek'), ollama: estadoClave(config, 'ollama') },
+    modelos: { gemini: adaptadorDe('gemini', config).modelo, openai: adaptadorDe('openai', config).modelo, deepseek: adaptadorDe('deepseek', config).modelo, ollama: config.modeloOllama },
+    ollamaUrl: rol === 'superadmin' ? config.ollamaUrl : '',
     modelosGemini: Object.entries(MODELOS_GEMINI).map(([id, { nombre }]) => ({ id, nombre })),
     deepseekAceptado: !!config.deepseekAceptadoEn, whatsapp: await estadoWhatsapp(config, rol === 'superadmin'), uso, puedeEditarIA: rol === 'superadmin'
   };
@@ -86,11 +88,12 @@ export const updateProveedor: Handler<Body> = async (req, res, next) => {
       throw httpError(409, 'Confirme primero el aviso de privacidad de DeepSeek.', 'CHATBOT_CONFIRMAR_DEEPSEEK');
     }
     if (proveedor === 'deepseek' && config.activo) throw httpError(409, 'DeepSeek no se puede usar con clientes de WhatsApp. Apague primero la atención en la pestaña WhatsApp.');
-    if (config.activo && estadoClave(config, proveedor) !== 'guardada') throw httpError(409, `Guarde primero la clave de ${adaptadorDe(proveedor, config).nombre}: el bot está atendiendo clientes.`);
+    if (config.activo && estadoClave(config, proveedor) !== 'guardada') throw httpError(409, `Configure primero ${adaptadorDe(proveedor, config).nombre}: el bot está atendiendo clientes.`);
     // La política publicada debe nombrar a la empresa que procesa los mensajes.
     const politica = config.privacidad, texto = politica && politicaConIA(politica.texto, proveedor);
     if (politica?.publicada && texto === null) throw httpError(409, 'Su política de privacidad no nombra a la empresa de esta IA. Agréguela en la pestaña WhatsApp y vuelva a intentarlo.');
     const nuevaPolitica = politica && texto && texto !== politica.texto ? { privacidad: { ...politica, texto }, privacidadEn: new Date() } : {};
+    if (proveedor === 'ollama' && !leerClave(config, proveedor)) throw httpError(409, 'Guarde primero la dirección y el modelo de Ollama.');
     await config.update({ proveedor, ...nuevaPolitica, ...(proveedor === 'deepseek' && !config.deepseekAceptadoEn ? { deepseekAceptadoEn: new Date() } : {}) });
     await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'proveedor', valorNuevo: { proveedor, politicaActualizada: 'privacidad' in nuevaPolitica } });
     return res.json(await respuestaConfig(requireUser(req).rol));
@@ -107,13 +110,43 @@ export const updateModelo: Handler<Body> = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+function leerDireccion(valor: unknown): string {
+  const url = direccionOllama(valor);
+  if (!url) throw httpError(400, 'La dirección de Ollama no es válida. Ejemplo: http://192.168.1.50:11434');
+  return url;
+}
+export const updateOllama: Handler<Body> = async (req, res, next) => {
+  try {
+    const url = leerDireccion(req.body?.url), modelo = typeof req.body?.modelo === 'string' ? req.body.modelo.trim() : '';
+    if (!esModeloLocal(modelo)) throw httpError(400, /cloud$/i.test(modelo) ? 'Ese modelo corre en internet, no en su equipo. Elija uno local.' : 'Escriba el nombre del modelo, por ejemplo qwen3.5:2b.');
+    await (await obtenerConfig()).update({ ollamaUrl: url, modeloOllama: modelo });
+    await req.logAudit?.({ accion: 'UPDATE', modulo: 'Chatbot', registroId: 'ollama', valorNuevo: { url, modelo } });
+    return res.json(await respuestaConfig(requireUser(req).rol));
+  } catch (error) { next(error); }
+};
+/** Modelos instalados en esa dirección, para elegirlos de una lista. */
+export const listarOllama: Handler<Body> = async (req, res, next) => {
+  try {
+    const url = leerDireccion(req.body?.url);
+    try { return res.json({ ok: true, modelos: await modelosOllama(url) }); }
+    catch (error) {
+      if (!(error instanceof ErrorIA)) throw error;
+      return res.json({ ok: false, modelos: [], mensaje: 'No se encontró Ollama en esa dirección. Revise que el equipo esté encendido y que acepte conexiones de la red.' });
+    }
+  } catch (error) { next(error); }
+};
+
+function nubeDeRuta(valor: string): ProveedorNube {
+  if (!usaClave(valor)) throw httpError(404, 'El proveedor de IA no usa clave.');
+  return valor;
+}
 function proveedorDeRuta(valor: string): Proveedor {
   if (!esProveedor(valor)) throw httpError(404, 'El proveedor de IA no existe.');
   return valor;
 }
 export const putClave: Handler<Body> = async (req, res, next) => {
   try {
-    const proveedor = proveedorDeRuta(req.params.proveedor);
+    const proveedor = nubeDeRuta(req.params.proveedor);
     const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
     if (!/^[\x21-\x7e]{20,300}$/.test(clave)) throw httpError(400, 'La clave no tiene un formato válido.');
     await guardarClave(proveedor, clave);
@@ -123,7 +156,7 @@ export const putClave: Handler<Body> = async (req, res, next) => {
 };
 export const deleteClave: Handler<Body> = async (req, res, next) => {
   try {
-    const proveedor = proveedorDeRuta(req.params.proveedor);
+    const proveedor = nubeDeRuta(req.params.proveedor);
     await guardarClave(proveedor, null);
     await req.logAudit?.({ accion: 'DELETE', modulo: 'Chatbot', registroId: `clave_${proveedor}`, valorNuevo: { info: 'Clave eliminada' } });
     return res.json(await respuestaConfig(requireUser(req).rol));
@@ -135,7 +168,7 @@ export const probarProveedor: Handler<Body> = async (req, res, next) => {
   try {
     const proveedor = proveedorDeRuta(req.params.proveedor);
     const config = await obtenerConfig(), clave = leerClave(config, proveedor), adaptador = adaptadorDe(proveedor, config);
-    if (!clave) throw httpError(409, 'Guarde primero la clave.', 'CHATBOT_SIN_CLAVE');
+    if (!clave) throw httpError(409, usaClave(proveedor) ? 'Guarde primero la clave.' : 'Guarde primero la dirección y el modelo.', 'CHATBOT_SIN_CLAVE');
     const inicio = Date.now();
     try {
       await adaptador.generar({ clave, mensajes: [{ rol: 'usuario', texto: 'Responde solo: listo' }], maxTokens: 200 });

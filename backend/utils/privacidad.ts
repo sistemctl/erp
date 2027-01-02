@@ -19,13 +19,14 @@ Puedes conocer, actualizar, corregir o eliminar tus datos y retirar tu autorizac
 Cómo pedir que eliminemos tus datos
 Escríbenos por WhatsApp o al correo de contacto de esta página, desde el número que usaste para hablar con nosotros, y pide que eliminemos tu conversación.`;
 
-const EMPRESA_IA: Record<string, string> = { gemini: 'Google', openai: 'OpenAI' };
+const EMPRESA_IA: Record<string, string> = { gemini: 'Google', openai: 'OpenAI', ollama: 'nuestro propio servidor' };
 /** La política debe nombrar a la empresa de IA en uso. null: el texto se cambió y no se puede ajustar solo. */
 export function politicaConIA(texto: string, proveedor: string): string | null {
   const empresa = EMPRESA_IA[proveedor];
   if (!empresa) return texto;
-  const ajustada = texto.replace(/\b(?:Google|OpenAI)(?=, cuya inteligencia artificial)/g, empresa);
-  return ajustada.includes(empresa) ? ajustada : null;
+  const ajustada = texto.replace(/\b(?:Google|OpenAI|nuestro propio servidor)(?=, cuya inteligencia artificial)/g, empresa);
+  // Con un modelo propio no hay otra empresa que nombrar.
+  return proveedor === 'ollama' || ajustada.includes(empresa) ? ajustada : null;
 }
 
 const ENTIDADES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

@@ -7,24 +7,27 @@ import { httpError } from '../utils/http-error';
 import { hoyBogota, inicioDiaBogota } from '../utils/rango-bogota';
 import { ejecutarHerramienta, type ContextoHerramientas } from './chatbot-herramientas';
 import { conRespaldo, conversar, TEXTO_PERSONA, type TurnoPrevio } from './chatbot-motor';
-import { ADAPTADORES, adaptadorDe, respaldoDe } from './ia';
-import type { Proveedor } from './ia/tipos';
+import { adaptadorDe, respaldoDe } from './ia';
+import { usaClave, type Proveedor, type ProveedorNube } from './ia/tipos';
 
 const { ChatbotConfig, ChatbotConversacion, ChatbotMensaje, ConfiguracionSistema } = models;
 export const MAX_CARACTERES = 1000;
 const CAMPO_CLAVE = { gemini: 'claveGemini', openai: 'claveOpenai', deepseek: 'claveDeepseek' } as const;
-const usoClave = (proveedor: Proveedor) => `chatbot:${proveedor}`;
+const usoClave = (proveedor: ProveedorNube) => `chatbot:${proveedor}`;
 
 export async function obtenerConfig(): Promise<ConfigModel> {
   const [config] = await ChatbotConfig.findOrCreate({ where: { nombre: 'principal' } });
   return config;
 }
-export const leerClave = (config: ConfigModel, proveedor: Proveedor) => descifrar(config[CAMPO_CLAVE[proveedor]], usoClave(proveedor));
+/** Ollama no usa clave: basta con que tenga dirección y modelo. null: falta configurar el proveedor. */
+export const leerClave = (config: ConfigModel, proveedor: Proveedor): string | null =>
+  usaClave(proveedor) ? descifrar(config[CAMPO_CLAVE[proveedor]], usoClave(proveedor)) : config.ollamaUrl && config.modeloOllama ? 'local' : null;
 export function estadoClave(config: ConfigModel, proveedor: Proveedor): 'guardada' | 'sin_clave' | 'ilegible' {
-  if (!config[CAMPO_CLAVE[proveedor]]) return 'sin_clave';
+  if (usaClave(proveedor) && !config[CAMPO_CLAVE[proveedor]]) return 'sin_clave';
+  if (!usaClave(proveedor)) return leerClave(config, proveedor) ? 'guardada' : 'sin_clave';
   return leerClave(config, proveedor) ? 'guardada' : 'ilegible';
 }
-export async function guardarClave(proveedor: Proveedor, clave: string | null): Promise<void> {
+export async function guardarClave(proveedor: ProveedorNube, clave: string | null): Promise<void> {
   const config = await obtenerConfig();
   await config.update({ [CAMPO_CLAVE[proveedor]]: clave === null ? null : cifrar(clave, usoClave(proveedor)) });
 }
@@ -65,7 +68,7 @@ export async function responder(entrada: {
   const config = await obtenerConfig();
   const proveedor = entrada.proveedor ?? config.proveedor;
   const clave = leerClave(config, proveedor);
-  if (!clave) throw httpError(409, `Falta la clave de ${ADAPTADORES[proveedor].nombre}. Un superadministrador debe guardarla en la pestaña IA.`, 'CHATBOT_SIN_CLAVE');
+  if (!clave) throw httpError(409, `Falta configurar ${adaptadorDe(proveedor, config).nombre}. Un superadministrador debe hacerlo en la pestaña IA.`, 'CHATBOT_SIN_CLAVE');
   const conversacion = entrada.conversacionId
     ? await ChatbotConversacion.findOne({ where: { id: entrada.conversacionId, canal: entrada.canal, usuarioId: entrada.usuarioId } })
     : await ChatbotConversacion.create({ canal: entrada.canal, usuarioId: entrada.usuarioId });

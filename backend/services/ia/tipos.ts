@@ -1,7 +1,12 @@
 /** Contrato común de los proveedores de IA del chatbot. */
-export const PROVEEDORES = ['gemini', 'openai', 'deepseek'] as const;
+/** Servicios en internet: necesitan clave. */
+export const PROVEEDORES_NUBE = ['gemini', 'openai', 'deepseek'] as const;
+export type ProveedorNube = typeof PROVEEDORES_NUBE[number];
+/** Ollama corre en un equipo propio: usa dirección y modelo en vez de clave. */
+export const PROVEEDORES = [...PROVEEDORES_NUBE, 'ollama'] as const;
 export type Proveedor = typeof PROVEEDORES[number];
 export const esProveedor = (valor: unknown): valor is Proveedor => PROVEEDORES.includes(valor as Proveedor);
+export const usaClave = (valor: unknown): valor is ProveedorNube => PROVEEDORES_NUBE.includes(valor as ProveedorNube);
 
 export interface Herramienta { nombre: string; descripcion: string; parametros: Record<string, unknown>; }
 export interface Llamada { id: string; nombre: string; args: Record<string, unknown>; }
@@ -20,6 +25,8 @@ export interface PeticionIA {
 export interface RespuestaIA { texto: string; llamadas: Llamada[]; nativo: unknown; uso: UsoIA; }
 export interface AdaptadorIA {
   nombre: string; modelo: string;
+  /** Tiempo máximo para toda la respuesta, si necesita más del habitual. */
+  tiempoMs?: number;
   generar(peticion: PeticionIA): Promise<RespuestaIA>;
   /** Costo estimado en dólares según la tarifa publicada. */
   costo(uso: UsoIA, fecha?: Date): number;
@@ -48,11 +55,11 @@ export class ErrorIA extends Error {
 const esperar = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /** POST con tiempo límite y un solo reintento si el servicio está saturado. */
-export async function pedirJson(url: string, cabeceras: Record<string, string>, cuerpo: unknown, signal?: AbortSignal): Promise<unknown> {
+export async function pedirJson(url: string, cabeceras: Record<string, string>, cuerpo: unknown, signal?: AbortSignal, limiteMs = 20_000): Promise<unknown> {
   for (let intento = 0; ; intento++) {
     let respuesta: Response;
     try {
-      const limite = AbortSignal.timeout(20_000);
+      const limite = AbortSignal.timeout(limiteMs);
       respuesta = await fetch(url, {
         method: 'POST', redirect: 'error',
         headers: { ...(cuerpo instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...cabeceras },

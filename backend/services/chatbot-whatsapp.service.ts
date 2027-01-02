@@ -19,7 +19,7 @@ import {
   TEXTO_GRACIAS, TEXTO_RECHAZO, TEXTO_RECORDATORIO, TEXTO_SIN_RESPUESTA, textoPermiso
 } from './chatbot-permiso';
 import { consultarIA, leerClave, MAX_CARACTERES, obtenerConfig, respuestasDeHoy } from './chatbot.service';
-import { ADAPTADORES } from './ia';
+import { adaptadorDe } from './ia';
 import { ErrorIA, type AdaptadorIA } from './ia/tipos';
 import { descargarArchivo, enviarImagen, enviarTexto, ErrorWhatsapp, mostrarEscribiendo, tokenVerificacion, type CredencialesWhatsapp } from './whatsapp-api';
 
@@ -271,13 +271,13 @@ async function atenderPendientes(id: string): Promise<boolean> {
   const delContacto = await ChatbotMensaje.count({ where: { conversacionId: id, rol: 'bot', proveedor: { [Op.ne]: null }, createdAt: { [Op.gte]: inicioDiaBogota(hoyBogota()) } } });
   let sinIA = preguntas.some(m => !['texto', 'sticker'].includes(m.tipo) && !esLegible(m.tipo, m.archivo?.mime)) ? 'El cliente envió un archivo o un mensaje que el bot no puede leer'
     : !config.leerArchivos && preguntas.some(m => ['imagen', 'audio'].includes(m.tipo) && !m.lectura) ? 'El cliente envió una foto o una nota de voz y el bot solo lee mensajes escritos'
-    : !clave ? 'Falta la clave de la IA'
+    : !clave ? 'Falta configurar la IA'
     : delContacto >= MAX_POR_CONTACTO ? 'El cliente llegó al máximo de respuestas del bot por hoy'
     : await respuestasDeHoy() >= config.limiteDiario ? 'Se alcanzó el límite diario de respuestas' : null;
 
   const turno: Turno = { motivo: null };
   const lectura: Lectura = { motivo: null, entrada: 0, salida: 0, costoUsd: 0 };
-  if (!sinIA && clave) { await leerArchivos(cred, ADAPTADORES[config.proveedor], clave, preguntas, lectura); sinIA = lectura.motivo; }
+  if (!sinIA && clave) { await leerArchivos(cred, adaptadorDe(config.proveedor, config), clave, preguntas, lectura); sinIA = lectura.motivo; }
   let texto: string;
   if (sinIA || !clave) {
     texto = TEXTO_PERSONA; turno.motivo = sinIA;

@@ -119,8 +119,8 @@ export const guardarAjustes: Handler<Body> = async (req, res, next) => {
     if (!aviso) throw httpError(400, 'El aviso de tratamiento de datos es obligatorio.');
     if (activo) {
       if (!config.waNumero || !credenciales(config) || !secretoApp(config)) throw httpError(409, 'Conecte y pruebe WhatsApp antes de atender clientes.');
-      if (config.proveedor === 'deepseek') throw httpError(409, 'DeepSeek no se puede usar con clientes de WhatsApp: Meta no permite que sus chats entrenen otras IA. Elija Gemini o ChatGPT.');
-      if (estadoClave(config, config.proveedor) !== 'guardada') throw httpError(409, 'Falta la clave de la IA en la pestaña IA.');
+      if (config.proveedor === 'deepseek') throw httpError(409, 'DeepSeek no se puede usar con clientes de WhatsApp: Meta no permite que sus chats entrenen otras IA. Elija otra IA.');
+      if (estadoClave(config, config.proveedor) !== 'guardada') throw httpError(409, 'Falta configurar la IA en la pestaña IA.');
     }
     const numeros = [...new Set(numerosPrueba.map(normalizarNumero))];
     const anterior = { activo: config.activo, modoPrueba: config.modoPrueba };

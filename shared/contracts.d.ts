@@ -53,7 +53,7 @@ export interface InventarioExternoItem {
 }
 export interface InventarioExternoDTO extends Paginated<InventarioExternoItem> { origen: string; consultadoEn: IsoDateTime; }
 export interface InventarioExternoEstado { configurado: boolean; nombre: string | null; }
-export type ChatbotProveedor = 'gemini' | 'openai' | 'deepseek';
+export type ChatbotProveedor = 'gemini' | 'openai' | 'deepseek' | 'ollama';
 export interface ChatbotPregunta { pregunta: string; respuesta: string; }
 export interface ChatbotTraza { herramienta: string; args: Record<string, unknown>; resultado: Record<string, unknown>; }
 /** Hora de Bogotá en formato HH:mm. dias: 0 domingo … 6 sábado. */
@@ -63,7 +63,7 @@ export interface ChatbotConfigDTO {
   horarioAtencion: HorarioAtencion | null; proximosFestivos: { fecha: string; nombre: string }[];
   empresa: string; activo: boolean; proveedor: ChatbotProveedor; horario: string; direccion: string; garantia: string;
   mediosPago: string; bienvenida: string; estiloHabla: ChatbotEstilo; expresiones: string; preguntas: ChatbotPregunta[]; limiteDiario: number; leerArchivos: boolean; maxCaracteres: number;
-  claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; modelosGemini: { id: string; nombre: string }[];
+  claves: Record<ChatbotProveedor, 'guardada' | 'sin_clave' | 'ilegible'>; modelos: Record<ChatbotProveedor, string>; ollamaUrl: string; modelosGemini: { id: string; nombre: string }[];
   deepseekAceptado: boolean; whatsapp: WhatsappEstadoDTO; uso: { hoy: number; mes: number; costoMesUsd: number }; puedeEditarIA: boolean;
 }
 export type ChatbotEstilo = 'neutral' | 'costeno' | 'costeno_marcado';

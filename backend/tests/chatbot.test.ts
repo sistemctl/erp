@@ -6,10 +6,10 @@ import { BUSCAR_SQL, HERRAMIENTAS, datosNegocio, ejecutarHerramienta, ultimosCua
 import { conRespaldo, conversar, instrucciones, TEXTO_PERSONA, type EntradaMotor } from '../services/chatbot-motor';
 import { ADAPTADORES, adaptadorDe, respaldoDe } from '../services/ia';
 import { esHoraPico } from '../services/ia/deepseek';
-import { ErrorIA, PROVEEDORES, type Proveedor } from '../services/ia/tipos';
+import { ErrorIA, PROVEEDORES_NUBE as PROVEEDORES, type ProveedorNube as Proveedor } from '../services/ia/tipos';
 import models = require('../models');
 
-const CLAVE = 'clave-de-prueba-1234567890';
+const CLAVE = 'clave-de-prueba-1234567890', SIN_OLLAMA = { ollamaUrl: '', modeloOllama: '' };
 type Paso = { texto?: string; llamadas?: { nombre: string; args: Record<string, unknown> }[] } | { estado: number; cuerpo?: string };
 interface Peticion { url: string; cuerpo: Record<string, unknown>; cabeceras: Headers; }
 let pasos: Paso[] = [], peticiones: Peticion[] = [];
@@ -218,16 +218,16 @@ test('forma de hablar: cambia el tono sin tocar las reglas', async () => {
 test('modelo de Gemini: usa el elegido, con su costo, y vuelve al recomendado si no existe', async () => {
   const uso = { entrada: 1e6, salida: 1e6, cache: 0 };
   for (const [elegido, real, costo, razona] of [['gemini-3.8-flash', 'gemini-3.8-flash', 9, true], ['gemini-retirado', 'gemini-3.5-flash-lite', 2.8, false], ['toString', 'gemini-3.5-flash-lite', 2.8, false]] as const) {
-    const adaptador = adaptadorDe('gemini', { modeloGemini: elegido }); pasos = [{ texto: 'Hola' }]; peticiones = [];
+    const adaptador = adaptadorDe('gemini', { ...SIN_OLLAMA, modeloGemini: elegido }); pasos = [{ texto: 'Hola' }]; peticiones = [];
     await charla('gemini', 'hola', { adaptador });
     assert.equal(adaptador.modelo, real); assert.ok(Math.abs(adaptador.costo(uso) - costo) < 1e-9); assert.ok(peticiones[0].url.includes(`/${real}:`));
     assert.equal(JSON.stringify(peticiones[0].cuerpo).includes('"thinkingLevel":"low"'), razona);
   }
-  assert.equal(adaptadorDe('deepseek', { modeloGemini: 'gemini-3.8-flash' }).nombre, 'DeepSeek');
+  assert.equal(adaptadorDe('deepseek', { ...SIN_OLLAMA, modeloGemini: 'gemini-3.8-flash' }).nombre, 'DeepSeek');
 });
 
 test('modelo saturado: responde el recomendado de Gemini, nunca otro proveedor', async () => {
-  const config = { modeloGemini: 'gemini-3.8-flash' }, turno = () => conRespaldo(adaptadorDe('gemini', config), respaldoDe('gemini', config), adaptador => charla('gemini', 'hola', { adaptador }));
+  const config = { ...SIN_OLLAMA, modeloGemini: 'gemini-3.8-flash' }, turno = () => conRespaldo(adaptadorDe('gemini', config), respaldoDe('gemini', config), adaptador => charla('gemini', 'hola', { adaptador }));
   pasos = [{ estado: 503 }, { estado: 503 }, { texto: 'Hola' }];
   const r = await turno(); assert.equal(r.resultado, 'ok'); assert.equal(r.texto, 'Hola');
   assert.ok(peticiones.at(-1)?.url.includes('/gemini-3.5-flash-lite:')); assert.ok(peticiones.every(p => p.url.includes('googleapis')));
